@@ -1,0 +1,88 @@
+@model GroupListViewModel
+
+<div class="gm-title-row">
+    <h1 class="gm-title@(Model.Mode == "Index" ? "" : " is-bold")">@Model.PageTitle</h1>
+</div>
+
+@if (Model.Groups.Count == 0)
+{
+    <section class="gm-empty">
+        @if (Model.Mode == "Archived" && string.IsNullOrEmpty(Model.Search))
+        {
+            @await Html.PartialAsync("_Icon", "archive")
+        }
+        else if (Model.Mode == "Trash" && string.IsNullOrEmpty(Model.Search))
+        {
+            @await Html.PartialAsync("_Icon", "trash")
+        }
+
+        @if (Model.Mode == "Index" || !string.IsNullOrEmpty(Model.Search))
+        {
+            <h2 class="gm-empty-title">@Model.EmptyTitle</h2>
+            @if (!string.IsNullOrEmpty(Model.EmptyMessage))
+            {
+                <p class="gm-empty-text">@Model.EmptyMessage</p>
+            }
+        }
+        else
+        {
+            <p class="gm-empty-caption">@Model.EmptyTitle</p>
+        }
+    </section>
+}
+else
+{
+    <ul class="gm-cards">
+        @foreach (var card in Model.Groups)
+        {
+            <li class="gm-card">
+                <div class="gm-card-body">
+                    <h2 class="gm-card-name"><a asp-controller="Group" asp-action="Details" asp-route-id="@card.GroupId">@card.Name</a></h2>
+                    <p class="gm-card-owner">@card.OwnerName <span class="gm-badge">@card.Role</span></p>
+                </div>
+
+                <div class="gm-menu-wrap">
+                    <button type="button" class="gm-menu-toggle" aria-haspopup="true" aria-expanded="false" aria-label="Actions for @card.Name">@await Html.PartialAsync("_Icon", "dots")</button>
+                    <ul class="gm-menu" hidden>
+                        @if (Model.Mode == "Trash")
+                        {
+                            <li>
+                                <form asp-controller="Group" asp-action="Restore" asp-route-id="@card.GroupId" method="post">
+                                    <button type="submit" class="gm-menu-item">Restore</button>
+                                </form>
+                            </li>
+                            <li>
+                                <form asp-controller="Group" asp-action="DeletePermanently" asp-route-id="@card.GroupId" method="post"
+                                      data-confirm="Delete &quot;@card.Name&quot; permanently? This can't be undone." data-confirm-label="Delete permanently">
+                                    <button type="submit" class="gm-menu-item">Delete permanently</button>
+                                </form>
+                            </li>
+                        }
+                        else
+                        {
+                            @if (card.IsOwner)
+                            {
+                                <li>
+                                    <form asp-controller="Group" asp-action="Delete" asp-route-id="@card.GroupId" method="post"
+                                          data-confirm="Move &quot;@card.Name&quot; to Trash? Its members won't be able to open it until you restore it." data-confirm-label="Move to Trash">
+                                        <input type="hidden" name="from" value="@Model.Mode" />
+                                        <button type="submit" class="gm-menu-item">Delete</button>
+                                    </form>
+                                </li>
+                            }
+                            <li>
+                                <form asp-controller="Group" asp-action="@(Model.Mode == "Archived" ? "Unarchive" : "Archive")" asp-route-id="@card.GroupId" method="post">
+                                    <input type="hidden" name="from" value="@Model.Mode" />
+                                    <button type="submit" class="gm-menu-item">@(Model.Mode == "Archived" ? "Unarchive" : "Archive")</button>
+                                </form>
+                            </li>
+                            <li>
+                                <a class="gm-menu-item" asp-controller="Group" asp-action="Details" asp-route-id="@card.GroupId">Details</a>
+                            </li>
+                        }
+                    </ul>
+                </div>
+            </li>
+        }
+    </ul>
+}

@@ -16,7 +16,7 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261202080024_InitialCreate";
+    public override string LastMigrationId => "20261203092959_AddGroupManagementFields";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -331,7 +331,14 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
 
                 SqlServerPropertyBuilderExtensions.UseIdentityColumn(groupId);
 
+                b.Property<string>("Category")
+                    .HasMaxLength(30)
+                    .HasColumnType("nvarchar(30)");
+
                 b.Property<DateTime>("CreatedAt")
+                    .HasColumnType("datetime2");
+
+                b.Property<DateTime?>("DeletedAt")
                     .HasColumnType("datetime2");
 
                 b.Property<string>("Description")
@@ -375,6 +382,9 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("int");
 
                 b.Property<bool>("IsActive")
+                    .HasColumnType("bit");
+
+                b.Property<bool>("IsArchived")
                     .HasColumnType("bit");
 
                 b.Property<DateTime>("JoinedAt")

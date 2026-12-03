@@ -1,0 +1,78 @@
+@using ClassFundTracker.ViewModels
+@{
+    // Which sidebar item is highlighted. Create/Join re-show the "My Group" page when validation fails.
+    var current = ViewContext.RouteData.Values["action"]?.ToString() ?? "Index";
+    var activePage = (current == "Create" || current == "Join") ? "Index" : current;
+
+    var showSearch = ViewData["ShowSearch"] as bool? ?? true;
+    var search = ViewData["Search"] as string;
+
+    var createForm = ViewData["CreateForm"] as CreateGroupViewModel ?? new CreateGroupViewModel();
+    var joinForm = ViewData["JoinForm"] as JoinGroupViewModel ?? new JoinGroupViewModel();
+
+    string Active(params string[] names) => names.Contains(activePage) ? " is-active" : string.Empty;
+    string Current(params string[] names) => names.Contains(activePage) ? "page" : "false";
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - ClassFund</title>
+    <link rel="stylesheet" href="~/css/group.css" asp-append-version="true" />
+</head>
+<body class="gm-body">
+    <div class="gm-shell" id="gm-shell">
+
+        <a class="gm-logo" asp-controller="Group" asp-action="Index" aria-label="ClassFund home">
+            <img src="~/images/group-logo.png" alt="ClassFund" width="75" height="84" />
+        </a>
+
+        <header class="gm-topbar">
+            @if (showSearch)
+            {
+                <form class="gm-search" method="get" asp-controller="Group" asp-action="@activePage" role="search">
+                    <button type="submit" class="gm-search-btn" aria-label="Search">@await Html.PartialAsync("_Icon", "search")</button>
+                    <input type="search" name="q" value="@search" placeholder="Search Group" aria-label="Search group" autocomplete="off" />
+                </form>
+            }
+            <span class="gm-profile" title="@User.Identity?.Name" aria-label="Signed-in user">@await Html.PartialAsync("_Icon", "user")</span>
+        </header>
+
+        <nav class="gm-sidebar" aria-label="Group Management">
+            <button type="button" class="gm-hamburger" id="gm-toggle" aria-label="Toggle sidebar" aria-expanded="true">@await Html.PartialAsync("_Icon", "menu")</button>
+
+            <ul class="gm-nav">
+                <li><a class="gm-nav-item@(Active("Index", "Details"))" asp-controller="Group" asp-action="Index" aria-current="@Current("Index", "Details")">@await Html.PartialAsync("_Icon", "home")<span class="gm-nav-label">Home</span></a></li>
+                <li><button type="button" class="gm-nav-item" data-open-modal="create-modal">@await Html.PartialAsync("_Icon", "plus")<span class="gm-nav-label">Create Group</span></button></li>
+                <li><button type="button" class="gm-nav-item" data-open-modal="join-modal">@await Html.PartialAsync("_Icon", "plus")<span class="gm-nav-label">Join Group</span></button></li>
+                <li><a class="gm-nav-item@(Active("History"))" asp-controller="Group" asp-action="History" aria-current="@Current("History")">@await Html.PartialAsync("_Icon", "history")<span class="gm-nav-label">History</span></a></li>
+                <li><a class="gm-nav-item@(Active("Archived"))" asp-controller="Group" asp-action="Archived" aria-current="@Current("Archived")">@await Html.PartialAsync("_Icon", "archive")<span class="gm-nav-label">Archived</span></a></li>
+                <li><a class="gm-nav-item@(Active("Trash"))" asp-controller="Group" asp-action="Trash" aria-current="@Current("Trash")">@await Html.PartialAsync("_Icon", "trash")<span class="gm-nav-label">Trash</span></a></li>
+            </ul>
+        </nav>
+
+        <main class="gm-main@(showSearch ? " has-search" : "")">
+            @if (TempData["Success"] is string successMessage)
+            {
+                <div class="gm-alert gm-alert-success" role="status">@successMessage</div>
+            }
+            @if (TempData["Error"] is string errorMessage)
+            {
+                <div class="gm-alert gm-alert-error" role="alert">@errorMessage</div>
+            }
+
+            @RenderBody()
+        </main>
+    </div>
+
+    <partial name="_CreateGroupModal" model="createForm" />
+    <partial name="_JoinGroupModal" model="joinForm" />
+    <partial name="_ConfirmModal" />
+
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <partial name="_ValidationScriptsPartial" />
+    <script src="~/js/group.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>
