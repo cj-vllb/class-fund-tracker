@@ -1,7 +1,9 @@
 using ClassFundTracker.Data;
 using ClassFundTracker.Models;
+using ClassFundTracker.Services;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.FileProviders;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -15,6 +17,9 @@ builder.Services.AddIdentity<ApplicationUser, IdentityRole>()
     .AddEntityFrameworkStores<ApplicationDbContext>()
     .AddDefaultTokenProviders();
 
+// Profile feature: saves/validates/deletes profile pictures.
+builder.Services.AddScoped<IProfileImageService, ProfileImageService>();
+
 var app = builder.Build();
 
 if (!app.Environment.IsDevelopment())
@@ -24,6 +29,19 @@ if (!app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
+
+// Profile pictures are uploaded while the app is running. MapStaticAssets() below only knows
+// the files that existed at build time, so /uploads gets its own static-file middleware.
+var uploadsRoot = Path.Combine(app.Environment.WebRootPath, "uploads");
+Directory.CreateDirectory(uploadsRoot);
+app.UseStaticFiles(new StaticFileOptions
+{
+    FileProvider = new PhysicalFileProvider(uploadsRoot),
+    RequestPath = "/uploads",
+    OnPrepareResponse = context =>
+        context.Context.Response.Headers["X-Content-Type-Options"] = "nosniff"
+});
+
 app.UseRouting();
 
 app.UseAuthentication();

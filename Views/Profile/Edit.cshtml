@@ -1,0 +1,75 @@
+@using ClassFundTracker.ViewModels
+@model EditProfileViewModel
+@{
+    Layout = "_GroupLayout";   // the existing Group Management layout (sidebar + top bar)
+    ViewData["Title"] = "Edit Profile";
+    ViewData["ShowSearch"] = false;
+    var hasImage = !string.IsNullOrEmpty(Model.CurrentProfileImageUrl);
+    // The icon partial lives in Views/Group, so it is referenced by full path.
+    const string iconPartial = "~/Views/Group/_Icon.cshtml";
+}
+
+<div class="gm-title-row">
+    <h1 class="gm-title is-bold">Edit Profile</h1>
+</div>
+
+<div class="pf-wrap">
+    <form id="pf-form" class="pf-form" method="post" asp-controller="Profile" asp-action="Edit"
+          enctype="multipart/form-data" novalidate>
+
+        <div class="pf-col">
+            <div class="pf-avatar-row">
+                <div class="pf-avatar-lg">
+                    <span class="pf-avatar@(hasImage ? " has-image" : "")" id="pf-avatar" data-pf-avatar>
+                        <img class="pf-avatar-img" src="@Model.CurrentProfileImageUrl" alt="Your profile picture" />
+                        @await Html.PartialAsync(iconPartial, "user")
+                    </span>
+                </div>
+                <button type="button" class="pf-upload-btn" id="pf-upload">Upload image</button>
+                <input type="file" id="pf-ProfileImage" name="ProfileImage" class="gm-visually-hidden"
+                       accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" tabindex="-1" />
+            </div>
+            <p class="gm-error pf-error pf-error-image" data-error-for="ProfileImage" role="alert"></p>
+
+            <div class="gm-field pf-field">
+                <label class="pf-label" for="pf-email">Email Address</label>
+                <input class="gm-input pf-readonly" id="pf-email" type="email" value="@Model.Email"
+                       readonly aria-readonly="true" />
+            </div>
+
+            <div class="gm-field pf-field">
+                <label class="pf-label" for="pf-FullName">Name</label>
+                <input class="gm-input" id="pf-FullName" name="FullName" type="text" maxlength="100"
+                       value="@Model.FullName" autocomplete="name" required aria-required="true" />
+                <span class="gm-required pf-hint">*Required</span>
+                <p class="gm-error pf-error" data-error-for="FullName" role="alert"></p>
+            </div>
+
+            <div class="gm-field pf-field">
+                <label class="pf-label" for="pf-Section">Section</label>
+                <input class="gm-input" id="pf-Section" name="Section" type="text" maxlength="50"
+                       value="@Model.Section" placeholder="e.g. BSCS 2-1" autocomplete="off" />
+                <p class="gm-error pf-error" data-error-for="Section" role="alert"></p>
+            </div>
+        </div>
+
+        <div class="pf-col">
+            <partial name="_PasswordField" model='new PasswordFieldViewModel("CurrentPassword", "Current Password", "current-password")' />
+            <div>
+                <partial name="_PasswordField" model='new PasswordFieldViewModel("NewPassword", "Change Password", "new-password")' />
+                <p class="pf-help">Use 8 or more characters with an uppercase letter, a lowercase letter and a number.</p>
+            </div>
+            <partial name="_PasswordField" model='new PasswordFieldViewModel("ConfirmPassword", "Confirm Password", "new-password", true)' />
+        </div>
+
+        <div class="pf-actions">
+            <button type="submit" class="pf-save" id="pf-save">Save Changes</button>
+        </div>
+    </form>
+</div>
+
+<div class="pf-toast" id="pf-toast" role="status" aria-live="polite"></div>
+
+@section Scripts {
+    <script src="~/js/profile.js" asp-append-version="true"></script>
+}
