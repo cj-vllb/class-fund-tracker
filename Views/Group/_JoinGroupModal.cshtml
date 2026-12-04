@@ -1,0 +1,19 @@
+@model JoinGroupViewModel
+
+<dialog id="join-modal" class="gm-modal gm-modal-narrow" aria-labelledby="join-modal-title" data-open-on-load="@((ViewData["OpenModal"] as string) == "join" ? "true" : "false")">
+    <form asp-controller="Group" asp-action="Join" method="post" class="gm-modal-form">
+        <h2 id="join-modal-title" class="gm-modal-title">Join Group</h2>
+        <p class="gm-modal-text">Ask a group Owner for an invitation code. Enter it below to join a group.</p>
+
+        <div class="gm-field gm-field-center">
+            <label asp-for="JoinCode" class="gm-visually-hidden"></label>
+            <input asp-for="JoinCode" class="gm-input gm-code-input" placeholder="ENTER GROUP CODE" maxlength="20" autocomplete="off" autocapitalize="characters" spellcheck="false" />
+            <span asp-validation-for="JoinCode" class="gm-error"></span>
+        </div>
+
+        <div class="gm-modal-actions">
+            <button type="button" class="gm-btn gm-btn-outline" data-close-modal>Back</button>
+            <button type="submit" class="gm-btn gm-btn-primary">Join</button>
+        </div>
+    </form>
+</dialog>

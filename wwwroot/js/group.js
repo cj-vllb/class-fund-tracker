@@ -1,0 +1,124 @@
+(function () {
+    'use strict';
+
+    var shell = document.getElementById('gm-shell');
+
+    // ---------- Sidebar toggle ----------
+    var toggle = document.getElementById('gm-toggle');
+    if (toggle && shell) {
+        var narrow = window.matchMedia('(max-width: 860px)');
+        var setCollapsed = function (collapsed) {
+            shell.classList.toggle('is-collapsed', collapsed);
+            toggle.setAttribute('aria-expanded', String(!collapsed));
+        };
+        setCollapsed(narrow.matches);          // start as a slim rail on phones
+        toggle.addEventListener('click', function () {
+            setCollapsed(!shell.classList.contains('is-collapsed'));
+        });
+    }
+
+    // ---------- Modals ----------
+    function openModal(dialog) {
+        if (dialog && typeof dialog.showModal === 'function' && !dialog.open) {
+            dialog.showModal();
+        }
+    }
+
+    document.querySelectorAll('[data-open-modal]').forEach(function (button) {
+        button.addEventListener('click', function () {
+            openModal(document.getElementById(button.getAttribute('data-open-modal')));
+        });
+    });
+
+    document.querySelectorAll('[data-close-modal]').forEach(function (button) {
+        button.addEventListener('click', function () {
+            var dialog = button.closest('dialog');
+            if (dialog) dialog.close();
+        });
+    });
+
+    // Clicking the dimmed backdrop closes the dialog.
+    document.querySelectorAll('dialog.gm-modal').forEach(function (dialog) {
+        dialog.addEventListener('click', function (event) {
+            if (event.target === dialog) dialog.close();
+        });
+    });
+
+    // After a failed Create/Join POST the server asks us to re-open the right modal.
+    document.querySelectorAll('dialog[data-open-on-load="true"]').forEach(openModal);
+
+    // ---------- Card "..." menus ----------
+    function closeMenus(except) {
+        document.querySelectorAll('.gm-menu-toggle[aria-expanded="true"]').forEach(function (button) {
+            if (button === except) return;
+            button.setAttribute('aria-expanded', 'false');
+            button.nextElementSibling.hidden = true;
+        });
+    }
+
+    document.querySelectorAll('.gm-menu-toggle').forEach(function (button) {
+        button.addEventListener('click', function (event) {
+            event.stopPropagation();
+            var menu = button.nextElementSibling;
+            var willOpen = menu.hidden;
+            closeMenus(button);
+            menu.hidden = !willOpen;
+            button.setAttribute('aria-expanded', String(willOpen));
+        });
+    });
+
+    document.addEventListener('click', function () { closeMenus(null); });
+    document.addEventListener('keydown', function (event) {
+        if (event.key === 'Escape') closeMenus(null);
+    });
+
+    // ---------- Confirmation before Delete / Delete permanently ----------
+    var confirmDialog = document.getElementById('confirm-modal');
+    var confirmMessage = document.getElementById('confirm-message');
+    var confirmAccept = document.getElementById('confirm-accept');
+    var pendingForm = null;
+
+    document.addEventListener('submit', function (event) {
+        var form = event.target;
+        if (!(form instanceof HTMLFormElement)) return;
+
+        var message = form.getAttribute('data-confirm');
+        if (!message || form.getAttribute('data-confirmed') === '1' || !confirmDialog) return;
+
+        event.preventDefault();
+        pendingForm = form;
+        confirmMessage.textContent = message;
+        confirmAccept.textContent = form.getAttribute('data-confirm-label') || 'Confirm';
+        openModal(confirmDialog);
+    });
+
+    if (confirmAccept) {
+        confirmAccept.addEventListener('click', function () {
+            if (!pendingForm) return;
+            pendingForm.setAttribute('data-confirmed', '1');
+            confirmDialog.close();
+            pendingForm.submit();   // the anti-forgery token is already inside the form
+        });
+    }
+
+    // ---------- Copy join code ----------
+    document.querySelectorAll('[data-copy-target]').forEach(function (button) {
+        button.addEventListener('click', function () {
+            var source = document.getElementById(button.getAttribute('data-copy-target'));
+            if (!source || !navigator.clipboard) return;
+            var original = button.textContent;
+            navigator.clipboard.writeText(source.textContent.trim()).then(function () {
+                button.textContent = 'Copied';
+                setTimeout(function () { button.textContent = original; }, 1500);
+            });
+        });
+    });
+
+    // ---------- Show history times in the visitor's local time ----------
+    document.querySelectorAll('time[data-local]').forEach(function (node) {
+        var date = new Date(node.getAttribute('datetime'));
+        if (!isNaN(date.getTime())) {
+            node.textContent = date.toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' });
+        }
+    });
+})();

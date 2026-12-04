@@ -12,7 +12,6 @@ namespace ClassFundTracker.Models
         public string UserId { get; set; } = string.Empty;
         public ApplicationUser User { get; set; } = null!;
 
-        // Allowed values: "Owner", "Admin", "Member"
         [Required]
         [StringLength(10)]
         public string Role { get; set; } = "Member";
@@ -20,6 +19,8 @@ namespace ClassFundTracker.Models
         public DateTime JoinedAt { get; set; } = DateTime.UtcNow;
 
         public bool IsActive { get; set; } = true;
+
+        public bool IsArchived { get; set; }
 
         public List<Obligation> Obligations { get; set; } = new List<Obligation>();
     }

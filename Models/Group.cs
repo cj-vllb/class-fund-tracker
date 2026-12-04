@@ -18,6 +18,11 @@ namespace ClassFundTracker.Models
         [StringLength(20)]
         public string JoinCode { get; set; } = string.Empty;
 
+        [StringLength(30)]
+        public string? Category { get; set; }
+
+        public DateTime? DeletedAt { get; set; }
+
         public string OwnerId { get; set; } = string.Empty;
         public ApplicationUser Owner { get; set; } = null!;
 

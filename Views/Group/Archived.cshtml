@@ -1,0 +1,8 @@
+@model GroupListViewModel
+@{
+    ViewData["Title"] = "Archived";
+    ViewData["Search"] = Model.Search;
+    Layout = "_GroupLayout";
+}
+
+<partial name="_GroupList" model="Model" />

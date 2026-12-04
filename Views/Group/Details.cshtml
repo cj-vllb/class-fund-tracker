@@ -1,0 +1,67 @@
+@model GroupDetailsViewModel
+@{
+    ViewData["Title"] = Model.Name;
+    ViewData["ShowSearch"] = false;
+    Layout = "_GroupLayout";
+}
+
+<div class="gm-title-row">
+    <h1 class="gm-title is-bold">@Model.Name</h1>
+</div>
+
+<a class="gm-back" asp-controller="Group" asp-action="Index">&larr; Back to My Group</a>
+
+@if (Model.IsInTrash)
+{
+    <div class="gm-alert gm-alert-error" role="status">This group is in Trash. Restore it from the Trash page to give your members access again.</div>
+}
+
+<section class="gm-panel">
+    <dl class="gm-meta">
+        <div><dt>Your role</dt><dd><span class="gm-badge">@Model.CurrentUserRole</span></dd></div>
+        <div><dt>Owner</dt><dd>@Model.OwnerName</dd></div>
+        @if (!string.IsNullOrEmpty(Model.Category))
+        {
+            <div><dt>Category</dt><dd>@Model.Category</dd></div>
+        }
+        <div><dt>Members</dt><dd>@Model.Members.Count</dd></div>
+        <div><dt>Created</dt><dd><time datetime="@(Model.CreatedAt.ToString("yyyy-MM-dd'T'HH:mm:ss'Z'"))">@Model.CreatedAt.ToString("MMM d, yyyy")</time></dd></div>
+    </dl>
+
+    @if (!string.IsNullOrWhiteSpace(Model.Description))
+    {
+        <p class="gm-description">@Model.Description</p>
+    }
+
+    @if (!string.IsNullOrEmpty(Model.JoinCode))
+    {
+        <div class="gm-code-box">
+            <div>
+                <span class="gm-code-label">Join code</span>
+                <code id="gm-join-code">@Model.JoinCode</code>
+            </div>
+            <button type="button" class="gm-btn gm-btn-outline" data-copy-target="gm-join-code">Copy code</button>
+        </div>
+    }
+</section>
+
+<section class="gm-panel">
+    <h2 class="gm-section-title">Members</h2>
+    <div class="gm-table-wrap">
+        <table class="gm-table">
+            <thead>
+                <tr><th scope="col">Name</th><th scope="col">Role</th><th scope="col">Joined</th></tr>
+            </thead>
+            <tbody>
+                @foreach (var member in Model.Members)
+                {
+                    <tr>
+                        <td>@member.FullName</td>
+                        <td><span class="gm-badge">@member.Role</span></td>
+                        <td><time datetime="@(member.JoinedAt.ToString("yyyy-MM-dd'T'HH:mm:ss'Z'"))">@member.JoinedAt.ToString("MMM d, yyyy")</time></td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</section>

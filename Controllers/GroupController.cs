@@ -1,0 +1,618 @@
+﻿using System.Security.Cryptography;
+using ClassFundTracker.Data;
+using ClassFundTracker.Models;
+using ClassFundTracker.ViewModels;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+
+namespace ClassFundTracker.Controllers;
+
+// Every action needs a signed-in user. The user comes from ASP.NET Core Identity
+// (UserManager), never from the browser.
+[Authorize]
+public class GroupController : Controller
+{
+    // No 0/O or 1/I/L, so codes are easy to read aloud and type.
+    private const string JoinCodeAlphabet = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+    private const int JoinCodeLength = 8;
+
+    // The only pages an action may send the user back to (stops open redirects).
+    private static readonly string[] ReturnPages = { "Index", "Archived", "Trash" };
+
+    private readonly ApplicationDbContext _db;
+    private readonly UserManager<ApplicationUser> _userManager;
+
+    public GroupController(ApplicationDbContext db, UserManager<ApplicationUser> userManager)
+    {
+        _db = db;
+        _userManager = userManager;
+    }
+
+    private string CurrentUserId => _userManager.GetUserId(User)!;
+
+    // =====================================================================
+    // LIST PAGES  (GET)
+    // =====================================================================
+
+    // GET /Group  -> "My Group"
+    [HttpGet]
+    public async Task<IActionResult> Index(string? q)
+    {
+        return View(await BuildListAsync("Index", q));
+    }
+
+    // GET /Group/Archived
+    [HttpGet]
+    public async Task<IActionResult> Archived(string? q)
+    {
+        return View(await BuildListAsync("Archived", q));
+    }
+
+    // GET /Group/Trash
+    [HttpGet]
+    public async Task<IActionResult> Trash(string? q)
+    {
+        return View(await BuildListAsync("Trash", q));
+    }
+
+    // GET /Group/History
+    [HttpGet]
+    public async Task<IActionResult> History()
+    {
+        var userId = CurrentUserId;
+
+        // Activity of every group the user is an active member of.
+        var myGroupIds = _db.GroupMembers
+            .Where(m => m.UserId == userId && m.IsActive)
+            .Select(m => m.GroupId);
+
+        var items = await _db.ActivityLogs
+            .AsNoTracking()
+            .Where(l => myGroupIds.Contains(l.GroupId))
+            .OrderByDescending(l => l.CreatedAt)
+            .Take(100)
+            .Select(l => new GroupHistoryItemViewModel
+            {
+                GroupName = l.Group.Name,
+                UserName = l.User.FullName,
+                Action = l.Action,
+                Details = l.Details,
+                CreatedAt = l.CreatedAt
+            })
+            .ToListAsync();
+
+        return View(new GroupHistoryViewModel { Items = items });
+    }
+
+    // =====================================================================
+    // DETAILS  (GET)
+    // =====================================================================
+
+    // GET /Group/Details/5
+    [HttpGet]
+    public async Task<IActionResult> Details(int id)
+    {
+        var userId = CurrentUserId;
+
+        // The user must be an ACTIVE member of this group. Anything else gets the
+        // same 404, so the page never confirms that a group exists.
+        var membership = await _db.GroupMembers
+            .AsNoTracking()
+            .Include(m => m.Group).ThenInclude(g => g.Owner)
+            .FirstOrDefaultAsync(m => m.GroupId == id && m.UserId == userId && m.IsActive);
+
+        if (membership == null)
+        {
+            return NotFound();
+        }
+
+        var group = membership.Group;
+
+        // A group in Trash can only be opened by its owner.
+        if (group.DeletedAt != null && membership.Role != GroupRoles.Owner)
+        {
+            return NotFound();
+        }
+
+        var members = await _db.GroupMembers
+            .AsNoTracking()
+            .Where(m => m.GroupId == id && m.IsActive)
+            .OrderBy(m => m.Role == GroupRoles.Owner ? 0 : (m.Role == GroupRoles.Admin ? 1 : 2))
+            .ThenBy(m => m.User.FullName)
+            .Select(m => new GroupMemberViewModel
+            {
+                FullName = m.User.FullName,
+                Role = m.Role,
+                JoinedAt = m.JoinedAt
+            })
+            .ToListAsync();
+
+        var canSeeJoinCode = membership.Role == GroupRoles.Owner || membership.Role == GroupRoles.Admin;
+
+        var model = new GroupDetailsViewModel
+        {
+            GroupId = group.GroupId,
+            Name = group.Name,
+            Description = group.Description,
+            Category = group.Category,
+            OwnerName = group.Owner.FullName,
+            CreatedAt = group.CreatedAt,
+            IsInTrash = group.DeletedAt != null,
+            CurrentUserRole = membership.Role,
+            JoinCode = canSeeJoinCode ? group.JoinCode : null,
+            Members = members
+        };
+
+        return View(model);
+    }
+
+    // =====================================================================
+    // CREATE GROUP  (POST)
+    // =====================================================================
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Create(CreateGroupViewModel model)
+    {
+        var name = (model.Name ?? string.Empty).Trim();
+        var description = (model.Description ?? string.Empty).Trim();
+        var category = string.IsNullOrWhiteSpace(model.Category) ? null : model.Category.Trim();
+
+        if (name.Length == 0)
+        {
+            ModelState.AddModelError(nameof(model.Name), "Enter a group name.");
+        }
+
+        // Never trust the dropdown value: it must be one of the allowed categories.
+        if (category != null && !GroupCategories.All.Contains(category))
+        {
+            ModelState.AddModelError(nameof(model.Category), "Choose one of the listed categories.");
+        }
+
+        if (!ModelState.IsValid)
+        {
+            return await ReshowListAsync("create", model, null);
+        }
+
+        var userId = CurrentUserId;
+
+        // A join code collision is very unlikely, but the database has a unique index,
+        // so if two requests ever pick the same code we simply try again.
+        for (var attempt = 0; attempt < 5; attempt++)
+        {
+            var now = DateTime.UtcNow;
+
+            var group = new Group
+            {
+                Name = name,
+                Description = description,
+                Category = category,
+                JoinCode = await GenerateUniqueJoinCodeAsync(),
+                OwnerId = userId,
+                CreatedAt = now
+            };
+
+            // The creator becomes the Owner automatically.
+            group.Members.Add(new GroupMember
+            {
+                UserId = userId,
+                Role = GroupRoles.Owner,
+                JoinedAt = now,
+                IsActive = true
+            });
+
+            group.ActivityLogs.Add(new ActivityLog
+            {
+                UserId = userId,
+                Action = "Created",
+                EntityType = "Group",
+                Details = $"Created the group \"{name}\".",
+                CreatedAt = now
+            });
+
+            _db.Groups.Add(group);
+
+            try
+            {
+                // One SaveChanges = one database transaction: the group, its owner
+                // membership and the history entry are saved together or not at all.
+                await _db.SaveChangesAsync();
+
+                TempData["Success"] = $"\"{name}\" was created. Share its join code with your members.";
+                return RedirectToAction(nameof(Details), new { id = group.GroupId });
+            }
+            catch (DbUpdateException)
+            {
+                _db.ChangeTracker.Clear();
+            }
+        }
+
+        ModelState.AddModelError(string.Empty, "We couldn't create the group. Please try again.");
+        return await ReshowListAsync("create", model, null);
+    }
+
+    // =====================================================================
+    // JOIN GROUP  (POST)
+    // =====================================================================
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Join(JoinGroupViewModel model)
+    {
+        if (!ModelState.IsValid)
+        {
+            return await ReshowListAsync("join", null, model);
+        }
+
+        var userId = CurrentUserId;
+        var code = model.JoinCode.Trim().ToUpperInvariant();
+
+        // Same message for "no such code" and "group is in Trash", so nothing
+        // private is revealed about groups the user does not belong to.
+        var group = await _db.Groups
+            .FirstOrDefaultAsync(g => g.JoinCode == code && g.DeletedAt == null);
+
+        if (group == null)
+        {
+            ModelState.AddModelError(nameof(model.JoinCode), "That code isn't valid. Check it and try again.");
+            return await ReshowListAsync("join", null, model);
+        }
+
+        var membership = await _db.GroupMembers
+            .FirstOrDefaultAsync(m => m.GroupId == group.GroupId && m.UserId == userId);
+
+        if (membership != null && membership.IsActive)
+        {
+            ModelState.AddModelError(nameof(model.JoinCode), "You are already a member of this group.");
+            return await ReshowListAsync("join", null, model);
+        }
+
+        var now = DateTime.UtcNow;
+
+        if (membership != null)
+        {
+            // Former member: reactivate the SAME row. (GroupId, UserId) is unique, so a
+            // second row would fail, and this keeps old obligations linked to the member.
+            membership.IsActive = true;
+            membership.IsArchived = false;
+            membership.Role = GroupRoles.Member;
+            membership.JoinedAt = now;
+        }
+        else
+        {
+            _db.GroupMembers.Add(new GroupMember
+            {
+                GroupId = group.GroupId,
+                UserId = userId,
+                Role = GroupRoles.Member,
+                JoinedAt = now,
+                IsActive = true
+            });
+        }
+
+        _db.ActivityLogs.Add(new ActivityLog
+        {
+            GroupId = group.GroupId,
+            UserId = userId,
+            Action = "Joined",
+            EntityType = "Group",
+            EntityId = group.GroupId,
+            Details = "Joined the group with its join code.",
+            CreatedAt = now
+        });
+
+        try
+        {
+            await _db.SaveChangesAsync();
+        }
+        catch (DbUpdateException)
+        {
+            _db.ChangeTracker.Clear();
+            ModelState.AddModelError(nameof(model.JoinCode), "We couldn't join the group. Please try again.");
+            return await ReshowListAsync("join", null, model);
+        }
+
+        TempData["Success"] = $"You joined \"{group.Name}\".";
+        return RedirectToAction(nameof(Details), new { id = group.GroupId });
+    }
+
+    // =====================================================================
+    // ARCHIVE / UNARCHIVE  (POST, per user)
+    // =====================================================================
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Archive(int id, string? from)
+    {
+        var membership = await GetActiveMembershipAsync(id);
+        if (membership == null || membership.Group.DeletedAt != null)
+        {
+            return NotFound();
+        }
+
+        membership.IsArchived = true;
+        await _db.SaveChangesAsync();
+
+        TempData["Success"] = $"\"{membership.Group.Name}\" was moved to Archived.";
+        return RedirectToList(from);
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Unarchive(int id, string? from)
+    {
+        var membership = await GetActiveMembershipAsync(id);
+        if (membership == null || membership.Group.DeletedAt != null)
+        {
+            return NotFound();
+        }
+
+        membership.IsArchived = false;
+        await _db.SaveChangesAsync();
+
+        TempData["Success"] = $"\"{membership.Group.Name}\" was moved back to My Group.";
+        return RedirectToList(from);
+    }
+
+    // =====================================================================
+    // DELETE (to Trash) / RESTORE / DELETE PERMANENTLY  (POST, Owner only)
+    // =====================================================================
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Delete(int id, string? from)
+    {
+        var membership = await GetActiveMembershipAsync(id);
+        if (membership == null || membership.Group.DeletedAt != null)
+        {
+            return NotFound();
+        }
+
+        if (membership.Role != GroupRoles.Owner)
+        {
+            return StatusCode(StatusCodes.Status403Forbidden);
+        }
+
+        // Soft delete: nothing is removed, so financial history stays intact.
+        membership.Group.DeletedAt = DateTime.UtcNow;
+
+        _db.ActivityLogs.Add(new ActivityLog
+        {
+            GroupId = id,
+            UserId = membership.UserId,
+            Action = "Deleted",
+            EntityType = "Group",
+            EntityId = id,
+            Details = "Moved the group to Trash.",
+            CreatedAt = DateTime.UtcNow
+        });
+
+        await _db.SaveChangesAsync();
+
+        TempData["Success"] = $"\"{membership.Group.Name}\" was moved to Trash.";
+        return RedirectToList(from);
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Restore(int id)
+    {
+        var membership = await GetActiveMembershipAsync(id);
+        if (membership == null || membership.Group.DeletedAt == null)
+        {
+            return NotFound();
+        }
+
+        if (membership.Role != GroupRoles.Owner)
+        {
+            return StatusCode(StatusCodes.Status403Forbidden);
+        }
+
+        membership.Group.DeletedAt = null;
+
+        _db.ActivityLogs.Add(new ActivityLog
+        {
+            GroupId = id,
+            UserId = membership.UserId,
+            Action = "Restored",
+            EntityType = "Group",
+            EntityId = id,
+            Details = "Restored the group from Trash.",
+            CreatedAt = DateTime.UtcNow
+        });
+
+        await _db.SaveChangesAsync();
+
+        TempData["Success"] = $"\"{membership.Group.Name}\" was restored.";
+        return RedirectToAction(nameof(Trash));
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> DeletePermanently(int id)
+    {
+        var membership = await GetActiveMembershipAsync(id);
+        if (membership == null || membership.Group.DeletedAt == null)
+        {
+            return NotFound();
+        }
+
+        if (membership.Role != GroupRoles.Owner)
+        {
+            return StatusCode(StatusCodes.Status403Forbidden);
+        }
+
+        // Safety rule: a group that has semesters, funds, obligations or transactions
+        // keeps its financial history, so it can never be erased for good.
+        var hasFinancialRecords =
+            await _db.Semesters.AnyAsync(s => s.GroupId == id) ||
+            await _db.Funds.AnyAsync(f => f.GroupId == id) ||
+            await _db.FinancialTransactions.AnyAsync(t => t.GroupId == id) ||
+            await _db.Obligations.AnyAsync(o => o.GroupMember.GroupId == id);
+
+        if (hasFinancialRecords)
+        {
+            TempData["Error"] = $"\"{membership.Group.Name}\" has semesters, funds or transactions, " +
+                                "so it can't be deleted permanently. You can restore it instead.";
+            return RedirectToAction(nameof(Trash));
+        }
+
+        var groupName = membership.Group.Name;
+
+        await using var transaction = await _db.Database.BeginTransactionAsync();
+        try
+        {
+            // All foreign keys are Restrict, so children are removed first.
+            _db.ActivityLogs.RemoveRange(await _db.ActivityLogs.Where(l => l.GroupId == id).ToListAsync());
+            _db.GroupMembers.RemoveRange(await _db.GroupMembers.Where(m => m.GroupId == id).ToListAsync());
+            _db.Groups.Remove(membership.Group);
+
+            await _db.SaveChangesAsync();
+            await transaction.CommitAsync();
+        }
+        catch (DbUpdateException)
+        {
+            await transaction.RollbackAsync();
+            TempData["Error"] = "We couldn't delete the group. Please try again.";
+            return RedirectToAction(nameof(Trash));
+        }
+
+        TempData["Success"] = $"\"{groupName}\" was deleted permanently.";
+        return RedirectToAction(nameof(Trash));
+    }
+
+    // =====================================================================
+    // HELPERS
+    // =====================================================================
+
+    // The signed-in user's ACTIVE membership of a group (tracked, with the Group loaded).
+    // Returns null when the group doesn't exist or the user is not an active member.
+    private Task<GroupMember?> GetActiveMembershipAsync(int groupId)
+    {
+        var userId = CurrentUserId;
+
+        return _db.GroupMembers
+            .Include(m => m.Group)
+            .FirstOrDefaultAsync(m => m.GroupId == groupId && m.UserId == userId && m.IsActive);
+    }
+
+    private async Task<GroupListViewModel> BuildListAsync(string mode, string? search)
+    {
+        var userId = CurrentUserId;
+        var term = string.IsNullOrWhiteSpace(search) ? null : search.Trim();
+
+        // Only groups where THIS user is an active member are ever queried.
+        var query = _db.GroupMembers
+            .AsNoTracking()
+            .Where(m => m.UserId == userId && m.IsActive);
+
+        switch (mode)
+        {
+            case "Archived":
+                query = query.Where(m => m.IsArchived && m.Group.DeletedAt == null);
+                break;
+            case "Trash":
+                // Only owners see (and manage) their deleted groups.
+                query = query.Where(m => m.Group.DeletedAt != null && m.Role == GroupRoles.Owner);
+                break;
+            default:
+                query = query.Where(m => !m.IsArchived && m.Group.DeletedAt == null);
+                break;
+        }
+
+        if (term != null)
+        {
+            query = query.Where(m => m.Group.Name.Contains(term));
+        }
+
+        var ordered = mode == "Trash"
+            ? query.OrderByDescending(m => m.Group.DeletedAt)
+            : query.OrderBy(m => m.Group.Name);
+
+        var cards = await ordered
+            .Select(m => new GroupCardViewModel
+            {
+                GroupId = m.GroupId,
+                Name = m.Group.Name,
+                OwnerName = m.Group.Owner.FullName,
+                Role = m.Role
+            })
+            .ToListAsync();
+
+        var model = new GroupListViewModel
+        {
+            Mode = mode,
+            Search = term,
+            Groups = cards,
+            PageTitle = mode switch
+            {
+                "Archived" => "Archived",
+                "Trash" => "Trash",
+                _ => "My Group"
+            }
+        };
+
+        if (term != null)
+        {
+            model.EmptyTitle = "No Group Found";
+            model.EmptyMessage = $"Nothing matches \"{term}\". Try a different name.";
+        }
+        else if (mode == "Archived")
+        {
+            model.EmptyTitle = "Archived is Empty";
+        }
+        else if (mode == "Trash")
+        {
+            model.EmptyTitle = "Trash is Empty";
+        }
+        else
+        {
+            model.EmptyTitle = "No Group Found";
+            model.EmptyMessage = "This is where you can find all your groups.\n" +
+                                 "Add one by clicking Create Group, or join one by clicking Join Group.";
+        }
+
+        return model;
+    }
+
+    // When a modal form fails validation we show "My Group" again with the modal open,
+    // keeping what the user typed and the validation messages.
+    private async Task<IActionResult> ReshowListAsync(string modal, CreateGroupViewModel? create, JoinGroupViewModel? join)
+    {
+        ViewData["OpenModal"] = modal;
+        if (create != null) ViewData["CreateForm"] = create;
+        if (join != null) ViewData["JoinForm"] = join;
+
+        return View("Index", await BuildListAsync("Index", null));
+    }
+
+    private IActionResult RedirectToList(string? from)
+    {
+        var page = from != null && ReturnPages.Contains(from) ? from : "Index";
+        return RedirectToAction(page);
+    }
+
+    // Random (not sequential) code that does not exist yet.
+    private async Task<string> GenerateUniqueJoinCodeAsync()
+    {
+        for (var i = 0; i < 10; i++)
+        {
+            var chars = new char[JoinCodeLength];
+            for (var c = 0; c < chars.Length; c++)
+            {
+                chars[c] = JoinCodeAlphabet[RandomNumberGenerator.GetInt32(JoinCodeAlphabet.Length)];
+            }
+
+            var code = new string(chars);
+
+            if (!await _db.Groups.AnyAsync(g => g.JoinCode == code))
+            {
+                return code;
+            }
+        }
+
+        throw new InvalidOperationException("Could not generate a unique join code.");
+    }
+}
