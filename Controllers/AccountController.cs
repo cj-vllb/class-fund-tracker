@@ -142,5 +142,5 @@ public class AccountController : Controller
 
     // Only redirect to URLs on this site (prevents open-redirect attacks)
     private string SafeUrl(string? url) =>
-        !string.IsNullOrEmpty(url) && Url.IsLocalUrl(url) ? url : Url.Action("Index", "Home")!;
+        !string.IsNullOrEmpty(url) && Url.IsLocalUrl(url) ? url : Url.Action("Index", "Group")!;
 }

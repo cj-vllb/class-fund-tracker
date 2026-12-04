@@ -1,0 +1,36 @@
+@model CreateSubclassViewModel
+@{
+    var reopen = (ViewData["OpenModal"] as string) == "create";
+}
+
+<dialog id="create-subclass-modal" class="db-modal" aria-labelledby="create-subclass-title" data-open-on-load="@(reopen ? "true" : "false")">
+    <form class="db-modal-form" asp-controller="Dashboard" asp-action="CreateSubclass" method="post" data-submit-once>
+        <div class="db-modal-head">
+            <h2 id="create-subclass-title" class="db-modal-title">Add Subclass</h2>
+            <button type="button" class="db-modal-close" data-close-modal aria-label="Close">@await Html.PartialAsync("~/Views/Group/_Icon.cshtml", "close")</button>
+        </div>
+
+        <div class="db-modal-body">
+            <input type="hidden" asp-for="GroupId" />
+
+            <div asp-validation-summary="ModelOnly" class="db-form-error"></div>
+
+            <div class="db-field">
+                <label asp-for="Name" class="db-label"></label>
+                <input asp-for="Name" class="db-input" maxlength="100" autocomplete="off" required />
+                <span asp-validation-for="Name" class="db-error"></span>
+            </div>
+
+            <div class="db-field">
+                <label asp-for="Description" class="db-label"></label>
+                <textarea asp-for="Description" class="db-input" rows="4" maxlength="500"></textarea>
+                <span asp-validation-for="Description" class="db-error"></span>
+            </div>
+        </div>
+
+        <div class="db-modal-foot">
+            <button type="button" class="db-pill" data-close-modal>Cancel</button>
+            <button type="submit" class="db-pill db-pill-primary" data-busy-text="Adding...">Add</button>
+        </div>
+    </form>
+</dialog>

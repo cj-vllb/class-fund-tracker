@@ -1,0 +1,97 @@
+@{
+    // The group workspace layout. It replaces the general Group Management layout
+    // completely once a group is opened, so the two sidebars are never shown together.
+    // Every workspace page sets ViewData["GroupId"]; it keeps the group context in all links.
+    var groupId = ViewData["GroupId"];
+
+    // Which sidebar item is highlighted. The Dashboard and its Subclass pages are "Dashboard".
+    var activeNav = ViewData["WorkspaceNav"] as string ?? "Dashboard";
+    string Active(string name) => activeNav == name ? " is-active" : string.Empty;
+    string Current(string name) => activeNav == name ? "page" : "false";
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - ClassFund</title>
+    <link rel="stylesheet" href="~/css/group.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/dashboard.css" asp-append-version="true" />
+</head>
+<body class="gm-body">
+    <div class="gm-shell db-shell" id="gm-shell">
+
+        <a class="gm-logo" asp-controller="Group" asp-action="Index" aria-label="ClassFund home">
+            <img src="~/images/group-logo.png" alt="ClassFund" width="75" height="84" />
+        </a>
+
+        <header class="gm-topbar">
+            @* Notifications: interface only for now. There is no notification backend yet. *@
+            <div class="db-bell-wrap">
+                <button type="button" class="db-bell" id="db-bell" aria-label="Notifications" aria-haspopup="true" aria-expanded="false" aria-controls="db-bell-panel">
+                    <svg class="gm-icon" viewBox="0 0 32 32" fill="currentColor" aria-hidden="true"><path d="M16 3a2 2 0 0 1 2 2v.6c3.6.9 6 4 6 7.9v4.2l2.4 3.6c.5.8 0 1.7-.9 1.7H6.5c-.9 0-1.4-.9-.9-1.7L8 17.7v-4.2c0-3.9 2.4-7 6-7.9V5a2 2 0 0 1 2-2zM12.8 25h6.4a3.2 3.2 0 0 1-6.4 0z"/></svg>
+                </button>
+                <div class="db-bell-panel" id="db-bell-panel" role="region" aria-label="Notifications" hidden>
+                    <p class="db-bell-title">Notifications</p>
+                    <p class="db-bell-empty">You're all caught up.</p>
+                </div>
+            </div>
+            <span class="gm-profile" title="@User.Identity?.Name" aria-label="Signed-in user">@await Html.PartialAsync("~/Views/Group/_Icon.cshtml", "user")</span>
+        </header>
+
+        @* The grey band (and the "back" pill on Subclass pages) spans the full width, above the sidebar. *@
+        <div class="db-banner-area">
+            @await RenderSectionAsync("Banner", required: false)
+        </div>
+
+        <nav class="gm-sidebar" aria-label="Group workspace">
+            <button type="button" class="gm-hamburger" id="gm-toggle" aria-label="Toggle sidebar" aria-expanded="true">@await Html.PartialAsync("~/Views/Group/_Icon.cshtml", "menu")</button>
+
+            <ul class="gm-nav">
+                <li><a class="gm-nav-item" asp-controller="Group" asp-action="Index">@await Html.PartialAsync("~/Views/Group/_Icon.cshtml", "home")<span class="gm-nav-label">Home</span></a></li>
+                <li>
+                    <a class="gm-nav-item db-nav-plain@(Active("Dashboard"))" asp-controller="Dashboard" asp-action="Index" asp-route-id="@groupId" aria-current="@Current("Dashboard")">
+                        <span class="db-nav-rail-icon">@await Html.PartialAsync("~/Views/Group/_Icon.cshtml", "dashboard")</span><span class="gm-nav-label">Dashboard</span>
+                    </a>
+                </li>
+                <li>
+                    <a class="gm-nav-item db-nav-plain@(Active("People"))" asp-controller="Dashboard" asp-action="People" asp-route-id="@groupId" aria-current="@Current("People")">
+                        @await Html.PartialAsync("~/Views/Group/_Icon.cshtml", "people")<span class="gm-nav-label">People</span>
+                    </a>
+                </li>
+                <li>
+                    <a class="gm-nav-item db-nav-plain@(Active("History"))" asp-controller="Dashboard" asp-action="History" asp-route-id="@groupId" aria-current="@Current("History")">
+                        @await Html.PartialAsync("~/Views/Group/_Icon.cshtml", "cabinet")<span class="gm-nav-label">History</span>
+                    </a>
+                </li>
+                <li>
+                    <a class="gm-nav-item db-nav-plain@(Active("Summary"))" asp-controller="Dashboard" asp-action="Summary" asp-route-id="@groupId" aria-current="@Current("Summary")">
+                        @await Html.PartialAsync("~/Views/Group/_Icon.cshtml", "summary")<span class="gm-nav-label">Summary</span>
+                    </a>
+                </li>
+            </ul>
+        </nav>
+
+        <main class="gm-main">
+            @if (TempData["Success"] is string successMessage)
+            {
+                <div class="gm-alert gm-alert-success" role="status">@successMessage</div>
+            }
+            @if (TempData["Error"] is string errorMessage)
+            {
+                <div class="gm-alert gm-alert-error" role="alert">@errorMessage</div>
+            }
+
+            @RenderBody()
+        </main>
+    </div>
+
+    @RenderSection("Modals", required: false)
+
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <partial name="_ValidationScriptsPartial" />
+    <script src="~/js/group.js" asp-append-version="true"></script>
+    <script src="~/js/dashboard.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

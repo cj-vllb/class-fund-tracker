@@ -1,0 +1,51 @@
+@model SubclassDetailsViewModel
+
+<dialog id="member-list-modal" class="db-modal db-modal-list" aria-labelledby="member-list-title">
+    <div class="db-modal-form">
+        <div class="db-modal-head">
+            <h2 id="member-list-title" class="db-modal-title">Member Contribution List</h2>
+            <button type="button" class="db-modal-close" data-close-modal aria-label="Close">@await Html.PartialAsync("~/Views/Group/_Icon.cshtml", "close")</button>
+        </div>
+
+        <div class="db-modal-body">
+            <div class="db-list-tools">
+                <label class="db-list-search">
+                    @await Html.PartialAsync("~/Views/Group/_Icon.cshtml", "search")
+                    <input type="search" id="db-member-search" placeholder="Search Member Name" aria-label="Search member name" autocomplete="off" />
+                </label>
+                <select id="db-member-status" class="db-list-status" aria-label="Filter by status">
+                    <option value="" selected>Select Status</option>
+                    <option value="paid">Paid</option>
+                    <option value="partial">Partially paid</option>
+                    <option value="unpaid">Unpaid</option>
+                    <option value="all">All</option>
+                </select>
+            </div>
+
+            <div class="gm-table-wrap">
+                <table class="db-list-table">
+                    <thead>
+                        <tr>
+                            <th scope="col">Name</th>
+                            <th scope="col">Amount to pay</th>
+                            <th scope="col">Amount left to pay</th>
+                            <th scope="col">Status</th>
+                        </tr>
+                    </thead>
+                    <tbody id="db-member-rows">
+                        @foreach (var row in Model.Members)
+                        {
+                            <tr data-name="@row.Name.ToLowerInvariant()" data-status="@row.StatusKey">
+                                <td>@row.Name</td>
+                                <td>@DashboardFormat.MoneyOrDash(row.AmountToPay)</td>
+                                <td>@DashboardFormat.MoneyOrDash(row.AmountLeft)</td>
+                                <td><span class="db-status is-@row.StatusKey">@row.StatusLabel</span></td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+            <p class="db-list-empty" id="db-member-empty" @(Model.Members.Count == 0 ? "" : "hidden")>No members match.</p>
+        </div>
+    </div>
+</dialog>

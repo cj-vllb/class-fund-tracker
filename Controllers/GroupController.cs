@@ -221,7 +221,7 @@ public class GroupController : Controller
                 await _db.SaveChangesAsync();
 
                 TempData["Success"] = $"\"{name}\" was created. Share its join code with your members.";
-                return RedirectToAction(nameof(Details), new { id = group.GroupId });
+                return RedirectToAction("Index", "Dashboard", new { id = group.GroupId });
             }
             catch (DbUpdateException)
             {
@@ -315,7 +315,7 @@ public class GroupController : Controller
         }
 
         TempData["Success"] = $"You joined \"{group.Name}\".";
-        return RedirectToAction(nameof(Details), new { id = group.GroupId });
+        return RedirectToAction("Index", "Dashboard", new { id = group.GroupId });
     }
 
     // =====================================================================

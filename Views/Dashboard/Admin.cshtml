@@ -1,0 +1,25 @@
+@model DashboardViewModel
+@{
+    ViewData["Title"] = Model.GroupName + " - Admin Dashboard";
+    ViewData["GroupId"] = Model.GroupId;
+    Layout = "_DashboardLayout";
+
+    var createForm = ViewData["CreateForm"] as CreateSubclassViewModel
+                     ?? new CreateSubclassViewModel { GroupId = Model.GroupId };
+    var banner = new DashboardBannerViewModel
+    {
+        Title = Model.GroupName,
+        Subtitle = Model.OwnerName,
+        TotalFunds = Model.TotalFunds
+    };
+}
+
+@section Banner {
+    <partial name="_Banner" model="banner" />
+}
+
+<partial name="_SubclassList" model="Model" />
+
+@section Modals {
+    <partial name="_CreateSubclassModal" model="createForm" />
+}

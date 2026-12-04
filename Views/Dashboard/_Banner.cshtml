@@ -1,0 +1,10 @@
+@model DashboardBannerViewModel
+
+<section class="db-banner" aria-label="Summary">
+    <h1 class="db-banner-title">@Model.Title</h1>
+    @if (!string.IsNullOrWhiteSpace(Model.Subtitle))
+    {
+        <p class="db-banner-sub">@Model.Subtitle</p>
+    }
+    <p class="db-banner-total">Total Funds: <strong>@DashboardFormat.Money(Model.TotalFunds)</strong></p>
+</section>

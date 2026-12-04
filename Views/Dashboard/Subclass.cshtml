@@ -1,0 +1,68 @@
+@model SubclassDetailsViewModel
+@{
+    ViewData["Title"] = Model.Name;
+    ViewData["GroupId"] = Model.GroupId;
+    Layout = "_DashboardLayout";
+
+    var banner = new DashboardBannerViewModel
+    {
+        Title = Model.Name,
+        Subtitle = string.Empty,
+        TotalFunds = Model.TotalFunds
+    };
+
+    // After a failed Add Contribution the popup is shown again so the errors are visible.
+    var reopenContribution = (ViewData["OpenModal"] as string) == "contribution";
+}
+
+@section Banner {
+    <a class="db-back" asp-controller="Dashboard" asp-action="Index" asp-route-id="@Model.GroupId">&larr; @Model.GroupName</a>
+    <partial name="_Banner" model="banner" />
+}
+
+<h2 class="db-section-title">Subclass Information</h2>
+
+<section class="db-stats db-stats-4" aria-label="Amounts">
+    <div class="db-stat"><span class="db-stat-label">Target amount</span><span class="db-stat-value">@DashboardFormat.MoneyOrDash(Model.TargetAmount)</span></div>
+    <div class="db-stat"><span class="db-stat-label">Amount per Member</span><span class="db-stat-value">@DashboardFormat.MoneyOrDash(Model.AmountPerMember)</span></div>
+    <div class="db-stat"><span class="db-stat-label">Collected</span><span class="db-stat-value">@DashboardFormat.Money(Model.Collected)</span></div>
+    <div class="db-stat"><span class="db-stat-label">Remaining to collect</span><span class="db-stat-value">@DashboardFormat.MoneyOrDash(Model.RemainingToCollect)</span></div>
+</section>
+
+<div class="gm-table-wrap">
+    <table class="db-info">
+        <tbody>
+            <tr><th scope="row">Subclass name</th><td>@Model.Name</td></tr>
+            <tr><th scope="row">Description</th><td>@(string.IsNullOrWhiteSpace(Model.Description) ? "\u2014" : Model.Description)</td></tr>
+            <tr><th scope="row">Contribution Type</th><td>@Model.ContributionTypeLabel</td></tr>
+            <tr><th scope="row">Due Date</th><td>@(Model.EndDate.HasValue ? Model.EndDate.Value.ToString("MMM d, yyyy") : "\u2014")</td></tr>
+            @if (!string.IsNullOrEmpty(Model.SemesterName))
+            {
+                <tr><th scope="row">Semester</th><td>@Model.SemesterName</td></tr>
+            }
+            <tr><th scope="row">Status</th><td>@Model.Status</td></tr>
+        </tbody>
+    </table>
+</div>
+
+<p class="db-paystatus">Status: <strong class="db-status is-@Model.MyStatusKey">@Model.MyStatusLabel</strong></p>
+
+<div class="db-actions">
+    <button type="button" class="db-action db-action-add" data-open-modal="add-contribution-modal" disabled="@(!Model.CanAddContribution)">Add Contribution</button>
+    @if (!string.IsNullOrEmpty(Model.AddContributionNote))
+    {
+        <p class="db-action-note">@Model.AddContributionNote</p>
+    }
+</div>
+
+<div class="db-actions-end">
+    <button type="button" class="db-action db-action-list" data-open-modal="member-list-modal">View Member Contribution List</button>
+</div>
+
+@section Modals {
+    @if (Model.CanAddContribution || reopenContribution)
+    {
+        <partial name="_AddContributionModal" model="Model" />
+    }
+    <partial name="_MemberListModal" model="Model" />
+}

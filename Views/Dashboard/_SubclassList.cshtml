@@ -1,0 +1,66 @@
+@model DashboardViewModel
+@{
+    var hasSearch = !string.IsNullOrEmpty(Model.Search);
+
+    // "Sort" flips between A to Z and Z to A and keeps the search text.
+    var nextSort = Model.Sort == "name_desc" ? "name_asc" : "name_desc";
+    var sortHint = Model.Sort == "name_desc"
+        ? "Sorted Z to A. Switch to A to Z."
+        : "Sorted A to Z. Switch to Z to A.";
+}
+
+<div class="db-toolbar">
+    <form class="db-search" method="get" asp-controller="Dashboard" asp-action="Index" asp-route-id="@Model.GroupId" role="search">
+        <button type="submit" class="gm-search-btn" aria-label="Search subclasses">@await Html.PartialAsync("~/Views/Group/_Icon.cshtml", "search")</button>
+        <input type="search" name="q" value="@Model.Search" placeholder="Search" aria-label="Search subclass by name" autocomplete="off" />
+        <input type="hidden" name="sort" value="@Model.Sort" />
+    </form>
+
+    <a class="db-sort" asp-controller="Dashboard" asp-action="Index" asp-route-id="@Model.GroupId" asp-route-q="@Model.Search" asp-route-sort="@nextSort" aria-label="@sortHint" title="@sortHint">
+        <span>Sort</span>@await Html.PartialAsync("~/Views/Group/_Icon.cshtml", "sort")
+    </a>
+</div>
+
+@if (!Model.IsAdmin)
+{
+    <h2 class="db-section-title">Group Contributions</h2>
+}
+
+@if (Model.Subclasses.Count == 0)
+{
+    <section class="gm-empty">
+        @if (hasSearch)
+        {
+            <h2 class="gm-empty-title">No Subclass Found</h2>
+            <p class="gm-empty-text">Nothing matches "@Model.Search". Try a different name.</p>
+        }
+        else
+        {
+            <h2 class="gm-empty-title">No Subclass Yet</h2>
+            <p class="gm-empty-text">@(Model.IsAdmin
+                ? "Add one by clicking Add."
+                : "Your group admin hasn't created any subclass yet.")</p>
+        }
+    </section>
+}
+else
+{
+    <ul class="db-cards">
+        @foreach (var card in Model.Subclasses)
+        {
+            <li>
+                <a class="db-card" asp-controller="Dashboard" asp-action="Subclass" asp-route-id="@card.FundId">
+                    <span class="db-card-name">@card.Name</span>
+                    <span class="db-card-total">Total Funds: @DashboardFormat.Money(card.TotalFunds)</span>
+                </a>
+            </li>
+        }
+    </ul>
+}
+
+@if (Model.IsAdmin)
+{
+    <button type="button" class="db-add" data-open-modal="create-subclass-modal" aria-label="Add subclass">
+        @await Html.PartialAsync("~/Views/Group/_Icon.cshtml", "plus")<span>Add</span>
+    </button>
+}

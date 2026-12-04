@@ -1,0 +1,55 @@
+@model PeopleViewModel
+@{
+    ViewData["Title"] = Model.GroupName + " - People";
+    ViewData["GroupId"] = Model.GroupId;
+    ViewData["WorkspaceNav"] = "People";
+    Layout = "_DashboardLayout";
+
+    var banner = new DashboardBannerViewModel
+    {
+        Title = Model.GroupName,
+        Subtitle = Model.OwnerName + " (creator)",
+        TotalFunds = Model.TotalFunds
+    };
+}
+
+@section Banner {
+    <partial name="_Banner" model="banner" />
+}
+
+<h2 class="db-section-title">People</h2>
+
+@if (Model.IsAdmin && !string.IsNullOrEmpty(Model.JoinCode))
+{
+    <p class="db-paystatus">Join code: <strong>@Model.JoinCode</strong></p>
+}
+
+<div class="gm-table-wrap">
+    <table class="db-list-table">
+        <thead>
+            <tr>
+                <th scope="col">Name</th>
+                @if (Model.IsAdmin)
+                {
+                    <th scope="col">Email</th>
+                }
+                <th scope="col">Role</th>
+                <th scope="col">Joined</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var person in Model.People)
+            {
+                <tr>
+                    <td>@person.Name</td>
+                    @if (Model.IsAdmin)
+                    {
+                        <td>@person.Email</td>
+                    }
+                    <td>@person.Role</td>
+                    <td>@person.JoinedAt.ToString("MMM d, yyyy")</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>

@@ -9,8 +9,8 @@ namespace ClassFundTracker.Models
         public int GroupId { get; set; }
         public Group Group { get; set; } = null!;
 
-        public int SemesterId { get; set; }
-        public Semester Semester { get; set; } = null!;
+        public int? SemesterId { get; set; }
+        public Semester? Semester { get; set; }
 
         [Required]
         [StringLength(100)]
@@ -34,8 +34,8 @@ namespace ClassFundTracker.Models
         [StringLength(10)]
         public string? Frequency { get; set; }
 
-        public DateOnly StartDate { get; set; }
-        public DateOnly EndDate { get; set; }
+        public DateOnly? StartDate { get; set; }
+        public DateOnly? EndDate { get; set; }
 
         // Allowed values: "Active", "Closed"
         [Required]

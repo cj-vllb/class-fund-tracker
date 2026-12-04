@@ -1,0 +1,94 @@
+@model SubclassDetailsViewModel
+@using System.Globalization
+@{
+    // The values the member typed, when the form comes back after a server-side error.
+    var form = ViewData["ContributionForm"] as AddContributionViewModel
+               ?? new AddContributionViewModel { FundId = Model.FundId };
+    var reopen = (ViewData["OpenModal"] as string) == "contribution";
+
+    var maxAmount = Model.MyMaxSubmittable.ToString("0.##", CultureInfo.InvariantCulture);
+    var maxDate = DateTime.UtcNow.AddDays(1).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+
+    string? Error(string key) =>
+        ViewData.ModelState.TryGetValue(key, out var entry) ? entry?.Errors.FirstOrDefault()?.ErrorMessage : null;
+
+    var generalError = Error(string.Empty);
+    var amountError = Error("Amount");
+    var dateError = Error("PaymentDate");
+    var proofError = Error("Proof");
+    var referenceError = Error("Reference");
+}
+
+<dialog id="add-contribution-modal" class="db-modal" aria-labelledby="add-contribution-title" data-open-on-load="@(reopen ? "true" : "false")">
+    <form id="add-contribution-form" class="db-modal-form" asp-controller="Dashboard" asp-action="AddContribution" method="post" enctype="multipart/form-data"
+          data-submit-once data-max-proof-bytes="5242880" novalidate>
+        <div class="db-modal-head">
+            <h2 id="add-contribution-title" class="db-modal-title">Add Contribution</h2>
+            <button type="button" class="db-modal-close" data-db-cancel aria-label="Close">@await Html.PartialAsync("~/Views/Group/_Icon.cshtml", "close")</button>
+        </div>
+
+        <div class="db-modal-body">
+            <input type="hidden" name="FundId" value="@Model.FundId" />
+
+            @if (!string.IsNullOrEmpty(generalError))
+            {
+                <p class="db-form-error" role="alert">@generalError</p>
+            }
+
+            <div class="db-field">
+                <label class="db-label" for="contribution-subclass">Subclass Record</label>
+                <input id="contribution-subclass" class="db-input" type="text" value="@Model.Name" readonly />
+                <p class="db-pill-info">
+                    Paid @DashboardFormat.Money(Model.MyPaid) of @DashboardFormat.Money(Model.MyAmountToPay ?? 0m), LEFT TO PAY @DashboardFormat.Money(Model.MyAmountLeft ?? 0m)
+                    @if (Model.MyWaiting > 0m)
+                    {
+                        <span class="db-pill-note">(@DashboardFormat.Money(Model.MyWaiting) waiting for approval)</span>
+                    }
+                </p>
+            </div>
+
+            <div class="db-field">
+                <label class="db-label" for="contribution-amount">Amount to pay (P)</label>
+                <input id="contribution-amount" name="Amount" class="db-input@(amountError != null ? " has-error" : "")" type="number" inputmode="decimal"
+                       step="0.01" min="0.01" max="@maxAmount" placeholder="Enter amount" value="@form.Amount" autocomplete="off" required />
+                <span class="db-error" id="contribution-amount-error" data-js-error="amount" role="alert">@amountError</span>
+            </div>
+
+            <div class="db-field">
+                <label class="db-label" for="contribution-date">Date</label>
+                <input id="contribution-date" name="PaymentDate" class="db-input@(dateError != null ? " has-error" : "")" type="date"
+                       max="@maxDate" value="@form.PaymentDate" required />
+                <span class="db-error" data-js-error="date" role="alert">@dateError</span>
+            </div>
+
+            <div class="db-field">
+                <label class="db-label" for="contribution-proof">Proof (optional screenshot or photo)</label>
+                <input id="contribution-proof" name="Proof" class="db-input db-file@(proofError != null ? " has-error" : "")" type="file"
+                       accept="image/png,image/jpeg,image/gif,image/webp" />
+                <span class="db-error" data-js-error="proof" role="alert">@proofError</span>
+            </div>
+
+            <div class="db-field">
+                <label class="db-label" for="contribution-reference">Reference</label>
+                <input id="contribution-reference" name="Reference" class="db-input@(referenceError != null ? " has-error" : "")" type="text"
+                       maxlength="500" placeholder="e.g. Gcash, or who you gave the cash" value="@form.Reference" autocomplete="off" />
+                <span class="db-error" role="alert">@referenceError</span>
+            </div>
+        </div>
+
+        <div class="db-modal-foot">
+            <button type="button" class="db-pill" data-db-cancel>Cancel</button>
+            <button type="submit" class="db-pill db-pill-primary" id="contribution-submit" data-busy-text="Submitting...">Submit</button>
+        </div>
+    </form>
+</dialog>
+
+<dialog id="db-cancel-confirm" class="db-modal db-modal-narrow" aria-labelledby="db-cancel-confirm-text">
+    <div class="db-confirm">
+        <p id="db-cancel-confirm-text">Are you sure you want to cancel? All answers will not be saved after confirming</p>
+        <div class="db-confirm-actions">
+            <button type="button" class="db-pill" id="db-cancel-no">No</button>
+            <button type="button" class="db-pill db-pill-primary" id="db-cancel-yes">Yes</button>
+        </div>
+    </div>
+</dialog>
