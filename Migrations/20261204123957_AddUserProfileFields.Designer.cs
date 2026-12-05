@@ -288,7 +288,7 @@ partial class _20261204123957_AddUserProfileFields
                     .HasMaxLength(500)
                     .HasColumnType("nvarchar(500)");
 
-                b.Property<DateOnly>("EndDate")
+                b.Property<DateOnly?>("EndDate")
                     .HasColumnType("date");
 
                 b.Property<string>("Frequency")
@@ -303,10 +303,10 @@ partial class _20261204123957_AddUserProfileFields
                     .HasMaxLength(100)
                     .HasColumnType("nvarchar(100)");
 
-                b.Property<int>("SemesterId")
+                b.Property<int?>("SemesterId")
                     .HasColumnType("int");
 
-                b.Property<DateOnly>("StartDate")
+                b.Property<DateOnly?>("StartDate")
                     .HasColumnType("date");
 
                 b.Property<string>("Status")
@@ -711,8 +711,7 @@ partial class _20261204123957_AddUserProfileFields
                 b.HasOne("ClassFundTracker.Models.Semester", "Semester")
                     .WithMany("Funds")
                     .HasForeignKey("SemesterId")
-                    .OnDelete(DeleteBehavior.Restrict)
-                    .IsRequired();
+                    .OnDelete(DeleteBehavior.Restrict);
 
                 b.Navigation("CreatedBy");
 

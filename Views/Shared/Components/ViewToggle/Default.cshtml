@@ -1,0 +1,10 @@
+@model ClassFundTracker.ViewModels.ViewToggleViewModel
+@* Admin | Member switch. Plain POST form (works without JavaScript). It only stores a display
+   preference; the user's real role in the group is never changed. *@
+<form class="db-view-wrap" asp-controller="Dashboard" asp-action="SwitchView" asp-route-id="@Model.GroupId" method="post" aria-label="Dashboard view">
+    <input type="hidden" name="returnUrl" value="@Model.ReturnUrl" />
+    <div class="db-view-toggle" role="group" aria-label="Switch dashboard view">
+        <button type="submit" name="mode" value="admin" class="db-view-btn@(Model.IsMemberView ? "" : " is-active")" aria-pressed="@(Model.IsMemberView ? "false" : "true")">Admin</button>
+        <button type="submit" name="mode" value="member" class="db-view-btn@(Model.IsMemberView ? " is-active" : "")" aria-pressed="@(Model.IsMemberView ? "true" : "false")">Member</button>
+    </div>
+</form>

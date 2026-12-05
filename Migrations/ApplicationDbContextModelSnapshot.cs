@@ -290,7 +290,7 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                     .HasMaxLength(500)
                     .HasColumnType("nvarchar(500)");
 
-                b.Property<DateOnly>("EndDate")
+                b.Property<DateOnly?>("EndDate")
                     .HasColumnType("date");
 
                 b.Property<string>("Frequency")
@@ -305,10 +305,10 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                     .HasMaxLength(100)
                     .HasColumnType("nvarchar(100)");
 
-                b.Property<int>("SemesterId")
+                b.Property<int?>("SemesterId")
                     .HasColumnType("int");
 
-                b.Property<DateOnly>("StartDate")
+                b.Property<DateOnly?>("StartDate")
                     .HasColumnType("date");
 
                 b.Property<string>("Status")
@@ -713,8 +713,7 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                 b.HasOne("ClassFundTracker.Models.Semester", "Semester")
                     .WithMany("Funds")
                     .HasForeignKey("SemesterId")
-                    .OnDelete(DeleteBehavior.Restrict)
-                    .IsRequired();
+                    .OnDelete(DeleteBehavior.Restrict);
 
                 b.Navigation("CreatedBy");
 

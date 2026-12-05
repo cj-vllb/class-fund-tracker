@@ -483,3 +483,6 @@ $RECYCLE.BIN/
 
 # User-uploaded profile images
 wwwroot/uploads/
+
+# Uploaded contribution proofs
+App_Data/proofs/

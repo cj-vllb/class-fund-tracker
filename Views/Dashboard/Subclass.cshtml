@@ -34,7 +34,7 @@
         <tbody>
             <tr><th scope="row">Subclass name</th><td>@Model.Name</td></tr>
             <tr><th scope="row">Description</th><td>@(string.IsNullOrWhiteSpace(Model.Description) ? "\u2014" : Model.Description)</td></tr>
-            <tr><th scope="row">Contribution Type</th><td>@Model.ContributionTypeLabel</td></tr>
+            <tr><th scope="row">Contribution Frequency</th><td>@Model.FrequencyLabel</td></tr>
             <tr><th scope="row">Due Date</th><td>@(Model.EndDate.HasValue ? Model.EndDate.Value.ToString("MMM d, yyyy") : "\u2014")</td></tr>
             @if (!string.IsNullOrEmpty(Model.SemesterName))
             {
@@ -45,22 +45,51 @@
     </table>
 </div>
 
-<p class="db-paystatus">Status: <strong class="db-status is-@Model.MyStatusKey">@Model.MyStatusLabel</strong></p>
+@if (Model.IsAdmin)
+{
+    @* ===== Admin View: manage the Subclass. "Add Contribution" is a Member View action. ===== *@
+    <div class="db-admin-bar" aria-label="Subclass administration">
+        <button type="button" class="db-action" data-open-modal="edit-subclass-modal">Edit Subclass</button>
+        <form class="db-inline-form" asp-controller="Dashboard" asp-action="DeleteSubclass" asp-route-id="@Model.FundId" method="post"
+              data-confirm="@("Delete " + Model.Name + "? This can't be undone.")" data-confirm-label="Delete">
+            <button type="submit" class="db-action db-action-danger">Delete Subclass</button>
+        </form>
+        @if (Model.PendingCount > 0)
+        {
+            <span class="db-pending-tag">@Model.PendingCount @(Model.PendingCount == 1 ? "payment is" : "payments are") waiting for approval</span>
+        }
+    </div>
+}
+else
+{
+    @* ===== Member View: the member's own payment and the Add Contribution button. ===== *@
+    <p class="db-paystatus">Status: <strong class="db-status is-@Model.MyStatusKey">@Model.MyStatusLabel</strong>
+        @if (Model.MyWaiting > 0m && Model.MyStatusKey != "waiting")
+        {
+            <span class="db-pending-tag">+ @DashboardFormat.Money(Model.MyWaiting) waiting for approval</span>
+        }
+    </p>
 
-<div class="db-actions">
-    <button type="button" class="db-action db-action-add" data-open-modal="add-contribution-modal" disabled="@(!Model.CanAddContribution)">Add Contribution</button>
-    @if (!string.IsNullOrEmpty(Model.AddContributionNote))
-    {
-        <p class="db-action-note">@Model.AddContributionNote</p>
-    }
-</div>
+    <div class="db-actions">
+        <button type="button" class="db-action db-action-add" data-open-modal="add-contribution-modal" disabled="@(!Model.CanAddContribution)">Add Contribution</button>
+        @if (!string.IsNullOrEmpty(Model.AddContributionNote))
+        {
+            <p class="db-action-note">@Model.AddContributionNote</p>
+        }
+    </div>
+}
 
 <div class="db-actions-end">
     <button type="button" class="db-action db-action-list" data-open-modal="member-list-modal">View Member Contribution List</button>
 </div>
 
 @section Modals {
-    @if (Model.CanAddContribution || reopenContribution)
+    @if (Model.IsAdmin)
+    {
+        <partial name="_EditSubclassModal" model="Model" />
+        <partial name="~/Views/Group/_ConfirmModal.cshtml" />
+    }
+    else if (Model.CanAddContribution || reopenContribution)
     {
         <partial name="_AddContributionModal" model="Model" />
     }

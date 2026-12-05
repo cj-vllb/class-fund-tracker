@@ -1,6 +1,12 @@
 @model SubclassDetailsViewModel
+@{
+    // After the checkbox records a payment the page reloads; the list opens again with the result.
+    var reopenList = Model.IsAdmin && TempData["OpenMemberList"] is true;
+    var listSuccess = reopenList ? TempData.Peek("Success") as string : null;
+    var listError = reopenList ? TempData.Peek("Error") as string : null;
+}
 
-<dialog id="member-list-modal" class="db-modal db-modal-list" aria-labelledby="member-list-title">
+<dialog id="member-list-modal" class="db-modal db-modal-list@(Model.IsAdmin ? " db-modal-wide" : "")" aria-labelledby="member-list-title" data-open-on-load="@(reopenList ? "true" : "false")">
     <div class="db-modal-form">
         <div class="db-modal-head">
             <h2 id="member-list-title" class="db-modal-title">Member Contribution List</h2>
@@ -8,6 +14,15 @@
         </div>
 
         <div class="db-modal-body">
+            @if (!string.IsNullOrEmpty(listSuccess))
+            {
+                <div class="gm-alert gm-alert-success" role="status">@listSuccess</div>
+            }
+            @if (!string.IsNullOrEmpty(listError))
+            {
+                <div class="gm-alert gm-alert-error" role="alert">@listError</div>
+            }
+
             <div class="db-list-tools">
                 <label class="db-list-search">
                     @await Html.PartialAsync("~/Views/Group/_Icon.cshtml", "search")
@@ -16,7 +31,8 @@
                 <select id="db-member-status" class="db-list-status" aria-label="Filter by status">
                     <option value="" selected>Select Status</option>
                     <option value="paid">Paid</option>
-                    <option value="partial">Partially paid</option>
+                    <option value="partial">Partially Paid</option>
+                    <option value="waiting">Waiting for Approval</option>
                     <option value="unpaid">Unpaid</option>
                     <option value="all">All</option>
                 </select>
@@ -26,20 +42,68 @@
                 <table class="db-list-table">
                     <thead>
                         <tr>
-                            <th scope="col">Name</th>
-                            <th scope="col">Amount to pay</th>
-                            <th scope="col">Amount left to pay</th>
+                            @if (Model.IsAdmin)
+                            {
+                                @* Admin View only: the "mark as paid" checkbox column. *@
+                                <th scope="col" class="db-check-col"><span class="gm-visually-hidden">Paid</span></th>
+                            }
+                            <th scope="col">Member</th>
+                            <th scope="col">Amount to Pay</th>
+                            <th scope="col">Amount Paid</th>
+                            <th scope="col">Remaining Balance</th>
                             <th scope="col">Status</th>
+                            @if (Model.IsAdmin)
+                            {
+                                @* Admin View only. In Member View the list is read-only. *@
+                                <th scope="col">Action</th>
+                            }
                         </tr>
                     </thead>
                     <tbody id="db-member-rows">
                         @foreach (var row in Model.Members)
                         {
-                            <tr data-name="@row.Name.ToLowerInvariant()" data-status="@row.StatusKey">
+                            <tr data-name="@row.Name.ToLowerInvariant()" data-status="@row.StatusKey" data-pending="@(row.HasPending ? "1" : "0")">
+                                @if (Model.IsAdmin)
+                                {
+                                    <td class="db-check-col">
+                                        @if (row.CanMarkPaid)
+                                        {
+                                            @* Ticking records the remaining balance as one payment (after a confirmation). *@
+                                            <form class="db-check-form" asp-controller="Dashboard" asp-action="MarkMemberPaid" method="post"
+                                                  data-mark-paid
+                                                  data-confirm="@($"Record the remaining {DashboardFormat.Money(row.AmountLeft ?? 0m)} from {row.Name} as paid?")"
+                                                  data-confirm-label="Record payment">
+                                                <input type="hidden" name="FundId" value="@Model.FundId" />
+                                                <input type="hidden" name="GroupMemberId" value="@row.MemberId" />
+                                                <input type="hidden" name="AmountLeft" value="@((row.AmountLeft ?? 0m).ToString("0.00", System.Globalization.CultureInfo.InvariantCulture))" />
+                                                <input type="hidden" name="PaymentDate" value="" data-today />
+                                                <input type="checkbox" class="db-check" aria-label="@("Mark " + row.Name + " as paid")" />
+                                            </form>
+                                        }
+                                        else
+                                        {
+                                            <input type="checkbox" class="db-check" checked="@row.IsPaid" disabled
+                                                   aria-label="@(row.Name + (row.IsPaid ? ": paid in full" : ": cannot be marked as paid"))"
+                                                   title="@row.MarkPaidNote" />
+                                        }
+                                    </td>
+                                }
                                 <td>@row.Name</td>
                                 <td>@DashboardFormat.MoneyOrDash(row.AmountToPay)</td>
+                                <td>@(row.AmountToPay.HasValue ? DashboardFormat.Money(row.AmountPaid) : "\u2014")</td>
                                 <td>@DashboardFormat.MoneyOrDash(row.AmountLeft)</td>
-                                <td><span class="db-status is-@row.StatusKey">@row.StatusLabel</span></td>
+                                <td>
+                                    <span class="db-status is-@row.StatusKey">@row.StatusLabel</span>
+                                    @if (row.HasPending && row.StatusKey != "waiting")
+                                    {
+                                        @* An approved partial payment AND a waiting submission: show both. *@
+                                        <span class="db-pending-tag">+ @DashboardFormat.Money(row.PendingAmount) waiting for approval</span>
+                                    }
+                                </td>
+                                @if (Model.IsAdmin)
+                                {
+                                    <td><a class="db-row-action" asp-controller="Dashboard" asp-action="MemberContribution" asp-route-id="@Model.FundId" asp-route-memberId="@row.MemberId">View / Manage</a></td>
+                                }
                             </tr>
                         }
                     </tbody>

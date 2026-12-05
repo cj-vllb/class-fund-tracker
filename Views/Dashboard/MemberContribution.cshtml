@@ -1,0 +1,132 @@
+@model MemberContributionViewModel
+@{
+    ViewData["Title"] = Model.MemberName + " - " + Model.SubclassName;
+    ViewData["GroupId"] = Model.GroupId;
+    Layout = "_DashboardLayout";
+
+    var banner = new DashboardBannerViewModel
+    {
+        Title = Model.SubclassName,
+        Subtitle = Model.MemberName,
+        TotalFunds = Model.TotalFunds
+    };
+
+    // Keys for the colored status words (same classes as the member list).
+    string StatusKeyOf(string status) => status switch
+    {
+        "Approved" => "paid",
+        "Rejected" => "unpaid",
+        _ => "waiting"
+    };
+}
+
+@section Banner {
+    <a class="db-back" asp-controller="Dashboard" asp-action="Subclass" asp-route-id="@Model.FundId">&larr; @Model.SubclassName</a>
+    <partial name="_Banner" model="banner" />
+}
+
+<h2 class="db-section-title">Contribution Details</h2>
+
+<section class="db-stats db-stats-4" aria-label="Payment progress">
+    <div class="db-stat"><span class="db-stat-label">Amount to Pay</span><span class="db-stat-value">@DashboardFormat.MoneyOrDash(Model.AmountToPay)</span></div>
+    <div class="db-stat"><span class="db-stat-label">Amount Paid</span><span class="db-stat-value">@DashboardFormat.Money(Model.AmountPaid)</span></div>
+    <div class="db-stat"><span class="db-stat-label">Remaining Balance</span><span class="db-stat-value">@DashboardFormat.MoneyOrDash(Model.RemainingBalance)</span></div>
+    <div class="db-stat"><span class="db-stat-label">Waiting for Approval</span><span class="db-stat-value">@DashboardFormat.Money(Model.PendingAmount)</span></div>
+</section>
+
+<p class="db-paystatus">Status: <strong class="db-status is-@Model.StatusKey">@Model.StatusLabel</strong>
+    @if (Model.PendingAmount > 0m && Model.StatusKey != "waiting")
+    {
+        <span class="db-pending-tag">+ @DashboardFormat.Money(Model.PendingAmount) waiting for approval</span>
+    }
+</p>
+
+<div class="db-actions">
+    <button type="button" class="db-action db-action-add" data-open-modal="record-payment-modal" disabled="@(!Model.CanRecordPayment)">Record Payment</button>
+    @if (!string.IsNullOrEmpty(Model.RecordPaymentNote))
+    {
+        <p class="db-action-note">@Model.RecordPaymentNote</p>
+    }
+</div>
+
+<h2 class="db-section-title">Payment History</h2>
+@if (Model.Payments.Count == 0)
+{
+    <p class="gm-history-empty">No payments yet for this member.</p>
+}
+else
+{
+    <div class="gm-table-wrap">
+        <table class="db-list-table db-history-table">
+            <thead>
+                <tr>
+                    <th scope="col">Date</th>
+                    <th scope="col">Amount</th>
+                    <th scope="col">Status</th>
+                    <th scope="col">Reference</th>
+                    <th scope="col">Proof</th>
+                    <th scope="col">Entered by</th>
+                    <th scope="col">Reviewed</th>
+                    <th scope="col">Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var payment in Model.Payments)
+                {
+                    <tr>
+                        <td>@payment.PaymentDate.ToString("MMM d, yyyy")</td>
+                        <td>@DashboardFormat.Money(payment.Amount)</td>
+                        <td><span class="db-status is-@StatusKeyOf(payment.Status)">@payment.Status</span></td>
+                        <td>@(string.IsNullOrWhiteSpace(payment.Reference) ? "\u2014" : payment.Reference)</td>
+                        <td>
+                            @if (payment.HasProof)
+                            {
+                                <a class="db-row-action" asp-controller="Dashboard" asp-action="ProofImage" asp-route-id="@payment.ContributionId" target="_blank" rel="noopener">View</a>
+                            }
+                            else
+                            {
+                                <span>&mdash;</span>
+                            }
+                        </td>
+                        <td>@(payment.SubmittedByName + (payment.SubmittedByMember ? "" : " (recorded for member)"))</td>
+                        <td>
+                            @if (payment.ReviewedAt.HasValue)
+                            {
+                                <span>@(payment.ReviewedByName ?? "\u2014")</span>
+                                <time class="db-muted" datetime="@(payment.ReviewedAt.Value.ToString("yyyy-MM-dd'T'HH:mm:ss'Z'"))" data-local>@payment.ReviewedAt.Value.ToString("MMM d, yyyy h:mm tt") UTC</time>
+                            }
+                            else
+                            {
+                                <span>&mdash;</span>
+                            }
+                        </td>
+                        <td>
+                            @if (payment.Status == "Waiting for Approval")
+                            {
+                                <div class="db-row-actions">
+                                    <form class="db-inline-form" asp-controller="Dashboard" asp-action="ApproveContribution" asp-route-id="@payment.ContributionId" method="post"
+                                          data-confirm="@("Approve " + DashboardFormat.Money(payment.Amount) + " from " + Model.MemberName + "? It will be added to the subclass funds.")" data-confirm-label="Approve">
+                                        <button type="submit" class="db-mini db-mini-ok">Approve</button>
+                                    </form>
+                                    <form class="db-inline-form" asp-controller="Dashboard" asp-action="RejectContribution" asp-route-id="@payment.ContributionId" method="post"
+                                          data-confirm="@("Reject " + DashboardFormat.Money(payment.Amount) + " from " + Model.MemberName + "?")" data-confirm-label="Reject">
+                                        <button type="submit" class="db-mini db-mini-no">Reject</button>
+                                    </form>
+                                </div>
+                            }
+                            else
+                            {
+                                <span>&mdash;</span>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+
+@section Modals {
+    <partial name="_RecordPaymentModal" model="Model" />
+    <partial name="~/Views/Group/_ConfirmModal.cshtml" />
+}

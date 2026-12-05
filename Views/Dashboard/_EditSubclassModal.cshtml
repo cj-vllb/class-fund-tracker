@@ -1,0 +1,106 @@
+@model SubclassDetailsViewModel
+@using System.Globalization
+@{
+    // The values the admin typed, when the form comes back after a server-side error.
+    var form = ViewData["EditForm"] as EditSubclassViewModel
+               ?? new EditSubclassViewModel
+               {
+                   FundId = Model.FundId,
+                   Name = Model.Name,
+                   Description = Model.Description,
+                   AmountPerMember = Model.AmountPerPeriod?.ToString("0.##", CultureInfo.InvariantCulture),
+                   TargetAmount = Model.TargetAmount?.ToString("0.##", CultureInfo.InvariantCulture),
+                   DueDate = Model.EndDate?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+                   Frequency = SubclassFrequency.FromFund(Model.Frequency),
+                   Status = Model.Status
+               };
+    var reopen = (ViewData["OpenModal"] as string) == "edit";
+
+    string? Error(string key) =>
+        ViewData.ModelState.TryGetValue(key, out var entry) ? entry?.Errors.FirstOrDefault()?.ErrorMessage : null;
+
+    var generalError = Error(string.Empty);
+    var nameError = Error("Name");
+    var descriptionError = Error("Description");
+    var amountError = Error("AmountPerMember");
+    var targetError = Error("TargetAmount");
+    var dueError = Error("DueDate");
+    var frequencyError = Error("Frequency");
+    var statusError = Error("Status");
+    var selectedFrequency = SubclassFrequency.FromFund(form.Frequency);
+}
+
+<dialog id="edit-subclass-modal" class="db-modal" aria-labelledby="edit-subclass-title" data-open-on-load="@(reopen ? "true" : "false")">
+    <form class="db-modal-form" asp-controller="Dashboard" asp-action="EditSubclass" method="post" data-submit-once novalidate>
+        <div class="db-modal-head">
+            <h2 id="edit-subclass-title" class="db-modal-title">Edit Subclass</h2>
+            <button type="button" class="db-modal-close" data-close-modal aria-label="Close">@await Html.PartialAsync("~/Views/Group/_Icon.cshtml", "close")</button>
+        </div>
+
+        <div class="db-modal-body">
+            <input type="hidden" name="FundId" value="@Model.FundId" />
+
+            @if (!string.IsNullOrEmpty(generalError))
+            {
+                <p class="db-form-error" role="alert">@generalError</p>
+            }
+
+            <div class="db-field">
+                <label class="db-label" for="edit-subclass-name">Title</label>
+                <input id="edit-subclass-name" name="Name" class="db-input@(nameError != null ? " has-error" : "")" maxlength="100" autocomplete="off" value="@form.Name" required />
+                <span class="db-error" role="alert">@nameError</span>
+            </div>
+
+            <div class="db-field">
+                <label class="db-label" for="edit-subclass-description">Short Description</label>
+                <textarea id="edit-subclass-description" name="Description" class="db-input@(descriptionError != null ? " has-error" : "")" rows="3" maxlength="500">@form.Description</textarea>
+                <span class="db-error" role="alert">@descriptionError</span>
+            </div>
+
+            <div class="db-field">
+                <label class="db-label" for="edit-subclass-frequency">Contribution Frequency</label>
+                <select id="edit-subclass-frequency" name="Frequency" class="db-input@(frequencyError != null ? " has-error" : "")">
+                    @foreach (var option in SubclassFrequency.Options)
+                    {
+                        <option value="@option.Value" selected="@(selectedFrequency == option.Value)">@option.Label</option>
+                    }
+                </select>
+                <span class="db-error" role="alert">@frequencyError</span>
+            </div>
+
+            <div class="db-field">
+                <label class="db-label" for="edit-subclass-amount">Amount per Member (P)</label>
+                <input id="edit-subclass-amount" name="AmountPerMember" class="db-input@(amountError != null ? " has-error" : "")" type="number" inputmode="decimal"
+                       step="0.01" min="0.01" placeholder="e.g. 50" value="@form.AmountPerMember" autocomplete="off" />
+                <span class="db-error" role="alert">@amountError</span>
+            </div>
+
+            <div class="db-field">
+                <label class="db-label" for="edit-subclass-target">Target Amount (P) <span class="db-optional">optional</span></label>
+                <input id="edit-subclass-target" name="TargetAmount" class="db-input@(targetError != null ? " has-error" : "")" type="number" inputmode="decimal"
+                       step="0.01" min="0.01" value="@form.TargetAmount" autocomplete="off" />
+                <span class="db-error" role="alert">@targetError</span>
+            </div>
+
+            <div class="db-field">
+                <label class="db-label" for="edit-subclass-due">Due Date <span class="db-optional">optional</span></label>
+                <input id="edit-subclass-due" name="DueDate" class="db-input@(dueError != null ? " has-error" : "")" type="date" value="@form.DueDate" />
+                <span class="db-error" role="alert">@dueError</span>
+            </div>
+
+            <div class="db-field">
+                <label class="db-label" for="edit-subclass-status">Status</label>
+                <select id="edit-subclass-status" name="Status" class="db-input@(statusError != null ? " has-error" : "")">
+                    <option value="Active" selected="@(form.Status != "Closed")">Active</option>
+                    <option value="Closed" selected="@(form.Status == "Closed")">Closed (no new payments)</option>
+                </select>
+                <span class="db-error" role="alert">@statusError</span>
+            </div>
+        </div>
+
+        <div class="db-modal-foot">
+            <button type="button" class="db-pill" data-close-modal>Cancel</button>
+            <button type="submit" class="db-pill db-pill-primary" data-busy-text="Saving...">Save</button>
+        </div>
+    </form>
+</dialog>

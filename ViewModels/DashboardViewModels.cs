@@ -68,15 +68,84 @@ namespace ClassFundTracker.ViewModels
     // One row of the "Member Contribution List" popup.
     public class SubclassMemberRowViewModel
     {
+        // GroupMember.GroupMemberId. Used by the admin "View / Manage" link.
+        public int MemberId { get; set; }
+
         public string Name { get; set; } = string.Empty;
 
         // null when no amount has been set for this Subclass yet.
         public decimal? AmountToPay { get; set; }
+
+        // Approved payments only.
+        public decimal AmountPaid { get; set; }
         public decimal? AmountLeft { get; set; }
 
-        // "paid", "partial", "unpaid" or "none" (no amount set).
+        // Submitted but not yet approved. Shown next to the status, never instead of it.
+        public decimal PendingAmount { get; set; }
+        public bool HasPending => PendingAmount > 0m;
+
+        // "paid", "partial", "waiting", "unpaid" or "none" (no amount set).
         public string StatusKey { get; set; } = "none";
         public string StatusLabel { get; set; } = "\u2014";
+
+        // Admin View checkbox. Checked (and locked) once the member has paid in full.
+        public bool IsPaid => StatusKey == "paid";
+
+        // true when ticking the box may record the remaining balance as a payment.
+        public bool CanMarkPaid { get; set; }
+
+        // Why the box is locked (shown as its tooltip), or null when it can be ticked.
+        public string? MarkPaidNote { get; set; }
+    }
+
+    // The values stored in Fund.Frequency, shown as "Contribution Frequency" in the Subclass forms.
+    // "OneTime" is not stored: a one-time Subclass keeps Frequency empty, as the Fund model says.
+    // Choosing a frequency only labels the Subclass. No recurring payments are generated.
+    public static class SubclassFrequency
+    {
+        public const string OneTime = "OneTime";
+
+        public static readonly IReadOnlyList<(string Value, string Label)> Options = new List<(string Value, string Label)>
+        {
+            (OneTime, "One-time"),
+            ("Weekly", "Weekly"),
+            ("Monthly", "Monthly"),
+            ("Quarterly", "Quarterly"),
+            ("Yearly", "Yearly")
+        };
+
+        // Returns the matching value, or null when the text is not one of the options.
+        public static string? Normalize(string? text)
+        {
+            var wanted = string.IsNullOrWhiteSpace(text) ? OneTime : text.Trim();
+            foreach (var option in Options)
+            {
+                if (string.Equals(option.Value, wanted, StringComparison.Ordinal))
+                {
+                    return option.Value;
+                }
+            }
+
+            return null;
+        }
+
+        // The value for the dropdown, from what is stored on the Fund.
+        public static string FromFund(string? frequency) =>
+            Normalize(frequency) ?? OneTime;
+
+        public static string Label(string? frequency)
+        {
+            var value = FromFund(frequency);
+            foreach (var option in Options)
+            {
+                if (option.Value == value)
+                {
+                    return option.Label;
+                }
+            }
+
+            return "One-time";
+        }
     }
 
     public class SubclassDetailsViewModel
@@ -101,6 +170,9 @@ namespace ClassFundTracker.ViewModels
 
         // Approved contributions for this Subclass (all members together).
         public decimal Collected { get; set; }
+
+        // Contributions of this Subclass waiting for an admin decision (filled in Admin View only).
+        public int PendingCount { get; set; }
 
         // Income minus expenses recorded against this Subclass.
         public decimal TotalFunds { get; set; }
@@ -128,6 +200,8 @@ namespace ClassFundTracker.ViewModels
         public decimal? RemainingToCollect =>
             TargetAmount.HasValue ? Math.Max(0m, TargetAmount.Value - Collected) : null;
 
+        public string FrequencyLabel => SubclassFrequency.Label(Frequency);
+
         public string ContributionTypeLabel =>
             ContributionType == "Recurring"
                 ? (string.IsNullOrEmpty(Frequency) ? "Recurring" : $"Recurring ({Frequency})")
@@ -147,6 +221,26 @@ namespace ClassFundTracker.ViewModels
         [StringLength(500, ErrorMessage = "Description can be at most 500 characters.")]
         [Display(Name = "Short Description")]
         public string? Description { get; set; }
+
+        // Fund.Frequency: "OneTime" (stored as empty), "Weekly", "Monthly", "Quarterly" or "Yearly".
+        // It only labels the Subclass; no recurring payments are generated.
+        [Display(Name = "Contribution Frequency")]
+        public string? Frequency { get; set; } = SubclassFrequency.OneTime;
+
+        // Money and date arrive as text and are parsed with the invariant culture on the server.
+        [Display(Name = "Amount per Member (P)")]
+        public string? AmountPerMember { get; set; }
+
+        [Display(Name = "Target Amount (P)")]
+        public string? TargetAmount { get; set; }
+
+        // Fund.EndDate, shown as "Due Date".
+        [Display(Name = "Due Date")]
+        public string? DueDate { get; set; }
+
+        // "Active" or "Closed".
+        [Display(Name = "Status")]
+        public string? Status { get; set; } = "Active";
     }
 
     // The "Add Contribution" popup. Amount and date arrive as text and are parsed with the
@@ -170,6 +264,168 @@ namespace ClassFundTracker.ViewModels
         [StringLength(500, ErrorMessage = "Reference can be at most 500 characters.")]
         [Display(Name = "Reference")]
         public string? Reference { get; set; }
+    }
+
+    // The "Edit Subclass" popup (Admin View). Money and date arrive as text and are parsed with
+    // the invariant culture on the server, the same way the Add Contribution popup does it.
+    public class EditSubclassViewModel
+    {
+        // Only used to find the Subclass. The server re-checks membership and role.
+        public int FundId { get; set; }
+
+        [Required(ErrorMessage = "Enter a title for the subclass.")]
+        [StringLength(100, ErrorMessage = "Title can be at most 100 characters.")]
+        [Display(Name = "Title")]
+        public string Name { get; set; } = string.Empty;
+
+        [StringLength(500, ErrorMessage = "Description can be at most 500 characters.")]
+        [Display(Name = "Short Description")]
+        public string? Description { get; set; }
+
+        // What each member must pay (Fund.AmountPerPeriod for a one-time Subclass).
+        [Display(Name = "Amount per Member (P)")]
+        public string? AmountPerMember { get; set; }
+
+        [Display(Name = "Target Amount (P)")]
+        public string? TargetAmount { get; set; }
+
+        // Fund.EndDate, shown as "Due Date".
+        [Display(Name = "Due Date")]
+        public string? DueDate { get; set; }
+
+        // Fund.Frequency: "OneTime" (stored as empty), "Weekly", "Monthly", "Quarterly" or "Yearly".
+        [Display(Name = "Contribution Frequency")]
+        public string? Frequency { get; set; }
+
+        // "Active" or "Closed".
+        [Display(Name = "Status")]
+        public string? Status { get; set; }
+    }
+
+    // The checkbox in the Member Contribution List (Admin View): records the member's remaining
+    // balance as one payment.
+    public class MarkPaidViewModel
+    {
+        // Only used to find the Subclass and the member. The server re-checks everything.
+        public int FundId { get; set; }
+        public int GroupMemberId { get; set; }
+
+        // The remaining balance the admin saw when ticking the box. If it has changed since
+        // (another payment was recorded or approved), nothing is recorded.
+        public string? AmountLeft { get; set; }
+
+        // The admin's own "today" (yyyy-MM-dd), sent by the page. Empty means today in UTC.
+        public string? PaymentDate { get; set; }
+    }
+
+    // The "Record Payment" popup on the member contribution page (Admin View only).
+    public class RecordPaymentViewModel
+    {
+        // Only used to find the Subclass and the member. The server re-checks everything.
+        public int FundId { get; set; }
+        public int GroupMemberId { get; set; }
+
+        [Required(ErrorMessage = "Enter the amount received.")]
+        [Display(Name = "Amount received (P)")]
+        public string? Amount { get; set; }
+
+        [Required(ErrorMessage = "Choose the date the payment was received.")]
+        [Display(Name = "Date")]
+        public string? PaymentDate { get; set; }
+
+        [StringLength(500, ErrorMessage = "Reference can be at most 500 characters.")]
+        [Display(Name = "Reference")]
+        public string? Reference { get; set; }
+    }
+
+    // One payment in a member's history for one Subclass.
+    public class PaymentHistoryRowViewModel
+    {
+        public int ContributionId { get; set; }
+        public DateOnly PaymentDate { get; set; }
+        public decimal Amount { get; set; }
+
+        // "Waiting for Approval", "Approved" or "Rejected".
+        public string Status { get; set; } = string.Empty;
+        public string? Reference { get; set; }
+        public bool HasProof { get; set; }
+
+        public string SubmittedByName { get; set; } = string.Empty;
+
+        // false when an admin recorded the payment on the member's behalf.
+        public bool SubmittedByMember { get; set; }
+
+        public string? ReviewedByName { get; set; }
+        public DateTime? ReviewedAt { get; set; }
+        public DateTime CreatedAt { get; set; }
+    }
+
+    // Admin page: one member's payments for one Subclass.
+    public class MemberContributionViewModel
+    {
+        public int FundId { get; set; }
+        public int GroupId { get; set; }
+        public int GroupMemberId { get; set; }
+
+        public string GroupName { get; set; } = string.Empty;
+        public string SubclassName { get; set; } = string.Empty;
+        public string MemberName { get; set; } = string.Empty;
+        public string SubclassStatus { get; set; } = string.Empty;
+
+        // Income minus expenses recorded against this Subclass (for the banner).
+        public decimal TotalFunds { get; set; }
+
+        // null when no amount has been set for this Subclass yet.
+        public decimal? AmountToPay { get; set; }
+
+        // Approved payments only.
+        public decimal AmountPaid { get; set; }
+
+        // Submitted, not yet approved.
+        public decimal PendingAmount { get; set; }
+
+        public decimal? RemainingBalance =>
+            AmountToPay.HasValue ? Math.Max(0m, AmountToPay.Value - AmountPaid) : null;
+
+        // The most an admin may record now (approved and pending payments both count).
+        public decimal MaxRecordable =>
+            AmountToPay.HasValue ? Math.Max(0m, AmountToPay.Value - AmountPaid - PendingAmount) : 0m;
+
+        public string StatusKey { get; set; } = "none";
+        public string StatusLabel { get; set; } = "\u2014";
+
+        public bool CanRecordPayment { get; set; }
+
+        // Shown under the disabled button so the admin knows why it is disabled.
+        public string? RecordPaymentNote { get; set; }
+
+        public List<PaymentHistoryRowViewModel> Payments { get; set; } = new List<PaymentHistoryRowViewModel>();
+    }
+
+    // The Admin | Member switch in the dashboard header.
+    public class ViewToggleViewModel
+    {
+        public int GroupId { get; set; }
+        public bool IsMemberView { get; set; }
+
+        // Where to come back to after switching (a local URL, or null for the dashboard).
+        public string? ReturnUrl { get; set; }
+    }
+
+    // Which view an Owner/Admin has chosen for a group. It is only a display preference kept in a
+    // cookie: it can switch an Owner/Admin DOWN to the Member View, it never grants anything, and
+    // every permission check still uses the role stored in GroupMember.Role.
+    public static class DashboardViewMode
+    {
+        public const string Admin = "admin";
+        public const string Member = "member";
+
+        public static string CookieName(int groupId) =>
+            "cft_view_" + groupId.ToString(CultureInfo.InvariantCulture);
+
+        public static bool IsMemberView(HttpRequest request, int groupId) =>
+            request.Cookies.TryGetValue(CookieName(groupId), out var value)
+            && string.Equals(value, Member, StringComparison.Ordinal);
     }
 
     // ----- Class sidebar pages: People, History, Summary -----

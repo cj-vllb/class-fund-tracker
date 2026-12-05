@@ -223,6 +223,82 @@
         submit.disabled = !evaluate().ok;
     }
 
+    // ---------- Record Payment popup (Admin View) ----------
+    // "Fill the full remaining balance" puts the most that may still be recorded into the amount box.
+    document.querySelectorAll('[data-fill-amount]').forEach(function (button) {
+        button.addEventListener('click', function () {
+            var input = document.getElementById(button.getAttribute('data-fill-amount'));
+            if (!input) return;
+            input.value = button.getAttribute('data-fill-value') || '';
+            input.focus();
+        });
+    });
+
+    // A date box marked data-default-today starts on the visitor's own "today" when it is empty.
+    document.querySelectorAll('input[data-default-today]').forEach(function (input) {
+        if (input.value) return;
+        var now = new Date();
+        var pad = function (n) { return (n < 10 ? '0' : '') + n; };
+        input.value = now.getFullYear() + '-' + pad(now.getMonth() + 1) + '-' + pad(now.getDate());
+    });
+
+    // ---------- Member Contribution List (Admin View): "mark as paid" checkbox ----------
+    // Ticking a box asks for confirmation (group.js shows the shared confirm popup because the form
+    // has data-confirm) and then records the member's remaining balance as one payment.
+    // If the admin cancels, the box is cleared again. A ticked, paid-in-full box is locked.
+    var markForms = document.querySelectorAll('form[data-mark-paid]');
+    if (markForms.length) {
+        var localToday = function () {
+            var now = new Date();
+            var pad = function (n) { return (n < 10 ? '0' : '') + n; };
+            return now.getFullYear() + '-' + pad(now.getMonth() + 1) + '-' + pad(now.getDate());
+        };
+
+        markForms.forEach(function (form) {
+            var box = form.querySelector('input[type="checkbox"]');
+            var dateInput = form.querySelector('[data-today]');
+            if (!box) return;
+
+            box.addEventListener('change', function () {
+                if (!box.checked) return;   // a recorded payment is never undone from here
+                if (typeof form.requestSubmit !== 'function') {
+                    box.checked = false;
+                    return;
+                }
+                if (dateInput) dateInput.value = localToday();
+                form.removeAttribute('data-confirmed');
+                form.requestSubmit();
+            });
+        });
+
+        var markConfirm = document.getElementById('confirm-modal');
+        if (markConfirm) {
+            markConfirm.addEventListener('close', function () {
+                markForms.forEach(function (form) {
+                    var box = form.querySelector('input[type="checkbox"]');
+                    if (!box) return;
+                    if (form.getAttribute('data-confirmed') === '1') {
+                        box.disabled = true;    // confirmed: the form is being sent
+                    } else {
+                        box.checked = false;    // cancelled
+                    }
+                });
+            });
+        }
+
+        // The page may come back from the browser's Back button with a box still ticked.
+        window.addEventListener('pageshow', function () {
+            markForms.forEach(function (form) {
+                var box = form.querySelector('input[type="checkbox"]');
+                if (box) {
+                    box.checked = false;
+                    box.disabled = false;
+                }
+                form.removeAttribute('data-confirmed');
+            });
+        });
+    }
+
     // ---------- Member Contribution List: search by name + filter by status ----------
     var memberRows = document.getElementById('db-member-rows');
     var memberSearch = document.getElementById('db-member-search');
@@ -237,7 +313,9 @@
 
             memberRows.querySelectorAll('tr').forEach(function (row) {
                 var nameMatches = term === '' || (row.getAttribute('data-name') || '').indexOf(term) !== -1;
-                var statusMatches = wanted === '' || wanted === 'all' || row.getAttribute('data-status') === wanted;
+                // "waiting" matches anyone with a submission waiting, even if they also have an approved partial payment.
+                var statusMatches = wanted === '' || wanted === 'all' ||
+                    (wanted === 'waiting' ? row.getAttribute('data-pending') === '1' : row.getAttribute('data-status') === wanted);
                 var visible = nameMatches && statusMatches;
                 row.hidden = !visible;
                 if (visible) shown++;

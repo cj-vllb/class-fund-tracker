@@ -8,6 +8,8 @@
     --db-partial: #f08a3c;
     --db-unpaid: #ff3131;
     --db-line: #000;
+    --db-waiting: #2a6fb0;
+    --db-view-on: #7ed957;
 }
 
 /* ---------- Shell: logo | topbar, then a full-width banner row, then sidebar | main ---------- */
@@ -40,6 +42,21 @@
 .db-bell-panel[hidden] { display: none; }
 .db-bell-title { margin: 0 0 6px; font-weight: 700; }
 .db-bell-empty { margin: 0; color: var(--gm-muted); font-size: .95rem; }
+
+/* ---------- Top bar: Admin | Member view switch (sits just left of the bell) ---------- */
+.db-view-wrap { position: absolute; top: 28px; right: 184px; margin: 0; }
+.db-view-toggle {
+    display: inline-flex; align-items: center; gap: 2px; padding: 3px;
+    background: var(--gm-card); border-radius: 22px;
+}
+.db-view-btn {
+    border: 3px solid transparent; background: transparent; color: #000; cursor: pointer;
+    font: inherit; font-size: 1rem; padding: 3px 16px; border-radius: 18px; line-height: 1.3;
+}
+.db-view-btn:hover { background: #bcc6cf; }
+.db-view-btn.is-active { background: var(--db-view-on); border-color: #9aa3ab; font-weight: 600; }
+.db-view-btn.is-active:hover { background: var(--db-view-on); }
+.db-view-btn:focus-visible { outline: 3px solid var(--gm-blue); outline-offset: 1px; }
 
 /* ---------- Workspace sidebar ---------- */
 .db-shell .gm-nav-item { color: #000; }
@@ -154,6 +171,13 @@
 .db-status.is-partial { color: var(--db-partial); }
 .db-status.is-unpaid { color: var(--db-unpaid); }
 .db-status.is-none { color: var(--gm-muted); }
+.db-status.is-waiting { color: var(--db-waiting); }
+
+/* A pending submission shown NEXT TO a status (never instead of a partial payment). */
+.db-pending-tag { display: inline-block; margin-left: 8px; font-size: .85rem; font-weight: 400; color: var(--db-waiting); }
+.db-list-table .db-pending-tag { display: block; margin: 2px 0 0; font-size: .8rem; }
+.db-muted { display: block; color: var(--gm-muted); font-size: .8rem; }
+.db-optional { font-weight: 400; color: var(--gm-muted); font-size: .85rem; }
 
 .db-actions { margin: 0 0 0 32px; }
 .db-actions-end { display: flex; justify-content: flex-end; margin-top: 56px; }
@@ -168,6 +192,11 @@
     background: #e6e9ec; color: #7b828a; border-color: #cdd3d9; box-shadow: none; cursor: not-allowed; filter: none;
 }
 .db-action-note { margin: 12px 0 0; max-width: 32rem; color: #5b6472; font-size: .95rem; }
+.db-action-danger { background: #fde4e1; border-color: #d98880; color: var(--gm-danger-text); }
+
+/* Admin View: Edit / Delete row on a Subclass page */
+.db-admin-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 18px 0 0 12px; }
+.db-inline-form { display: inline; margin: 0; }
 
 /* ---------- Popups (Add Contribution, Member Contribution List, cancel confirmation) ---------- */
 .db-modal {
@@ -253,11 +282,54 @@
 .db-list-table td { padding: 9px 8px; text-align: center; border-top: 1px solid var(--db-line); font-size: .95rem; }
 .db-list-table td:first-child { text-align: left; padding-left: 4px; overflow-wrap: anywhere; }
 .db-list-table tr[hidden] { display: none; }
+/* Two fields side by side in a popup (Create Subclass); stacks on narrow screens */
+.db-field-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 20px; }
+.db-field-row .db-field { min-width: 0; }
+.db-field .db-optional { display: block; margin: 2px 0 0 4px; }
+@media (max-width: 520px) { .db-field-row { grid-template-columns: minmax(0, 1fr); } }
+
+.db-modal-wide { width: min(900px, calc(100% - 24px)); }
+.db-list-table th, .db-list-table td { overflow-wrap: anywhere; }
+.db-row-action {
+    display: inline-block; padding: 4px 10px; border: 1px solid #000; background: #fff;
+    color: #000; text-decoration: none; font-size: .9rem; white-space: nowrap;
+}
+.db-row-action:hover { background: #e3e8ec; }
+
+/* "Mark as paid" checkbox column in the Admin View member list */
+.db-list-table th.db-check-col, .db-list-table td.db-check-col { width: 44px; padding: 9px 4px; text-align: center; }
+.db-list-table td.db-check-col + td { text-align: left; padding-left: 4px; }
+.db-list-table th.db-check-col + th { font-weight: 700; }
+.db-check-form { margin: 0; }
+.db-check { width: 20px; height: 20px; margin: 0; cursor: pointer; accent-color: var(--db-paid); }
+.db-check:disabled { cursor: default; }
+.db-check:focus-visible { outline: 3px solid var(--gm-blue); outline-offset: 2px; }
+.db-row-action:focus-visible { outline: 3px solid var(--gm-blue); outline-offset: 2px; }
+
+/* Payment history (admin member page) */
+.db-history-table th, .db-history-table td { font-size: .9rem; }
+.db-history-table td:first-child { text-align: center; padding-left: 8px; }
+.db-row-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+.db-mini {
+    padding: 4px 10px; border: 1px solid #000; background: #fff; color: #000;
+    font: inherit; font-size: .85rem; cursor: pointer;
+}
+.db-mini:focus-visible { outline: 3px solid var(--gm-blue); outline-offset: 2px; }
+.db-mini-ok { background: #d2f3e8; }
+.db-mini-no { background: #fde4e1; }
+.db-mini:hover { filter: brightness(.95); }
+.db-link-button {
+    display: inline-block; margin: 6px 0 0; padding: 0; border: 0; background: transparent;
+    color: var(--gm-navy); font: inherit; font-size: .9rem; text-decoration: underline; cursor: pointer;
+}
+.db-link-button:focus-visible { outline: 3px solid var(--gm-blue); outline-offset: 2px; }
 .db-list-empty { margin: 18px 0 0; text-align: center; color: #5b6472; }
 .db-list-empty[hidden] { display: none; }
 
 /* ---------- Responsive ---------- */
 @media (max-width: 860px) {
+    .db-view-wrap { top: 16px; right: 126px; }
+    .db-view-btn { font-size: .85rem; padding: 3px 10px; }
     .db-bell-wrap { top: 12px; right: 76px; }
     .db-bell { width: 44px; height: 44px; }
     .db-bell .gm-icon { width: 30px; height: 30px; }
@@ -276,6 +348,8 @@
 }
 
 @media (max-width: 520px) {
+    .db-view-wrap { right: 122px; }
+    .db-view-btn { font-size: .78rem; padding: 2px 8px; }
     .db-stats-3 { grid-template-columns: minmax(0, 1fr); }
     .db-stat { min-height: 88px; }
     .db-modal-foot { gap: 12px; }

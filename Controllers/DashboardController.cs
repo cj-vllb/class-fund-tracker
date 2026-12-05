@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text.RegularExpressions;
 using ClassFundTracker.Data;
 using ClassFundTracker.Models;
 using ClassFundTracker.ViewModels;
@@ -17,6 +18,12 @@ public class DashboardController : Controller
     // Values stored in Contribution.Status (see Models/Contribution.cs).
     private const string ApprovedStatus = "Approved";
     private const string WaitingStatus = "Waiting for Approval";
+    private const string RejectedStatus = "Rejected";
+
+    // Proof files are saved as "<32 hex characters>.<jpg|png|gif|webp>" (see AddContribution).
+    // Anything else is refused, so a stored path can never point outside App_Data/proofs.
+    private static readonly Regex ProofFileName =
+        new Regex("^[0-9a-f]{32}\\.(jpg|png|gif|webp)$", RegexOptions.Compiled);
 
     // Proof images: at most 5 MB each. The request limit leaves room for the other form fields.
     private const long MaxProofBytes = 5L * 1024 * 1024;
@@ -92,7 +99,7 @@ public class DashboardController : Controller
             return NotFound();
         }
 
-        var admin = IsAdmin(membership);
+        var admin = IsAdminView(membership);
         var people = await _db.GroupMembers
             .AsNoTracking()
             .Where(m => m.GroupId == id && m.IsActive)
@@ -144,7 +151,7 @@ public class DashboardController : Controller
             return NotFound();
         }
 
-        var admin = IsAdmin(membership);
+        var admin = IsAdminView(membership);
         var userId = CurrentUserId;
 
         var logs = _db.ActivityLogs.AsNoTracking().Where(l => l.GroupId == id);
@@ -189,7 +196,7 @@ public class DashboardController : Controller
             return NotFound();
         }
 
-        var admin = IsAdmin(membership);
+        var admin = IsAdminView(membership);
         var transactions = _db.FinancialTransactions.AsNoTracking().Where(t => t.GroupId == id);
 
         var model = new ClassSummaryViewModel
@@ -458,6 +465,972 @@ public class DashboardController : Controller
     }
 
     // =====================================================================
+    // SWITCH VIEW  (POST, Owner/Admin only)
+    // Admin View <-> Member View. This only stores a display preference in a cookie.
+    // It never touches GroupMember.Role, and every other action re-checks the real role.
+    // =====================================================================
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> SwitchView(int id, string? mode, string? returnUrl)
+    {
+        var membership = await GetMembershipAsync(id);
+        if (membership == null)
+        {
+            return NotFound();
+        }
+
+        // An ordinary member has no second view to switch to.
+        if (!IsAdmin(membership))
+        {
+            return StatusCode(StatusCodes.Status403Forbidden);
+        }
+
+        var cookieName = DashboardViewMode.CookieName(id);
+        if (string.Equals(mode, DashboardViewMode.Member, StringComparison.OrdinalIgnoreCase))
+        {
+            // A session cookie: a new browser session starts in Admin View again.
+            Response.Cookies.Append(cookieName, DashboardViewMode.Member, new CookieOptions
+            {
+                Path = "/",
+                HttpOnly = true,
+                Secure = Request.IsHttps,
+                SameSite = SameSiteMode.Lax,
+                IsEssential = true
+            });
+        }
+        else
+        {
+            Response.Cookies.Delete(cookieName, new CookieOptions { Path = "/" });
+        }
+
+        if (!string.IsNullOrEmpty(returnUrl) && Url.IsLocalUrl(returnUrl))
+        {
+            return LocalRedirect(returnUrl);
+        }
+
+        return RedirectToAction(nameof(Index), new { id });
+    }
+
+    // =====================================================================
+    // MEMBER CONTRIBUTION  (GET /Dashboard/MemberContribution/{fundId}?memberId=)
+    // Owner/Admin only: one member's payments for one Subclass, with approve / reject / record.
+    // =====================================================================
+    [HttpGet]
+    public async Task<IActionResult> MemberContribution(int id, int memberId)
+    {
+        var groupId = await _db.Funds
+            .AsNoTracking()
+            .Where(f => f.FundId == id)
+            .Select(f => (int?)f.GroupId)
+            .FirstOrDefaultAsync();
+
+        if (groupId == null)
+        {
+            return NotFound();
+        }
+
+        var membership = await GetMembershipAsync(groupId.Value);
+        if (membership == null)
+        {
+            return NotFound();
+        }
+
+        if (!IsAdmin(membership))
+        {
+            return StatusCode(StatusCodes.Status403Forbidden);
+        }
+
+        // An admin who switched to Member View has no management page: back to the read-only Subclass page.
+        if (!IsAdminView(membership))
+        {
+            return RedirectToAction(nameof(Subclass), new { id });
+        }
+
+        var model = await BuildMemberContributionAsync(membership, id, memberId);
+        if (model == null)
+        {
+            return NotFound();
+        }
+
+        return View(model);
+    }
+
+    // =====================================================================
+    // PROOF IMAGE  (GET /Dashboard/ProofImage/{contributionId})
+    // Proofs are stored outside wwwroot, so they are only served here: to the Owner/Admins of
+    // the group, and to the member who submitted that payment.
+    // =====================================================================
+    [HttpGet]
+    public async Task<IActionResult> ProofImage(int id)
+    {
+        var info = await _db.Contributions
+            .AsNoTracking()
+            .Where(c => c.ContributionId == id)
+            .Select(c => new
+            {
+                c.ProofImagePath,
+                c.SubmittedById,
+                GroupId = c.Obligation.Fund.GroupId
+            })
+            .FirstOrDefaultAsync();
+
+        if (info == null || string.IsNullOrEmpty(info.ProofImagePath))
+        {
+            return NotFound();
+        }
+
+        var membership = await GetMembershipAsync(info.GroupId);
+        if (membership == null || (!IsAdmin(membership) && info.SubmittedById != CurrentUserId))
+        {
+            // Same 404 as "no such proof", so nobody can probe for other people's files.
+            return NotFound();
+        }
+
+        var fileName = Path.GetFileName(info.ProofImagePath);
+        if (!ProofFileName.IsMatch(fileName))
+        {
+            return NotFound();
+        }
+
+        var fullPath = Path.Combine(_env.ContentRootPath, "App_Data", "proofs", fileName);
+        if (!System.IO.File.Exists(fullPath))
+        {
+            return NotFound();
+        }
+
+        var contentType = Path.GetExtension(fileName) switch
+        {
+            ".png" => "image/png",
+            ".gif" => "image/gif",
+            ".webp" => "image/webp",
+            _ => "image/jpeg"
+        };
+
+        Response.Headers["X-Content-Type-Options"] = "nosniff";
+        Response.Headers["Cache-Control"] = "private, max-age=3600";
+        return PhysicalFile(fullPath, contentType);
+    }
+
+    // =====================================================================
+    // APPROVE / REJECT A SUBMITTED CONTRIBUTION  (POST, Owner/Admin only)
+    // Approving is what turns a submission into collected money: the contribution becomes
+    // "Approved", an Income FinancialTransaction is created, and an ActivityLog row is written,
+    // all in one database transaction.
+    // =====================================================================
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> ApproveContribution(int id)
+    {
+        var contribution = await _db.Contributions
+            .Include(c => c.Obligation).ThenInclude(o => o.Fund)
+            .Include(c => c.Obligation).ThenInclude(o => o.GroupMember).ThenInclude(m => m.User)
+            .FirstOrDefaultAsync(c => c.ContributionId == id);
+
+        if (contribution == null)
+        {
+            return NotFound();
+        }
+
+        var fund = contribution.Obligation.Fund;
+        var membership = await GetMembershipAsync(fund.GroupId);
+        if (membership == null)
+        {
+            return NotFound();
+        }
+
+        if (!IsAdmin(membership))
+        {
+            return StatusCode(StatusCodes.Status403Forbidden);
+        }
+
+        var back = RedirectToAction(nameof(MemberContribution), new { id = fund.FundId, memberId = contribution.Obligation.GroupMemberId });
+
+        if (contribution.Status != WaitingStatus)
+        {
+            TempData["Error"] = "This contribution was already reviewed.";
+            return back;
+        }
+
+        // Never let approved payments add up to more than the member has to pay.
+        var expected = contribution.Obligation.ExpectedAmount;
+        var approvedSoFar = await _db.Contributions
+            .Where(c => c.ObligationId == contribution.ObligationId && c.Status == ApprovedStatus)
+            .SumAsync(c => (decimal?)c.Amount) ?? 0m;
+
+        if (approvedSoFar + contribution.Amount > expected)
+        {
+            TempData["Error"] = $"Approving {DashboardFormat.Money(contribution.Amount)} would go over the amount to pay "
+                                + $"({DashboardFormat.Money(expected)}, already approved {DashboardFormat.Money(approvedSoFar)}). Reject it instead.";
+            return back;
+        }
+
+        var userId = CurrentUserId;
+        var now = DateTime.UtcNow;
+        var memberName = contribution.Obligation.GroupMember.User.FullName;
+        var amount = contribution.Amount;
+
+        await using var transaction = await _db.Database.BeginTransactionAsync();
+        try
+        {
+            // One conditional UPDATE: if two admins click at the same moment only one of them wins.
+            var changed = await _db.Contributions
+                .Where(c => c.ContributionId == id && c.Status == WaitingStatus)
+                .ExecuteUpdateAsync(s => s
+                    .SetProperty(c => c.Status, ApprovedStatus)
+                    .SetProperty(c => c.ReviewedById, (string?)userId)
+                    .SetProperty(c => c.ReviewedAt, (DateTime?)now));
+
+            if (changed == 0)
+            {
+                await transaction.RollbackAsync();
+                TempData["Error"] = "This contribution was already reviewed.";
+                return back;
+            }
+
+            // The income that makes it count toward the group's Total Funds.
+            _db.FinancialTransactions.Add(new FinancialTransaction
+            {
+                GroupId = fund.GroupId,
+                FundId = fund.FundId,
+                ContributionId = id,
+                Type = "Income",
+                Amount = amount,
+                Description = Truncate($"Contribution from {memberName} to \"{fund.Name}\"", 200),
+                TransactionDate = contribution.PaymentDate,
+                RecordedById = userId,
+                CreatedAt = now
+            });
+
+            _db.ActivityLogs.Add(new ActivityLog
+            {
+                GroupId = fund.GroupId,
+                UserId = userId,
+                Action = "Approved",
+                EntityType = "Contribution",
+                EntityId = id,
+                Details = Truncate($"Approved a contribution of {DashboardFormat.Money(amount)} from {memberName} to \"{fund.Name}\".", 500),
+                CreatedAt = now
+            });
+
+            await _db.SaveChangesAsync();
+            await transaction.CommitAsync();
+        }
+        catch (DbUpdateException)
+        {
+            await transaction.RollbackAsync();
+            _db.ChangeTracker.Clear();
+            TempData["Error"] = "We couldn't approve the contribution. Please try again.";
+            return back;
+        }
+
+        TempData["Success"] = $"Approved {DashboardFormat.Money(amount)} from {memberName}.";
+        return back;
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> RejectContribution(int id)
+    {
+        var contribution = await _db.Contributions
+            .Include(c => c.Obligation).ThenInclude(o => o.Fund)
+            .Include(c => c.Obligation).ThenInclude(o => o.GroupMember).ThenInclude(m => m.User)
+            .FirstOrDefaultAsync(c => c.ContributionId == id);
+
+        if (contribution == null)
+        {
+            return NotFound();
+        }
+
+        var fund = contribution.Obligation.Fund;
+        var membership = await GetMembershipAsync(fund.GroupId);
+        if (membership == null)
+        {
+            return NotFound();
+        }
+
+        if (!IsAdmin(membership))
+        {
+            return StatusCode(StatusCodes.Status403Forbidden);
+        }
+
+        var back = RedirectToAction(nameof(MemberContribution), new { id = fund.FundId, memberId = contribution.Obligation.GroupMemberId });
+
+        if (contribution.Status != WaitingStatus)
+        {
+            TempData["Error"] = "This contribution was already reviewed.";
+            return back;
+        }
+
+        var userId = CurrentUserId;
+        var now = DateTime.UtcNow;
+        var memberName = contribution.Obligation.GroupMember.User.FullName;
+        var amount = contribution.Amount;
+
+        await using var transaction = await _db.Database.BeginTransactionAsync();
+        try
+        {
+            var changed = await _db.Contributions
+                .Where(c => c.ContributionId == id && c.Status == WaitingStatus)
+                .ExecuteUpdateAsync(s => s
+                    .SetProperty(c => c.Status, RejectedStatus)
+                    .SetProperty(c => c.ReviewedById, (string?)userId)
+                    .SetProperty(c => c.ReviewedAt, (DateTime?)now));
+
+            if (changed == 0)
+            {
+                await transaction.RollbackAsync();
+                TempData["Error"] = "This contribution was already reviewed.";
+                return back;
+            }
+
+            // A rejected payment never becomes income, so no FinancialTransaction is created.
+            _db.ActivityLogs.Add(new ActivityLog
+            {
+                GroupId = fund.GroupId,
+                UserId = userId,
+                Action = "Rejected",
+                EntityType = "Contribution",
+                EntityId = id,
+                Details = Truncate($"Rejected a contribution of {DashboardFormat.Money(amount)} from {memberName} to \"{fund.Name}\".", 500),
+                CreatedAt = now
+            });
+
+            await _db.SaveChangesAsync();
+            await transaction.CommitAsync();
+        }
+        catch (DbUpdateException)
+        {
+            await transaction.RollbackAsync();
+            _db.ChangeTracker.Clear();
+            TempData["Error"] = "We couldn't reject the contribution. Please try again.";
+            return back;
+        }
+
+        TempData["Success"] = $"Rejected {DashboardFormat.Money(amount)} from {memberName}.";
+        return back;
+    }
+
+    // =====================================================================
+    // RECORD A PAYMENT FOR A MEMBER  (POST, Owner/Admin only)
+    // For money handed over in person. It can be a full or a partial payment. The admin's entry
+    // is saved already "Approved" (the admin is the reviewer) together with its Income
+    // FinancialTransaction and ActivityLog row, in one database transaction.
+    // =====================================================================
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> RecordPayment(RecordPaymentViewModel model)
+    {
+        var fund = await _db.Funds
+            .AsNoTracking()
+            .Where(f => f.FundId == model.FundId)
+            .Select(f => new { f.FundId, f.GroupId, f.Name, f.Status, f.ContributionType, f.AmountPerPeriod })
+            .FirstOrDefaultAsync();
+
+        if (fund == null)
+        {
+            return NotFound();
+        }
+
+        var membership = await GetMembershipAsync(fund.GroupId);
+        if (membership == null)
+        {
+            return NotFound();
+        }
+
+        if (!IsAdmin(membership))
+        {
+            return StatusCode(StatusCodes.Status403Forbidden);
+        }
+
+        // The member must be an active member of THIS group (the id comes from the browser).
+        var target = await _db.GroupMembers
+            .AsNoTracking()
+            .Where(m => m.GroupMemberId == model.GroupMemberId && m.GroupId == fund.GroupId && m.IsActive)
+            .Select(m => new { m.GroupMemberId, Name = m.User.FullName })
+            .FirstOrDefaultAsync();
+
+        if (target == null)
+        {
+            return NotFound();
+        }
+
+        var obligation = await _db.Obligations
+            .Include(o => o.Contributions)
+            .FirstOrDefaultAsync(o => o.FundId == fund.FundId && o.GroupMemberId == target.GroupMemberId);
+
+        decimal? expected = obligation != null
+            ? obligation.ExpectedAmount
+            : FallbackExpected(fund.ContributionType, fund.AmountPerPeriod);
+
+        var approved = obligation?.Contributions.Where(c => c.Status == ApprovedStatus).Sum(c => c.Amount) ?? 0m;
+        var waiting = obligation?.Contributions.Where(c => c.Status == WaitingStatus).Sum(c => c.Amount) ?? 0m;
+
+        if (fund.Status != "Active")
+        {
+            ModelState.AddModelError(string.Empty, "This subclass is closed, so it can't take new payments.");
+        }
+        else if (expected == null || expected <= 0m)
+        {
+            ModelState.AddModelError(string.Empty, "No amount per member has been set for this subclass yet.");
+        }
+
+        // ----- Amount -----
+        decimal amount = 0m;
+        var amountText = (model.Amount ?? string.Empty).Trim();
+        if (amountText.Length > 0)
+        {
+            if (!decimal.TryParse(amountText, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out amount) || amount <= 0m)
+            {
+                ModelState.AddModelError(nameof(model.Amount), "Enter an amount greater than zero.");
+            }
+            else if (decimal.Round(amount, 2) != amount)
+            {
+                ModelState.AddModelError(nameof(model.Amount), "Use at most two decimal places.");
+            }
+            else if (expected.HasValue && expected.Value > 0m)
+            {
+                // Approved AND pending payments both count, so one payment is never entered twice.
+                var maxNow = expected.Value - approved - waiting;
+                if (maxNow <= 0m)
+                {
+                    ModelState.AddModelError(string.Empty, waiting > 0m
+                        ? "The rest of this balance is already covered by a submission waiting for approval. Approve or reject it first."
+                        : "This member has already paid in full.");
+                }
+                else if (amount > maxNow)
+                {
+                    ModelState.AddModelError(nameof(model.Amount), $"You can record at most {DashboardFormat.Money(maxNow)} more.");
+                }
+            }
+        }
+
+        // ----- Date (a day of slack so a different time zone never rejects "today") -----
+        var paymentDate = default(DateOnly);
+        var dateText = (model.PaymentDate ?? string.Empty).Trim();
+        if (dateText.Length > 0)
+        {
+            if (!DateOnly.TryParseExact(dateText, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out paymentDate))
+            {
+                ModelState.AddModelError(nameof(model.PaymentDate), "Choose a valid date.");
+            }
+            else if (paymentDate > DateOnly.FromDateTime(DateTime.UtcNow.AddDays(1)))
+            {
+                ModelState.AddModelError(nameof(model.PaymentDate), "The date can't be in the future.");
+            }
+        }
+
+        var reference = (model.Reference ?? string.Empty).Trim();
+
+        if (!ModelState.IsValid)
+        {
+            return await ReshowMemberContributionAsync(membership, fund.FundId, target.GroupMemberId, model);
+        }
+
+        var now = DateTime.UtcNow;
+
+        await using var transaction = await _db.Database.BeginTransactionAsync();
+        try
+        {
+            if (obligation == null)
+            {
+                obligation = new Obligation
+                {
+                    FundId = fund.FundId,
+                    GroupMemberId = target.GroupMemberId,
+                    ExpectedAmount = expected!.Value,
+                    CreatedAt = now
+                };
+                _db.Obligations.Add(obligation);
+            }
+
+            await AddApprovedPaymentAsync(
+                obligation, fund.GroupId, fund.FundId, fund.Name, target.Name, amount, paymentDate,
+                reference.Length > 0 ? reference : null,
+                $"Recorded a payment of {DashboardFormat.Money(amount)} from {target.Name} for \"{fund.Name}\".");
+
+            await transaction.CommitAsync();
+        }
+        catch (DbUpdateException)
+        {
+            await transaction.RollbackAsync();
+            _db.ChangeTracker.Clear();
+
+            ModelState.AddModelError(string.Empty, "We couldn't record the payment. Please try again.");
+            return await ReshowMemberContributionAsync(membership, fund.FundId, target.GroupMemberId, model);
+        }
+
+        TempData["Success"] = $"Recorded {DashboardFormat.Money(amount)} from {target.Name}.";
+        return RedirectToAction(nameof(MemberContribution), new { id = fund.FundId, memberId = target.GroupMemberId });
+    }
+
+    // =====================================================================
+    // MARK A MEMBER AS PAID  (POST, Owner/Admin only)
+    // The checkbox in the Member Contribution List. It records the member's remaining balance as
+    // ONE payment through the same steps "Record Payment" uses (an Approved Contribution, its
+    // Income FinancialTransaction and an ActivityLog row, saved together).
+    // Safe against duplicates: everything is re-read inside a serializable transaction, nothing is
+    // recorded when the balance already changed, the member is fully paid, or a submission is
+    // waiting for approval (the admin has to approve or reject that first).
+    // =====================================================================
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> MarkMemberPaid(MarkPaidViewModel model)
+    {
+        var fund = await _db.Funds
+            .AsNoTracking()
+            .Where(f => f.FundId == model.FundId)
+            .Select(f => new { f.FundId, f.GroupId, f.Name, f.Status, f.ContributionType, f.AmountPerPeriod })
+            .FirstOrDefaultAsync();
+
+        if (fund == null)
+        {
+            return NotFound();
+        }
+
+        var membership = await GetMembershipAsync(fund.GroupId);
+        if (membership == null)
+        {
+            return NotFound();
+        }
+
+        if (!IsAdmin(membership))
+        {
+            return StatusCode(StatusCodes.Status403Forbidden);
+        }
+
+        // The member must be an active member of THIS group (the id comes from the browser).
+        var target = await _db.GroupMembers
+            .AsNoTracking()
+            .Where(m => m.GroupMemberId == model.GroupMemberId && m.GroupId == fund.GroupId && m.IsActive)
+            .Select(m => new { m.GroupMemberId, Name = m.User.FullName })
+            .FirstOrDefaultAsync();
+
+        if (target == null)
+        {
+            return NotFound();
+        }
+
+        // Back to the Subclass page with the member list open again.
+        IActionResult Back(string? error = null, string? success = null)
+        {
+            if (error != null)
+            {
+                TempData["Error"] = error;
+            }
+
+            if (success != null)
+            {
+                TempData["Success"] = success;
+            }
+
+            TempData["OpenMemberList"] = true;
+            return RedirectToAction(nameof(Subclass), new { id = fund.FundId });
+        }
+
+        if (fund.Status != "Active")
+        {
+            return Back(error: "This subclass is closed, so it can't take new payments.");
+        }
+
+        // The date: the admin's own "today" (sent by the page), never in the future.
+        var paymentDate = DateOnly.FromDateTime(DateTime.UtcNow);
+        if (DateOnly.TryParseExact((model.PaymentDate ?? string.Empty).Trim(), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var sentDate)
+            && sentDate <= DateOnly.FromDateTime(DateTime.UtcNow.AddDays(1)))
+        {
+            paymentDate = sentDate;
+        }
+
+        var now = DateTime.UtcNow;
+        decimal amount;
+
+        await using var transaction = await _db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable);
+        try
+        {
+            // Read again INSIDE the transaction so two quick clicks can never both pay the same balance.
+            var obligation = await _db.Obligations
+                .Include(o => o.Contributions)
+                .FirstOrDefaultAsync(o => o.FundId == fund.FundId && o.GroupMemberId == target.GroupMemberId);
+
+            decimal? expected = obligation != null
+                ? obligation.ExpectedAmount
+                : FallbackExpected(fund.ContributionType, fund.AmountPerPeriod);
+
+            var approved = obligation?.Contributions.Where(c => c.Status == ApprovedStatus).Sum(c => c.Amount) ?? 0m;
+            var waiting = obligation?.Contributions.Where(c => c.Status == WaitingStatus).Sum(c => c.Amount) ?? 0m;
+
+            if (expected == null || expected <= 0m)
+            {
+                return Back(error: "No amount per member has been set for this subclass yet.");
+            }
+
+            var remaining = expected.Value - approved;
+            if (remaining <= 0m)
+            {
+                return Back(error: $"{target.Name} has already paid in full. Nothing was recorded.");
+            }
+
+            if (waiting > 0m)
+            {
+                return Back(error: $"{target.Name} has a submission waiting for approval. Approve or reject it first (View / Manage). Nothing was recorded.");
+            }
+
+            // The balance the admin saw must still be the balance now.
+            if (!decimal.TryParse((model.AmountLeft ?? string.Empty).Trim(), NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var seen)
+                || seen != remaining)
+            {
+                return Back(error: $"{target.Name}'s balance changed. Check the list and try again. Nothing was recorded.");
+            }
+
+            amount = remaining;
+
+            if (obligation == null)
+            {
+                obligation = new Obligation
+                {
+                    FundId = fund.FundId,
+                    GroupMemberId = target.GroupMemberId,
+                    ExpectedAmount = expected.Value,
+                    CreatedAt = now
+                };
+                _db.Obligations.Add(obligation);
+            }
+
+            await AddApprovedPaymentAsync(
+                obligation, fund.GroupId, fund.FundId, fund.Name, target.Name, amount, paymentDate,
+                "Marked as paid from the member list",
+                $"Marked {target.Name} as paid: recorded the remaining {DashboardFormat.Money(amount)} for \"{fund.Name}\".");
+
+            await transaction.CommitAsync();
+        }
+        catch (Exception ex) when (ex is DbUpdateException || ex is System.Data.Common.DbException)
+        {
+            try
+            {
+                await transaction.RollbackAsync();
+            }
+            catch (Exception)
+            {
+                // The connection may already be gone; the transaction was rolled back by the server.
+            }
+
+            _db.ChangeTracker.Clear();
+            return Back(error: "We couldn't record the payment. Nothing was saved. Please try again.");
+        }
+
+        return Back(success: $"Recorded {DashboardFormat.Money(amount)} from {target.Name}. Marked as paid.");
+    }
+
+    // The steps shared by "Record Payment" and the member-list checkbox: one Approved Contribution
+    // (the admin is the reviewer), its Income FinancialTransaction and an ActivityLog row.
+    // The caller owns the database transaction and has already added a new Obligation to the context.
+    private async Task AddApprovedPaymentAsync(
+        Obligation obligation, int groupId, int fundId, string fundName, string memberName,
+        decimal amount, DateOnly paymentDate, string? reference, string logDetails)
+    {
+        var userId = CurrentUserId;
+        var now = DateTime.UtcNow;
+
+        var contribution = new Contribution
+        {
+            Obligation = obligation,
+            Amount = amount,
+            PaymentDate = paymentDate,
+            Remarks = reference,
+            Status = ApprovedStatus,
+            SubmittedById = userId,
+            ReviewedById = userId,
+            ReviewedAt = now,
+            CreatedAt = now
+        };
+        _db.Contributions.Add(contribution);
+        await _db.SaveChangesAsync();   // gives the Contribution its id
+
+        _db.FinancialTransactions.Add(new FinancialTransaction
+        {
+            GroupId = groupId,
+            FundId = fundId,
+            ContributionId = contribution.ContributionId,
+            Type = "Income",
+            Amount = amount,
+            Description = Truncate($"Contribution from {memberName} to \"{fundName}\"", 200),
+            TransactionDate = paymentDate,
+            RecordedById = userId,
+            CreatedAt = now
+        });
+
+        _db.ActivityLogs.Add(new ActivityLog
+        {
+            GroupId = groupId,
+            UserId = userId,
+            Action = "Recorded",
+            EntityType = "Contribution",
+            EntityId = contribution.ContributionId,
+            Details = Truncate(logDetails, 500),
+            CreatedAt = now
+        });
+        await _db.SaveChangesAsync();
+    }
+
+    // =====================================================================
+    // EDIT SUBCLASS  (POST, Owner/Admin only)
+    // Title, description, amount per member, target amount, due date and status.
+    // =====================================================================
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> EditSubclass(EditSubclassViewModel model)
+    {
+        var fund = await _db.Funds
+            .Include(f => f.Obligations).ThenInclude(o => o.Contributions)
+            .FirstOrDefaultAsync(f => f.FundId == model.FundId);
+
+        if (fund == null)
+        {
+            return NotFound();
+        }
+
+        var membership = await GetMembershipAsync(fund.GroupId);
+        if (membership == null)
+        {
+            return NotFound();
+        }
+
+        if (!IsAdmin(membership))
+        {
+            return StatusCode(StatusCodes.Status403Forbidden);
+        }
+
+        var name = (model.Name ?? string.Empty).Trim();
+        var description = (model.Description ?? string.Empty).Trim();
+
+        if (name.Length == 0)
+        {
+            ModelState.AddModelError(nameof(model.Name), "Enter a title for the subclass.");
+        }
+        else if (await _db.Funds.AnyAsync(f => f.GroupId == fund.GroupId && f.FundId != fund.FundId && f.Name == name))
+        {
+            ModelState.AddModelError(nameof(model.Name), "This group already has a subclass with that title.");
+        }
+
+        // Status
+        var status = string.IsNullOrWhiteSpace(model.Status) ? fund.Status : model.Status.Trim();
+        if (status != "Active" && status != "Closed")
+        {
+            ModelState.AddModelError(nameof(model.Status), "Choose Active or Closed.");
+        }
+
+        // Contribution frequency. Left empty by an older form, it keeps what the Subclass already has.
+        var frequency = string.IsNullOrWhiteSpace(model.Frequency)
+            ? SubclassFrequency.FromFund(fund.Frequency)
+            : SubclassFrequency.Normalize(model.Frequency);
+        if (frequency == null)
+        {
+            ModelState.AddModelError(nameof(model.Frequency), "Choose a contribution frequency.");
+        }
+
+        // The most any one member has already paid or submitted. The new amount may not go below it.
+        var committed = fund.Obligations
+            .Select(o => o.Contributions.Where(c => c.Status == ApprovedStatus || c.Status == WaitingStatus).Sum(c => c.Amount))
+            .DefaultIfEmpty(0m)
+            .Max();
+
+        // Amount per member: what each member owes for this Subclass, whatever its frequency.
+        decimal? amountPerMember = fund.AmountPerPeriod;
+        var editsAmount = true;
+        if (editsAmount)
+        {
+            var amountText = (model.AmountPerMember ?? string.Empty).Trim();
+            if (amountText.Length == 0)
+            {
+                if (fund.Obligations.Count > 0)
+                {
+                    ModelState.AddModelError(nameof(model.AmountPerMember), "The amount can't be removed once members have payment records.");
+                }
+                amountPerMember = null;
+            }
+            else if (!TryParseMoney(amountText, out var parsed))
+            {
+                ModelState.AddModelError(nameof(model.AmountPerMember), "Enter an amount greater than zero, with at most two decimal places.");
+            }
+            else if (parsed < committed)
+            {
+                ModelState.AddModelError(nameof(model.AmountPerMember), $"A member has already paid or submitted {DashboardFormat.Money(committed)}, so the amount can't be lower than that.");
+            }
+            else
+            {
+                amountPerMember = parsed;
+            }
+        }
+
+        // Target amount (optional)
+        decimal? targetAmount = null;
+        var targetText = (model.TargetAmount ?? string.Empty).Trim();
+        if (targetText.Length > 0)
+        {
+            if (!TryParseMoney(targetText, out var parsedTarget))
+            {
+                ModelState.AddModelError(nameof(model.TargetAmount), "Enter an amount greater than zero, with at most two decimal places.");
+            }
+            else
+            {
+                targetAmount = parsedTarget;
+            }
+        }
+
+        // Due date (optional)
+        DateOnly? dueDate = null;
+        var dueText = (model.DueDate ?? string.Empty).Trim();
+        if (dueText.Length > 0)
+        {
+            if (!DateOnly.TryParseExact(dueText, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var parsedDue))
+            {
+                ModelState.AddModelError(nameof(model.DueDate), "Choose a valid date.");
+            }
+            else
+            {
+                dueDate = parsedDue;
+            }
+        }
+
+        if (!ModelState.IsValid)
+        {
+            return await ReshowEditSubclassAsync(membership, fund.FundId, model);
+        }
+
+        var userId = CurrentUserId;
+        var now = DateTime.UtcNow;
+
+        await using var transaction = await _db.Database.BeginTransactionAsync();
+        try
+        {
+            fund.Name = name;
+            fund.Description = description;
+            fund.TargetAmount = targetAmount;
+            fund.EndDate = dueDate;
+            fund.Status = status;
+
+            // A frequency only labels the Subclass; it does not create any payments.
+            var oneTime = frequency == SubclassFrequency.OneTime;
+            fund.ContributionType = oneTime ? "OneTime" : "Recurring";
+            fund.Frequency = oneTime ? null : frequency;
+
+            if (editsAmount)
+            {
+                fund.AmountPerPeriod = amountPerMember;
+
+                // Obligations store the total each member owes. Keep them in step with the new
+                // amount (it was checked above that nobody has paid more than it).
+                if (amountPerMember.HasValue)
+                {
+                    foreach (var obligation in fund.Obligations)
+                    {
+                        obligation.ExpectedAmount = amountPerMember.Value;
+                    }
+                }
+            }
+
+            _db.ActivityLogs.Add(new ActivityLog
+            {
+                GroupId = fund.GroupId,
+                UserId = userId,
+                Action = "Updated",
+                EntityType = "Fund",
+                EntityId = fund.FundId,
+                Details = $"Updated the subclass \"{name}\".",
+                CreatedAt = now
+            });
+
+            await _db.SaveChangesAsync();
+            await transaction.CommitAsync();
+        }
+        catch (DbUpdateException)
+        {
+            await transaction.RollbackAsync();
+            _db.ChangeTracker.Clear();
+
+            ModelState.AddModelError(string.Empty, "We couldn't save the changes. Please try again.");
+            return await ReshowEditSubclassAsync(membership, fund.FundId, model);
+        }
+
+        TempData["Success"] = $"\"{name}\" was updated.";
+        return RedirectToAction(nameof(Subclass), new { id = fund.FundId });
+    }
+
+    // =====================================================================
+    // DELETE SUBCLASS  (POST, Owner/Admin only)
+    // Only a Subclass with no payments and no money recorded can be deleted. Otherwise deleting
+    // it would erase accounting records, so it has to be set to "Closed" instead.
+    // =====================================================================
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> DeleteSubclass(int id)
+    {
+        var fund = await _db.Funds
+            .Include(f => f.Obligations)
+            .FirstOrDefaultAsync(f => f.FundId == id);
+
+        if (fund == null)
+        {
+            return NotFound();
+        }
+
+        var membership = await GetMembershipAsync(fund.GroupId);
+        if (membership == null)
+        {
+            return NotFound();
+        }
+
+        if (!IsAdmin(membership))
+        {
+            return StatusCode(StatusCodes.Status403Forbidden);
+        }
+
+        var hasPayments = await _db.Contributions.AnyAsync(c => c.Obligation.FundId == id);
+        var hasTransactions = await _db.FinancialTransactions.AnyAsync(t => t.FundId == id);
+        if (hasPayments || hasTransactions)
+        {
+            TempData["Error"] = "This subclass already has payments or transactions recorded, so it can't be deleted. Edit it and set its status to Closed instead.";
+            return RedirectToAction(nameof(Subclass), new { id });
+        }
+
+        var userId = CurrentUserId;
+        var now = DateTime.UtcNow;
+        var name = fund.Name;
+
+        await using var transaction = await _db.Database.BeginTransactionAsync();
+        try
+        {
+            // Members who never paid may still have an empty obligation row; it goes with the Subclass.
+            _db.Obligations.RemoveRange(fund.Obligations.ToList());
+            _db.Funds.Remove(fund);
+
+            _db.ActivityLogs.Add(new ActivityLog
+            {
+                GroupId = membership.GroupId,
+                UserId = userId,
+                Action = "Deleted",
+                EntityType = "Fund",
+                EntityId = id,
+                Details = $"Deleted the subclass \"{name}\".",
+                CreatedAt = now
+            });
+
+            await _db.SaveChangesAsync();
+            await transaction.CommitAsync();
+        }
+        catch (DbUpdateException)
+        {
+            await transaction.RollbackAsync();
+            _db.ChangeTracker.Clear();
+
+            TempData["Error"] = "We couldn't delete the subclass. Please try again.";
+            return RedirectToAction(nameof(Subclass), new { id });
+        }
+
+        TempData["Success"] = $"\"{name}\" was deleted.";
+        return RedirectToAction(nameof(Index), new { id = membership.GroupId });
+    }
+
+    // =====================================================================
     // CREATE SUBCLASS  (POST, Owner/Admin only)
     // =====================================================================
     [HttpPost]
@@ -489,6 +1462,67 @@ public class DashboardController : Controller
             ModelState.AddModelError(nameof(model.Name), "This group already has a subclass with that title.");
         }
 
+        // Contribution frequency (saved in Fund.Frequency; a one-time Subclass keeps it empty).
+        // It only labels the Subclass: no recurring payments are generated.
+        var frequency = SubclassFrequency.Normalize(model.Frequency);
+        if (frequency == null)
+        {
+            ModelState.AddModelError(nameof(model.Frequency), "Choose a contribution frequency.");
+        }
+        var oneTime = frequency == SubclassFrequency.OneTime;
+
+        // Status
+        var status = string.IsNullOrWhiteSpace(model.Status) ? "Active" : model.Status.Trim();
+        if (status != "Active" && status != "Closed")
+        {
+            ModelState.AddModelError(nameof(model.Status), "Choose Active or Closed.");
+        }
+
+        // Amount per member (optional here, but members can't pay until it is set)
+        decimal? amountPerMember = null;
+        var amountText = (model.AmountPerMember ?? string.Empty).Trim();
+        if (amountText.Length > 0)
+        {
+            if (!TryParseMoney(amountText, out var parsedAmount))
+            {
+                ModelState.AddModelError(nameof(model.AmountPerMember), "Enter an amount greater than zero, with at most two decimal places.");
+            }
+            else
+            {
+                amountPerMember = parsedAmount;
+            }
+        }
+
+        // Target amount (optional)
+        decimal? targetAmount = null;
+        var targetText = (model.TargetAmount ?? string.Empty).Trim();
+        if (targetText.Length > 0)
+        {
+            if (!TryParseMoney(targetText, out var parsedTarget))
+            {
+                ModelState.AddModelError(nameof(model.TargetAmount), "Enter an amount greater than zero, with at most two decimal places.");
+            }
+            else
+            {
+                targetAmount = parsedTarget;
+            }
+        }
+
+        // Due date (optional)
+        DateOnly? dueDate = null;
+        var dueText = (model.DueDate ?? string.Empty).Trim();
+        if (dueText.Length > 0)
+        {
+            if (!DateOnly.TryParseExact(dueText, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var parsedDue))
+            {
+                ModelState.AddModelError(nameof(model.DueDate), "Choose a valid date.");
+            }
+            else
+            {
+                dueDate = parsedDue;
+            }
+        }
+
         if (!ModelState.IsValid)
         {
             return await ReshowDashboardAsync(membership, model);
@@ -497,15 +1531,18 @@ public class DashboardController : Controller
         var userId = CurrentUserId;
         var now = DateTime.UtcNow;
 
-        // Only Title and Description are collected. SemesterId, StartDate and EndDate
-        // stay empty (they are optional now); the other fields use the model's defaults.
+        // SemesterId and StartDate stay empty (they are optional); everything the form collects is saved.
         var fund = new Fund
         {
             GroupId = membership.GroupId,
             Name = name,
             Description = description,
-            ContributionType = "OneTime",
-            Status = "Active",
+            ContributionType = oneTime ? "OneTime" : "Recurring",
+            Frequency = oneTime ? null : frequency,
+            AmountPerPeriod = amountPerMember,
+            TargetAmount = targetAmount,
+            EndDate = dueDate,
+            Status = status,
             CreatedById = userId,
             CreatedAt = now
         };
@@ -573,8 +1610,25 @@ public class DashboardController : Controller
             .Where(t => t.GroupId == groupId)
             .SumAsync(t => t.Type == "Income" ? t.Amount : -t.Amount);
 
+    // The REAL permission: the role stored in the database. Use this to authorize actions.
     private static bool IsAdmin(GroupMember membership) =>
         membership.Role == GroupRoles.Owner || membership.Role == GroupRoles.Admin;
+
+    // What the page SHOWS: an Owner/Admin sees Admin View unless they switched to Member View.
+    // This is a display choice only. It is never used to grant anything.
+    private bool IsAdminView(GroupMember membership) =>
+        IsAdmin(membership) && !DashboardViewMode.IsMemberView(Request, membership.GroupId);
+
+    private static string Truncate(string text, int maxLength) =>
+        text.Length <= maxLength ? text : text.Substring(0, maxLength);
+
+    // A money amount typed in a form: greater than zero, at most two decimals, and small enough
+    // for the decimal(18,2) database columns.
+    private static bool TryParseMoney(string text, out decimal value) =>
+        decimal.TryParse(text, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out value)
+        && value > 0m
+        && decimal.Round(value, 2) == value
+        && value <= 1_000_000_000m;
 
     // The signed-in user's ACTIVE membership of a group that is not in Trash.
     // null means "not allowed", whether the group exists or not.
@@ -596,7 +1650,31 @@ public class DashboardController : Controller
     {
         ViewData["OpenModal"] = "create";
         ViewData["CreateForm"] = form;
-        return View("Admin", await BuildDashboardAsync(membership, null, null));
+        // The create form only exists in Admin View, so the page comes back in Admin View.
+        return View("Admin", await BuildDashboardAsync(membership, null, null, forceAdminView: true));
+    }
+
+    // After a failed edit, show the Subclass page again (Admin View) with the Edit popup open.
+    private async Task<IActionResult> ReshowEditSubclassAsync(GroupMember membership, int fundId, EditSubclassViewModel form)
+    {
+        ViewData["OpenModal"] = "edit";
+        ViewData["EditForm"] = form;
+        return View("Subclass", await BuildSubclassAsync(membership, fundId, forceAdminView: true));
+    }
+
+    // After a failed "Record Payment", show the member's page again with the popup open.
+    private async Task<IActionResult> ReshowMemberContributionAsync(GroupMember membership, int fundId, int groupMemberId, RecordPaymentViewModel form)
+    {
+        ViewData["OpenModal"] = "record";
+        ViewData["RecordForm"] = form;
+
+        var model = await BuildMemberContributionAsync(membership, fundId, groupMemberId);
+        if (model == null)
+        {
+            return NotFound();
+        }
+
+        return View("MemberContribution", model);
     }
 
     // After a failed contribution, show the Subclass page again with the popup open.
@@ -607,13 +1685,20 @@ public class DashboardController : Controller
         return View("Subclass", await BuildSubclassAsync(membership, fundId));
     }
 
-    // A member who has not paid yet has no Obligation row. For a one-time Subclass with an
-    // amount set, that amount is what they owe; otherwise nothing is known yet.
+    // A member who has not paid yet has no Obligation row. When the Subclass has an amount per
+    // member set, that amount is what they owe (whatever the contribution frequency, because no
+    // recurring payments are generated); otherwise nothing is known yet.
     private static decimal? FallbackExpected(string contributionType, decimal? amountPerPeriod) =>
-        contributionType == "OneTime" && amountPerPeriod > 0m ? amountPerPeriod : null;
+        amountPerPeriod > 0m ? amountPerPeriod : null;
 
     // Only APPROVED payments count toward "paid".
-    private static (string Key, string Label) PaymentStatus(decimal? expected, decimal approved)
+    //   Paid                 approved payments reach (or pass) the amount to pay
+    //   Partially Paid       some approved payment, but not enough yet
+    //   Waiting for Approval nothing approved yet, and a submission is waiting
+    //   Unpaid               nothing approved and nothing waiting
+    // A pending submission never hides a partial payment: a member with an approved partial
+    // payment stays "Partially Paid", and the pending amount is shown next to it (see the views).
+    private static (string Key, string Label) PaymentStatus(decimal? expected, decimal approved, decimal waiting)
     {
         if (expected == null || expected <= 0m)
         {
@@ -625,7 +1710,12 @@ public class DashboardController : Controller
             return ("paid", "Paid");
         }
 
-        return approved > 0m ? ("partial", "Partially paid") : ("unpaid", "Unpaid");
+        if (approved > 0m)
+        {
+            return ("partial", "Partially Paid");
+        }
+
+        return waiting > 0m ? ("waiting", "Waiting for Approval") : ("unpaid", "Unpaid");
     }
 
     // Recognises the image type from the file's first bytes. null means "not a supported image".
@@ -664,7 +1754,7 @@ public class DashboardController : Controller
     }
 
     // Everything the Subclass page shows, for THIS group member.
-    private async Task<SubclassDetailsViewModel> BuildSubclassAsync(GroupMember membership, int fundId)
+    private async Task<SubclassDetailsViewModel> BuildSubclassAsync(GroupMember membership, int fundId, bool forceAdminView = false)
     {
         var model = await _db.Funds
             .AsNoTracking()
@@ -686,7 +1776,7 @@ public class DashboardController : Controller
             .FirstAsync();
 
         model.GroupName = membership.Group.Name;
-        model.IsAdmin = IsAdmin(membership);
+        model.IsAdmin = forceAdminView || IsAdminView(membership);
 
         model.Collected = await _db.Contributions
             .AsNoTracking()
@@ -697,6 +1787,13 @@ public class DashboardController : Controller
             .AsNoTracking()
             .Where(t => t.FundId == fundId)
             .SumAsync(t => t.Type == "Income" ? t.Amount : -t.Amount);
+
+        if (model.IsAdmin)
+        {
+            model.PendingCount = await _db.Contributions
+                .AsNoTracking()
+                .CountAsync(c => c.Status == WaitingStatus && c.Obligation.FundId == fundId);
+        }
 
         // ----- Who owes what: active members of THIS group, plus their obligations for this Subclass -----
         var members = await _db.GroupMembers
@@ -744,16 +1841,48 @@ public class DashboardController : Controller
 
             decimal? expected = obligation != null ? obligation.ExpectedAmount : fallback;
             var approved = obligation?.Approved ?? 0m;
-            var (key, label) = PaymentStatus(expected, approved);
+            var waiting = obligation?.Waiting ?? 0m;
+            var (key, label) = PaymentStatus(expected, approved, waiting);
 
-            model.Members.Add(new SubclassMemberRowViewModel
+            var row = new SubclassMemberRowViewModel
             {
+                MemberId = member.GroupMemberId,
                 Name = member.Name,
                 AmountToPay = expected,
+                AmountPaid = approved,
+                PendingAmount = waiting,
                 AmountLeft = expected.HasValue ? Math.Max(0m, expected.Value - approved) : null,
                 StatusKey = key,
                 StatusLabel = label
-            });
+            };
+
+            // The Admin View checkbox: only an unpaid or partially paid member of an open Subclass,
+            // with nothing waiting for approval, can be ticked.
+            if (model.IsAdmin)
+            {
+                if (key == "paid")
+                {
+                    row.MarkPaidNote = "Paid in full";
+                }
+                else if (model.Status != "Active")
+                {
+                    row.MarkPaidNote = "This subclass is closed";
+                }
+                else if (expected == null || expected <= 0m)
+                {
+                    row.MarkPaidNote = "No amount per member has been set";
+                }
+                else if (waiting > 0m)
+                {
+                    row.MarkPaidNote = "A submission is waiting for approval. Review it with View / Manage first";
+                }
+                else
+                {
+                    row.CanMarkPaid = true;
+                }
+            }
+
+            model.Members.Add(row);
         }
 
         // ----- The signed-in member's own payment -----
@@ -763,7 +1892,7 @@ public class DashboardController : Controller
         model.MyAmountToPay = myExpected;
         model.MyPaid = mine?.Approved ?? 0m;
         model.MyWaiting = mine?.Waiting ?? 0m;
-        (model.MyStatusKey, model.MyStatusLabel) = PaymentStatus(myExpected, model.MyPaid);
+        (model.MyStatusKey, model.MyStatusLabel) = PaymentStatus(myExpected, model.MyPaid, model.MyWaiting);
 
         if (model.Status != "Active")
         {
@@ -789,7 +1918,7 @@ public class DashboardController : Controller
         return model;
     }
 
-    private async Task<DashboardViewModel> BuildDashboardAsync(GroupMember membership, string? search, string? sort)
+    private async Task<DashboardViewModel> BuildDashboardAsync(GroupMember membership, string? search, string? sort, bool forceAdminView = false)
     {
         var groupId = membership.GroupId;
         var term = string.IsNullOrWhiteSpace(search) ? null : search.Trim();
@@ -801,7 +1930,7 @@ public class DashboardController : Controller
             GroupName = membership.Group.Name,
             OwnerName = membership.Group.Owner.FullName,
             Role = membership.Role,
-            IsAdmin = IsAdmin(membership),
+            IsAdmin = forceAdminView || IsAdminView(membership),
             Search = term,
             Sort = sortKey
         };
@@ -877,6 +2006,119 @@ public class DashboardController : Controller
             model.WaitingForApproval = mine.Sum(x => x.Waiting);
             // Per obligation, so an overpayment on one Subclass never hides what is owed on another.
             model.AmountLeftToPay = mine.Sum(x => Math.Max(0m, x.ExpectedAmount - x.Approved));
+        }
+
+        return model;
+    }
+
+    // Everything the admin "member contribution" page shows. null means the Subclass or the member
+    // does not belong to this group.
+    private async Task<MemberContributionViewModel?> BuildMemberContributionAsync(GroupMember membership, int fundId, int groupMemberId)
+    {
+        var fund = await _db.Funds
+            .AsNoTracking()
+            .Where(f => f.FundId == fundId && f.GroupId == membership.GroupId)
+            .Select(f => new { f.FundId, f.Name, f.Status, f.ContributionType, f.AmountPerPeriod })
+            .FirstOrDefaultAsync();
+
+        if (fund == null)
+        {
+            return null;
+        }
+
+        var target = await _db.GroupMembers
+            .AsNoTracking()
+            .Where(m => m.GroupMemberId == groupMemberId && m.GroupId == membership.GroupId && m.IsActive)
+            .Select(m => new { m.GroupMemberId, m.UserId, Name = m.User.FullName })
+            .FirstOrDefaultAsync();
+
+        if (target == null)
+        {
+            return null;
+        }
+
+        var obligation = await _db.Obligations
+            .AsNoTracking()
+            .Where(o => o.FundId == fundId && o.GroupMemberId == groupMemberId)
+            .Select(o => new { o.ObligationId, o.ExpectedAmount })
+            .FirstOrDefaultAsync();
+
+        var payments = new List<PaymentHistoryRowViewModel>();
+        if (obligation != null)
+        {
+            var memberUserId = target.UserId;
+            var obligationId = obligation.ObligationId;
+
+            payments = await _db.Contributions
+                .AsNoTracking()
+                .Where(c => c.ObligationId == obligationId)
+                .OrderByDescending(c => c.PaymentDate)
+                .ThenByDescending(c => c.ContributionId)
+                .Select(c => new PaymentHistoryRowViewModel
+                {
+                    ContributionId = c.ContributionId,
+                    PaymentDate = c.PaymentDate,
+                    Amount = c.Amount,
+                    Status = c.Status,
+                    Reference = c.Remarks,
+                    HasProof = c.ProofImagePath != null && c.ProofImagePath != "",
+                    SubmittedByName = c.SubmittedBy.FullName,
+                    SubmittedByMember = c.SubmittedById == memberUserId,
+                    ReviewedByName = c.ReviewedBy != null ? c.ReviewedBy.FullName : null,
+                    ReviewedAt = c.ReviewedAt,
+                    CreatedAt = c.CreatedAt
+                })
+                .ToListAsync();
+        }
+
+        decimal? expected = obligation != null
+            ? obligation.ExpectedAmount
+            : FallbackExpected(fund.ContributionType, fund.AmountPerPeriod);
+
+        var approved = payments.Where(p => p.Status == ApprovedStatus).Sum(p => p.Amount);
+        var waiting = payments.Where(p => p.Status == WaitingStatus).Sum(p => p.Amount);
+        var (key, label) = PaymentStatus(expected, approved, waiting);
+
+        var model = new MemberContributionViewModel
+        {
+            FundId = fund.FundId,
+            GroupId = membership.GroupId,
+            GroupMemberId = target.GroupMemberId,
+            GroupName = membership.Group.Name,
+            SubclassName = fund.Name,
+            SubclassStatus = fund.Status,
+            MemberName = target.Name,
+            AmountToPay = expected,
+            AmountPaid = approved,
+            PendingAmount = waiting,
+            StatusKey = key,
+            StatusLabel = label,
+            Payments = payments,
+            TotalFunds = await _db.FinancialTransactions
+                .AsNoTracking()
+                .Where(t => t.FundId == fundId)
+                .SumAsync(t => t.Type == "Income" ? t.Amount : -t.Amount)
+        };
+
+        if (fund.Status != "Active")
+        {
+            model.RecordPaymentNote = "This subclass is closed, so it can't take new payments.";
+        }
+        else if (expected == null || expected <= 0m)
+        {
+            model.RecordPaymentNote = "No amount per member has been set for this subclass yet. Edit the subclass to set one.";
+        }
+        else if (approved >= expected.Value)
+        {
+            model.RecordPaymentNote = "This member has paid in full.";
+        }
+        else if (model.MaxRecordable <= 0m)
+        {
+            model.RecordPaymentNote = "The rest of the balance is covered by a submission waiting for approval. Approve or reject it first.";
+        }
+        else
+        {
+            model.CanRecordPayment = true;
         }
 
         return model;

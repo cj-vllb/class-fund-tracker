@@ -3,6 +3,7 @@
     // completely once a group is opened, so the two sidebars are never shown together.
     // Every workspace page sets ViewData["GroupId"]; it keeps the group context in all links.
     var groupId = ViewData["GroupId"];
+    var groupIdNumber = groupId is int parsedGroupId ? parsedGroupId : 0;
 
     // Which sidebar item is highlighted. The Dashboard and its Subclass pages are "Dashboard".
     var activeNav = ViewData["WorkspaceNav"] as string ?? "Dashboard";
@@ -17,6 +18,7 @@
     <title>@ViewData["Title"] - ClassFund</title>
     <link rel="stylesheet" href="~/css/group.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/dashboard.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/profile.css" asp-append-version="true" />
 </head>
 <body class="gm-body">
     <div class="gm-shell db-shell" id="gm-shell">
@@ -26,6 +28,9 @@
         </a>
 
         <header class="gm-topbar">
+            @* Admin | Member switch. Rendered only for the group's Owner/Admins (checked in the database). *@
+            @await Component.InvokeAsync("ViewToggle", new { groupId = groupIdNumber })
+
             @* Notifications: interface only for now. There is no notification backend yet. *@
             <div class="db-bell-wrap">
                 <button type="button" class="db-bell" id="db-bell" aria-label="Notifications" aria-haspopup="true" aria-expanded="false" aria-controls="db-bell-panel">
@@ -36,7 +41,7 @@
                     <p class="db-bell-empty">You're all caught up.</p>
                 </div>
             </div>
-            <span class="gm-profile" title="@User.Identity?.Name" aria-label="Signed-in user">@await Html.PartialAsync("~/Views/Group/_Icon.cshtml", "user")</span>
+            @await Component.InvokeAsync("ProfileMenu")
         </header>
 
         @* The grey band (and the "back" pill on Subclass pages) spans the full width, above the sidebar. *@
@@ -92,6 +97,7 @@
     <partial name="_ValidationScriptsPartial" />
     <script src="~/js/group.js" asp-append-version="true"></script>
     <script src="~/js/dashboard.js" asp-append-version="true"></script>
+    <script src="~/js/profile-menu.js" asp-append-version="true"></script>
     @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>

@@ -6,7 +6,7 @@
 <dialog id="create-subclass-modal" class="db-modal" aria-labelledby="create-subclass-title" data-open-on-load="@(reopen ? "true" : "false")">
     <form class="db-modal-form" asp-controller="Dashboard" asp-action="CreateSubclass" method="post" data-submit-once>
         <div class="db-modal-head">
-            <h2 id="create-subclass-title" class="db-modal-title">Add Subclass</h2>
+            <h2 id="create-subclass-title" class="db-modal-title">Create Subclass</h2>
             <button type="button" class="db-modal-close" data-close-modal aria-label="Close">@await Html.PartialAsync("~/Views/Group/_Icon.cshtml", "close")</button>
         </div>
 
@@ -16,21 +16,68 @@
             <div asp-validation-summary="ModelOnly" class="db-form-error"></div>
 
             <div class="db-field">
-                <label asp-for="Name" class="db-label"></label>
+                <label asp-for="Name" class="db-label">Fund Name</label>
                 <input asp-for="Name" class="db-input" maxlength="100" autocomplete="off" required />
                 <span asp-validation-for="Name" class="db-error"></span>
             </div>
 
             <div class="db-field">
                 <label asp-for="Description" class="db-label"></label>
-                <textarea asp-for="Description" class="db-input" rows="4" maxlength="500"></textarea>
+                <textarea asp-for="Description" class="db-input" rows="3" maxlength="500"></textarea>
+                <span class="db-optional">(Optional)</span>
                 <span asp-validation-for="Description" class="db-error"></span>
+            </div>
+
+            <div class="db-field-row">
+                <div class="db-field">
+                    <label asp-for="Frequency" class="db-label"></label>
+                    <select asp-for="Frequency" class="db-input">
+                        @foreach (var option in SubclassFrequency.Options)
+                        {
+                            <option value="@option.Value">@option.Label</option>
+                        }
+                    </select>
+                    <span class="db-optional">Only labels the subclass. No payments are created automatically.</span>
+                    <span asp-validation-for="Frequency" class="db-error"></span>
+                </div>
+
+                <div class="db-field">
+                    <label asp-for="DueDate" class="db-label"></label>
+                    <input asp-for="DueDate" class="db-input" type="date" />
+                    <span class="db-optional">(Optional)</span>
+                    <span asp-validation-for="DueDate" class="db-error"></span>
+                </div>
+            </div>
+
+            <div class="db-field-row">
+                <div class="db-field">
+                    <label asp-for="TargetAmount" class="db-label"></label>
+                    <input asp-for="TargetAmount" class="db-input" type="number" inputmode="decimal" step="0.01" min="0.01" autocomplete="off" />
+                    <span class="db-optional">(Optional)</span>
+                    <span asp-validation-for="TargetAmount" class="db-error"></span>
+                </div>
+
+                <div class="db-field">
+                    <label asp-for="AmountPerMember" class="db-label"></label>
+                    <input asp-for="AmountPerMember" class="db-input" type="number" inputmode="decimal" step="0.01" min="0.01" autocomplete="off" />
+                    <span class="db-optional">Members can't pay until this is set.</span>
+                    <span asp-validation-for="AmountPerMember" class="db-error"></span>
+                </div>
+            </div>
+
+            <div class="db-field">
+                <label asp-for="Status" class="db-label"></label>
+                <select asp-for="Status" class="db-input">
+                    <option value="Active">Active</option>
+                    <option value="Closed">Closed (no new payments)</option>
+                </select>
+                <span asp-validation-for="Status" class="db-error"></span>
             </div>
         </div>
 
         <div class="db-modal-foot">
             <button type="button" class="db-pill" data-close-modal>Cancel</button>
-            <button type="submit" class="db-pill db-pill-primary" data-busy-text="Adding...">Add</button>
+            <button type="submit" class="db-pill db-pill-primary" data-busy-text="Creating...">Create</button>
         </div>
     </form>
 </dialog>
