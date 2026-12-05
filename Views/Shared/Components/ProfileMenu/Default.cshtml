@@ -1,0 +1,32 @@
+@model ClassFundTracker.ViewModels.ProfileMenuViewModel
+@{
+    // The icon partial lives in Views/Group, so it is referenced by full path
+    // (the layout is also used by pages that are not under the Group controller).
+    const string iconPartial = "~/Views/Group/_Icon.cshtml";
+    var hasImage = !string.IsNullOrEmpty(Model.ImageUrl);
+}
+<div class="pf-topright">
+    <button type="button" class="pf-avatar-btn" id="pf-menu-toggle" aria-haspopup="true"
+            aria-expanded="false" aria-controls="pf-menu" aria-label="Account menu">
+        <span class="pf-avatar@(hasImage ? " has-image" : "")" data-pf-avatar>
+            <img class="pf-avatar-img" src="@Model.ImageUrl" alt="" />
+            @await Html.PartialAsync(iconPartial, "user")
+        </span>
+    </button>
+
+    <div class="pf-menu" id="pf-menu" hidden>
+        <div class="pf-menu-head">
+            <span class="pf-menu-avatar">
+                <span class="pf-avatar@(hasImage ? " has-image" : "")" data-pf-avatar>
+                    <img class="pf-avatar-img" src="@Model.ImageUrl" alt="" />
+                    @await Html.PartialAsync(iconPartial, "user")
+                </span>
+            </span>
+            <span class="pf-menu-name" data-pf-name>@Model.FullName</span>
+        </div>
+        <a class="pf-menu-item" asp-controller="Profile" asp-action="Edit">Edit Profile</a>
+        <form asp-controller="Account" asp-action="Logout" method="post" class="pf-menu-form">
+            <button type="submit" class="pf-menu-item">Log Out</button>
+        </form>
+    </div>
+</div>
