@@ -1,6 +1,7 @@
 ﻿using System.Security.Cryptography;
 using ClassFundTracker.Data;
 using ClassFundTracker.Models;
+using ClassFundTracker.Services;
 using ClassFundTracker.ViewModels;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
@@ -23,11 +24,14 @@ public class GroupController : Controller
 
     private readonly ApplicationDbContext _db;
     private readonly UserManager<ApplicationUser> _userManager;
+    private readonly NotificationService _notifications;
 
-    public GroupController(ApplicationDbContext db, UserManager<ApplicationUser> userManager)
+    public GroupController(
+        ApplicationDbContext db, UserManager<ApplicationUser> userManager, NotificationService notifications)
     {
         _db = db;
         _userManager = userManager;
+        _notifications = notifications;
     }
 
     private string CurrentUserId => _userManager.GetUserId(User)!;
@@ -303,6 +307,20 @@ public class GroupController : Controller
             CreatedAt = now
         });
 
+        // Saved by the same SaveChanges as the membership, so they exist only if the join worked.
+        // The group's Owner and Admins learn about the new member; the new member gets a confirmation.
+        var joinerName = (await _userManager.GetUserAsync(User))?.FullName ?? "A new member";
+        await _notifications.AddForGroupManagersAsync(
+            group.GroupId, userId, NotificationTypes.MemberJoined,
+            "New member joined",
+            $"{joinerName} joined \"{group.Name}\".",
+            Url.Action("People", "Dashboard", new { id = group.GroupId }));
+        _notifications.AddForUser(
+            userId, group.GroupId, NotificationTypes.AddedToGroup,
+            "Added to group",
+            $"You joined \"{group.Name}\" as a member.",
+            Url.Action("Index", "Dashboard", new { id = group.GroupId }));
+
         try
         {
             await _db.SaveChangesAsync();
@@ -465,6 +483,7 @@ public class GroupController : Controller
         try
         {
             // All foreign keys are Restrict, so children are removed first.
+            _db.Notifications.RemoveRange(await _db.Notifications.Where(n => n.GroupId == id).ToListAsync());
             _db.ActivityLogs.RemoveRange(await _db.ActivityLogs.Where(l => l.GroupId == id).ToListAsync());
             _db.GroupMembers.RemoveRange(await _db.GroupMembers.Where(m => m.GroupId == id).ToListAsync());
             _db.Groups.Remove(membership.Group);

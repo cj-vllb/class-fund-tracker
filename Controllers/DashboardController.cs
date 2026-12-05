@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text.RegularExpressions;
 using ClassFundTracker.Data;
 using ClassFundTracker.Models;
+using ClassFundTracker.Services;
 using ClassFundTracker.ViewModels;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
@@ -32,15 +33,23 @@ public class DashboardController : Controller
     private readonly ApplicationDbContext _db;
     private readonly UserManager<ApplicationUser> _userManager;
     private readonly IWebHostEnvironment _env;
+    private readonly NotificationService _notifications;
 
-    public DashboardController(ApplicationDbContext db, UserManager<ApplicationUser> userManager, IWebHostEnvironment env)
+    public DashboardController(
+        ApplicationDbContext db, UserManager<ApplicationUser> userManager, IWebHostEnvironment env,
+        NotificationService notifications)
     {
         _db = db;
         _userManager = userManager;
         _env = env;
+        _notifications = notifications;
     }
 
     private string CurrentUserId => _userManager.GetUserId(User)!;
+
+    // The signed-in user's name, used in notification texts.
+    private async Task<string> CurrentUserNameAsync() =>
+        (await _userManager.GetUserAsync(User))?.FullName ?? "Someone";
 
     // =====================================================================
     // DASHBOARD  (GET /Dashboard/Index/{groupId})
@@ -438,6 +447,7 @@ public class DashboardController : Controller
 
         var userId = CurrentUserId;
         var now = DateTime.UtcNow;
+        var submitterName = await CurrentUserNameAsync();
 
         await using var transaction = await _db.Database.BeginTransactionAsync();
         try
@@ -479,6 +489,13 @@ public class DashboardController : Controller
                 Details = $"Submitted a contribution of {DashboardFormat.Money(amount)} to \"{fund.Name}\".",
                 CreatedAt = now
             });
+
+            // The group's Owner and Admins (not the person who submitted) see it needs review.
+            await _notifications.AddForGroupManagersAsync(
+                membership.GroupId, userId, NotificationTypes.ContributionSubmitted,
+                "New contribution submitted",
+                $"{submitterName} submitted a contribution of {DashboardFormat.Money(amount)} to \"{fund.Name}\" in {membership.Group.Name}.",
+                Url.Action(nameof(MemberContribution), "Dashboard", new { id = fund.FundId, memberId = membership.GroupMemberId }));
             await _db.SaveChangesAsync();
 
             await transaction.CommitAsync();
@@ -705,6 +722,7 @@ public class DashboardController : Controller
         var now = DateTime.UtcNow;
         var memberName = contribution.Obligation.GroupMember.User.FullName;
         var amount = contribution.Amount;
+        var reviewerName = await CurrentUserNameAsync();
 
         await using var transaction = await _db.Database.BeginTransactionAsync();
         try
@@ -748,6 +766,8 @@ public class DashboardController : Controller
                 Details = Truncate($"Approved a contribution of {DashboardFormat.Money(amount)} from {memberName} to \"{fund.Name}\".", 500),
                 CreatedAt = now
             });
+
+            await AddReviewNotificationsAsync(contribution, fund, membership.Group.Name, reviewerName, approved: true);
 
             await _db.SaveChangesAsync();
             await transaction.CommitAsync();
@@ -802,6 +822,7 @@ public class DashboardController : Controller
         var now = DateTime.UtcNow;
         var memberName = contribution.Obligation.GroupMember.User.FullName;
         var amount = contribution.Amount;
+        var reviewerName = await CurrentUserNameAsync();
 
         await using var transaction = await _db.Database.BeginTransactionAsync();
         try
@@ -831,6 +852,8 @@ public class DashboardController : Controller
                 Details = Truncate($"Rejected a contribution of {DashboardFormat.Money(amount)} from {memberName} to \"{fund.Name}\".", 500),
                 CreatedAt = now
             });
+
+            await AddReviewNotificationsAsync(contribution, fund, membership.Group.Name, reviewerName, approved: false);
 
             await _db.SaveChangesAsync();
             await transaction.CommitAsync();
@@ -883,7 +906,7 @@ public class DashboardController : Controller
         var target = await _db.GroupMembers
             .AsNoTracking()
             .Where(m => m.GroupMemberId == model.GroupMemberId && m.GroupId == fund.GroupId && m.IsActive)
-            .Select(m => new { m.GroupMemberId, Name = m.User.FullName })
+            .Select(m => new { m.GroupMemberId, m.UserId, Name = m.User.FullName })
             .FirstOrDefaultAsync();
 
         if (target == null)
@@ -983,7 +1006,8 @@ public class DashboardController : Controller
             await AddApprovedPaymentAsync(
                 obligation, fund.GroupId, fund.FundId, fund.Name, target.Name, amount, paymentDate,
                 reference.Length > 0 ? reference : null,
-                $"Recorded a payment of {DashboardFormat.Money(amount)} from {target.Name} for \"{fund.Name}\".");
+                $"Recorded a payment of {DashboardFormat.Money(amount)} from {target.Name} for \"{fund.Name}\".",
+                target.UserId, membership.Group.Name);
 
             await transaction.CommitAsync();
         }
@@ -1039,7 +1063,7 @@ public class DashboardController : Controller
         var target = await _db.GroupMembers
             .AsNoTracking()
             .Where(m => m.GroupMemberId == model.GroupMemberId && m.GroupId == fund.GroupId && m.IsActive)
-            .Select(m => new { m.GroupMemberId, Name = m.User.FullName })
+            .Select(m => new { m.GroupMemberId, m.UserId, Name = m.User.FullName })
             .FirstOrDefaultAsync();
 
         if (target == null)
@@ -1135,7 +1159,8 @@ public class DashboardController : Controller
             await AddApprovedPaymentAsync(
                 obligation, fund.GroupId, fund.FundId, fund.Name, target.Name, amount, paymentDate,
                 "Marked as paid from the member list",
-                $"Marked {target.Name} as paid: recorded the remaining {DashboardFormat.Money(amount)} for \"{fund.Name}\".");
+                $"Marked {target.Name} as paid: recorded the remaining {DashboardFormat.Money(amount)} for \"{fund.Name}\".",
+                target.UserId, membership.Group.Name);
 
             await transaction.CommitAsync();
         }
@@ -1162,7 +1187,8 @@ public class DashboardController : Controller
     // The caller owns the database transaction and has already added a new Obligation to the context.
     private async Task AddApprovedPaymentAsync(
         Obligation obligation, int groupId, int fundId, string fundName, string memberName,
-        decimal amount, DateOnly paymentDate, string? reference, string logDetails)
+        decimal amount, DateOnly paymentDate, string? reference, string logDetails,
+        string memberUserId, string groupName)
     {
         var userId = CurrentUserId;
         var now = DateTime.UtcNow;
@@ -1205,7 +1231,47 @@ public class DashboardController : Controller
             Details = Truncate(logDetails, 500),
             CreatedAt = now
         });
+
+        // The member whose payment the admin recorded hears about it (not if they recorded their own).
+        if (memberUserId != userId)
+        {
+            var adminName = await CurrentUserNameAsync();
+            _notifications.AddForUser(
+                memberUserId, groupId, NotificationTypes.PaymentRecorded,
+                "Payment recorded",
+                $"{adminName} recorded a payment of {DashboardFormat.Money(amount)} for you in \"{fundName}\" ({groupName}).",
+                Url.Action(nameof(Subclass), "Dashboard", new { id = fundId }));
+        }
+
         await _db.SaveChangesAsync();
+    }
+
+    // Notifications for an approved/rejected submission. They are only added to the context here;
+    // the caller's SaveChanges saves them together with the review itself.
+    //  - the member who made the contribution (their own contribution only), unless they reviewed it
+    //  - the group's Owner, unless the Owner reviewed it or is the member (no duplicates)
+    private async Task AddReviewNotificationsAsync(
+        Contribution contribution, Fund fund, string groupName, string reviewerName, bool approved)
+    {
+        var actorId = CurrentUserId;
+        var member = contribution.Obligation.GroupMember;
+        var verb = approved ? "approved" : "rejected";
+        var type = approved ? NotificationTypes.ContributionApproved : NotificationTypes.ContributionRejected;
+        var title = approved ? "Contribution approved" : "Contribution rejected";
+        var amount = DashboardFormat.Money(contribution.Amount);
+
+        if (member.IsActive && member.UserId != actorId)
+        {
+            _notifications.AddForUser(
+                member.UserId, fund.GroupId, type, title,
+                $"Your contribution of {amount} to \"{fund.Name}\" in {groupName} was {verb}.",
+                Url.Action(nameof(Subclass), "Dashboard", new { id = fund.FundId }));
+        }
+
+        await _notifications.AddForGroupOwnerAsync(
+            fund.GroupId, new[] { actorId, member.UserId }, type, title,
+            $"{reviewerName} {verb} {member.User.FullName}'s contribution of {amount} to \"{fund.Name}\" in {groupName}.",
+            Url.Action(nameof(MemberContribution), "Dashboard", new { id = fund.FundId, memberId = member.GroupMemberId }));
     }
 
     // =====================================================================
@@ -1335,6 +1401,7 @@ public class DashboardController : Controller
 
         var userId = CurrentUserId;
         var now = DateTime.UtcNow;
+        var actorName = await CurrentUserNameAsync();
 
         await using var transaction = await _db.Database.BeginTransactionAsync();
         try
@@ -1363,6 +1430,17 @@ public class DashboardController : Controller
                         obligation.ExpectedAmount = amountPerMember.Value;
                     }
                 }
+            }
+
+            // Everyone else in the group is told, but only when something really changed
+            // (saving the form without changes is not news).
+            if (_db.ChangeTracker.HasChanges())
+            {
+                await _notifications.AddForGroupMembersAsync(
+                    fund.GroupId, userId, NotificationTypes.SubclassUpdated,
+                    "Subclass updated",
+                    $"{actorName} updated the subclass \"{name}\" in {membership.Group.Name}.",
+                    Url.Action(nameof(Subclass), "Dashboard", new { id = fund.FundId }));
             }
 
             _db.ActivityLogs.Add(new ActivityLog
@@ -1567,6 +1645,7 @@ public class DashboardController : Controller
 
         var userId = CurrentUserId;
         var now = DateTime.UtcNow;
+        var actorName = await CurrentUserNameAsync();
 
         // SemesterId and StartDate stay empty (they are optional); everything the form collects is saved.
         var fund = new Fund
@@ -1601,6 +1680,13 @@ public class DashboardController : Controller
                 Details = $"Created the subclass \"{name}\".",
                 CreatedAt = now
             });
+
+            // Every other active member (Owner, Admins and Members) is told about the new subclass.
+            await _notifications.AddForGroupMembersAsync(
+                membership.GroupId, userId, NotificationTypes.SubclassCreated,
+                "New subclass created",
+                $"{actorName} created the subclass \"{name}\" in {membership.Group.Name}.",
+                Url.Action(nameof(Subclass), "Dashboard", new { id = fund.FundId }));
             await _db.SaveChangesAsync();
 
             await transaction.CommitAsync();

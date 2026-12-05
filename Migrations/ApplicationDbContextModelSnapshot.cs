@@ -16,7 +16,7 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261204123957_AddUserProfileFields";
+    public override string LastMigrationId => "20261205145253_AddNotifications";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -417,6 +417,58 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("GroupMembers");
             });
 
+        modelBuilder.Entity("ClassFundTracker.Models.Notification", b =>
+            {
+                var notificationId = b.Property<int>("NotificationId")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("int");
+
+                SqlServerPropertyBuilderExtensions.UseIdentityColumn(notificationId);
+
+                b.Property<DateTime>("CreatedAt")
+                    .HasColumnType("datetime2");
+
+                b.Property<int>("GroupId")
+                    .HasColumnType("int");
+
+                b.Property<bool>("IsRead")
+                    .HasColumnType("bit");
+
+                b.Property<string>("LinkUrl")
+                    .HasMaxLength(300)
+                    .HasColumnType("nvarchar(300)");
+
+                b.Property<string>("Message")
+                    .IsRequired()
+                    .HasMaxLength(400)
+                    .HasColumnType("nvarchar(400)");
+
+                b.Property<DateTime?>("ReadAt")
+                    .HasColumnType("datetime2");
+
+                b.Property<string>("Title")
+                    .IsRequired()
+                    .HasMaxLength(100)
+                    .HasColumnType("nvarchar(100)");
+
+                b.Property<string>("Type")
+                    .IsRequired()
+                    .HasMaxLength(40)
+                    .HasColumnType("nvarchar(40)");
+
+                b.Property<string>("UserId")
+                    .IsRequired()
+                    .HasColumnType("nvarchar(450)");
+
+                b.HasKey("NotificationId");
+
+                b.HasIndex("GroupId");
+
+                b.HasIndex("UserId", "IsRead", "CreatedAt");
+
+                b.ToTable("Notifications");
+            });
+
         modelBuilder.Entity("ClassFundTracker.Models.Obligation", b =>
             {
                 var obligationId = b.Property<int>("ObligationId")
@@ -737,6 +789,25 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
             {
                 b.HasOne("ClassFundTracker.Models.Group", "Group")
                     .WithMany("Members")
+                    .HasForeignKey("GroupId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.HasOne("ClassFundTracker.Models.ApplicationUser", "User")
+                    .WithMany()
+                    .HasForeignKey("UserId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.Navigation("Group");
+
+                b.Navigation("User");
+            });
+
+        modelBuilder.Entity("ClassFundTracker.Models.Notification", b =>
+            {
+                b.HasOne("ClassFundTracker.Models.Group", "Group")
+                    .WithMany()
                     .HasForeignKey("GroupId")
                     .OnDelete(DeleteBehavior.Restrict)
                     .IsRequired();

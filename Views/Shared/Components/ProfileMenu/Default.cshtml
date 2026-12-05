@@ -18,14 +18,39 @@
     .pf-bell .gm-icon { width: 38px; height: 38px; }
     .pf-bell:hover, .pf-bell[aria-expanded="true"] { background: #e3e8ec; }
     .pf-bell:focus-visible { outline: 3px solid var(--gm-blue); }
+    .pf-bell-badge {
+        position: absolute; top: 2px; right: 0; min-width: 20px; height: 20px; padding: 0 5px;
+        border-radius: 10px; background: #d92d20; color: #fff; font-size: .72rem; font-weight: 700;
+        line-height: 20px; text-align: center; pointer-events: none;
+    }
     .pf-bell-panel {
-        position: absolute; right: 0; top: 100%; z-index: 40; width: 260px; margin-top: 6px;
+        position: absolute; right: 0; top: 100%; z-index: 40; width: 360px; max-width: calc(100vw - 24px); margin-top: 6px;
         background: #fff; border: 1px solid #aeb5bc; border-radius: 12px;
-        box-shadow: 0 14px 28px rgba(0, 0, 0, .22); padding: 14px 16px;
+        box-shadow: 0 14px 28px rgba(0, 0, 0, .22); overflow: hidden;
     }
     .pf-bell-panel[hidden] { display: none; }
-    .pf-bell-title { margin: 0 0 6px; font-weight: 700; }
-    .pf-bell-empty { margin: 0; color: var(--gm-muted); font-size: .95rem; }
+    .pf-bell-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 16px; border-bottom: 1px solid #e3e8ec; }
+    .pf-bell-title { margin: 0; font-weight: 700; }
+    .pf-bell-form { margin: 0; }
+    .pf-bell-link {
+        padding: 0; border: 0; background: none; cursor: pointer; font: inherit; font-size: .88rem;
+        color: var(--gm-navy); font-weight: 600; text-decoration: underline;
+    }
+    .pf-bell-empty { margin: 0; padding: 18px 16px; color: var(--gm-muted); font-size: .95rem; }
+    .pf-bell-list { list-style: none; margin: 0; padding: 0; max-height: 360px; overflow-y: auto; }
+    .pf-bell-item {
+        display: block; width: 100%; padding: 10px 16px; border: 0; border-bottom: 1px solid #eef1f4;
+        background: #fff; color: #000; text-align: left; font: inherit; cursor: pointer;
+    }
+    .pf-bell-item:hover { background: #f1f5f8; }
+    .pf-bell-item:focus-visible { outline: 3px solid var(--gm-blue); outline-offset: -3px; }
+    .pf-bell-item.is-unread { background: #eaf6fd; border-left: 4px solid var(--gm-blue); padding-left: 12px; }
+    .pf-bell-item.is-unread:hover { background: #dcf0fb; }
+    .pf-bell-item-title { display: block; font-weight: 700; font-size: .95rem; }
+    .pf-bell-item-text { display: block; margin-top: 2px; color: #3b4452; font-size: .88rem; }
+    .pf-bell-item-time { display: block; margin-top: 4px; color: var(--gm-muted); font-size: .78rem; }
+    .pf-bell-foot { padding: 10px 16px; border-top: 1px solid #e3e8ec; text-align: center; }
+    .pf-bell-foot a { color: var(--gm-navy); font-weight: 600; }
     @@media (max-width: 860px) {
         .pf-topright { gap: 8px; }
         .pf-bell { width: 44px; height: 44px; }
@@ -33,15 +58,52 @@
     }
 </style>
 <div class="pf-topright">
-    @* Notifications bell: placeholder only (no notification backend yet). Rendered here so it sits
-       directly beside the profile icon on every page that shows the profile icon, for every role. *@
+    @* Notifications bell. Rendered here so it sits directly beside the profile icon on every page that
+       shows the profile icon, for every role. Data: this user's rows in the Notifications table. *@
     <div class="pf-bell-wrap">
-        <button type="button" class="pf-bell" id="pf-bell" aria-label="Notifications" aria-haspopup="true" aria-expanded="false" aria-controls="pf-bell-panel">
+        <button type="button" class="pf-bell" id="pf-bell" aria-label="@(Model.UnreadCount > 0 ? $"Notifications, {Model.UnreadCount} unread" : "Notifications")" aria-haspopup="true" aria-expanded="false" aria-controls="pf-bell-panel">
             <svg class="gm-icon" viewBox="0 0 32 32" fill="currentColor" aria-hidden="true"><path d="M16 3a2 2 0 0 1 2 2v.6c3.6.9 6 4 6 7.9v4.2l2.4 3.6c.5.8 0 1.7-.9 1.7H6.5c-.9 0-1.4-.9-.9-1.7L8 17.7v-4.2c0-3.9 2.4-7 6-7.9V5a2 2 0 0 1 2-2zM12.8 25h6.4a3.2 3.2 0 0 1-6.4 0z"/></svg>
+            @if (Model.UnreadCount > 0)
+            {
+                <span class="pf-bell-badge" aria-hidden="true">@NotificationFormat.Badge(Model.UnreadCount)</span>
+            }
         </button>
         <div class="pf-bell-panel" id="pf-bell-panel" role="region" aria-label="Notifications" hidden>
-            <p class="pf-bell-title">Notifications</p>
-            <p class="pf-bell-empty">You're all caught up.</p>
+            <div class="pf-bell-head">
+                <p class="pf-bell-title">Notifications</p>
+                @if (Model.UnreadCount > 0)
+                {
+                    <form class="pf-bell-form" asp-controller="Notifications" asp-action="MarkAllRead" method="post">
+                        <input type="hidden" name="returnUrl" value="@Model.ReturnUrl" />
+                        <button type="submit" class="pf-bell-link">Mark all as read</button>
+                    </form>
+                }
+            </div>
+            @if (Model.RecentNotifications.Count == 0)
+            {
+                <p class="pf-bell-empty">You're all caught up.</p>
+            }
+            else
+            {
+                <ul class="pf-bell-list">
+                    @foreach (var item in Model.RecentNotifications)
+                    {
+                        <li>
+                            @* Opening one marks it as read and goes to the page it is about. *@
+                            <form class="pf-bell-form" asp-controller="Notifications" asp-action="Open" asp-route-id="@item.NotificationId" method="post">
+                                <button type="submit" class="pf-bell-item@(item.IsRead ? "" : " is-unread")">
+                                    <span class="pf-bell-item-title">@item.Title</span>
+                                    <span class="pf-bell-item-text">@item.Message</span>
+                                    <span class="pf-bell-item-time">@NotificationFormat.TimeAgo(item.CreatedAt)</span>
+                                </button>
+                            </form>
+                        </li>
+                    }
+                </ul>
+            }
+            <div class="pf-bell-foot">
+                <a asp-controller="Notifications" asp-action="Index">View all</a>
+            </div>
         </div>
     </div>
 

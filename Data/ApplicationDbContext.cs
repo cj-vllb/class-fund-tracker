@@ -11,7 +11,7 @@ namespace ClassFundTracker.Data
         {
         }
 
-        // The 8 custom tables. (AspNetUsers comes from IdentityDbContext.)
+        // The 9 custom tables. (AspNetUsers comes from IdentityDbContext.)
         public DbSet<Group> Groups => Set<Group>();
         public DbSet<GroupMember> GroupMembers => Set<GroupMember>();
         public DbSet<Semester> Semesters => Set<Semester>();
@@ -20,6 +20,7 @@ namespace ClassFundTracker.Data
         public DbSet<Contribution> Contributions => Set<Contribution>();
         public DbSet<FinancialTransaction> FinancialTransactions => Set<FinancialTransaction>();
         public DbSet<ActivityLog> ActivityLogs => Set<ActivityLog>();
+        public DbSet<Notification> Notifications => Set<Notification>();
 
         protected override void OnModelCreating(ModelBuilder builder)
         {
@@ -48,6 +49,10 @@ namespace ClassFundTracker.Data
                 .HasIndex(t => t.ContributionId)
                 .IsUnique()
                 .HasFilter("[ContributionId] IS NOT NULL");
+
+            // The bell counts and lists one user's notifications, so the index starts with the user.
+            builder.Entity<Notification>()
+                .HasIndex(n => new { n.UserId, n.IsRead, n.CreatedAt });
 
             builder.Entity<Fund>().Property(f => f.TargetAmount).HasPrecision(18, 2);
             builder.Entity<Fund>().Property(f => f.AmountPerPeriod).HasPrecision(18, 2);

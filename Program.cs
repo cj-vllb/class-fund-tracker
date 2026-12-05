@@ -54,6 +54,9 @@ builder.Services.AddScoped<IEmailService, ConsoleEmailService>();
 // Profile feature: saves/validates/deletes profile pictures.
 builder.Services.AddScoped<IProfileImageService, ProfileImageService>();
 
+// Notifications: creates notification rows inside the action that causes them.
+builder.Services.AddScoped<NotificationService>();
+
 var app = builder.Build();
 
 if (!app.Environment.IsDevelopment())

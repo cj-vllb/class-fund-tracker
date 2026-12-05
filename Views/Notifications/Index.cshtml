@@ -1,0 +1,91 @@
+@model NotificationsPageViewModel
+@{
+    Layout = "_GroupLayout";   // the existing Group Management layout (sidebar + top bar + bell)
+    ViewData["Title"] = "Notifications";
+    ViewData["ShowSearch"] = false;
+}
+
+<style>
+    .nt-panel { max-width: 860px; }
+    .nt-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+    .nt-count { margin: 0; color: var(--gm-muted); }
+    .nt-markall {
+        padding: 8px 16px; border: 0; border-radius: 999px; cursor: pointer;
+        background: var(--gm-pill-active); color: #000; font-weight: 600;
+    }
+    .nt-markall:hover { background: var(--gm-input-border); }
+    .nt-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+    .nt-form { margin: 0; }
+    .nt-item {
+        display: flex; align-items: flex-start; justify-content: space-between; gap: 16px;
+        width: 100%; padding: 14px 16px; border: 0; border-radius: 12px; text-align: left; cursor: pointer;
+        background: var(--gm-card); color: #000; font: inherit;
+    }
+    .nt-item:hover { background: var(--gm-input-border); }
+    .nt-item:focus-visible { outline: 3px solid var(--gm-blue); outline-offset: 2px; }
+    .nt-item.is-unread { border-left: 6px solid var(--gm-blue); background: #fff; }
+    .nt-item.is-unread:hover { background: var(--gm-modal); }
+    .nt-title { display: block; font-weight: 700; }
+    .nt-message { display: block; margin-top: 2px; color: #3b4452; font-size: .95rem; }
+    .nt-time { flex: none; font-size: .85rem; color: #3b4452; white-space: nowrap; }
+    .nt-empty { text-align: center; margin: 80px auto 0; max-width: 28rem; font-size: 1.15rem; }
+    .nt-pager { display: flex; align-items: center; justify-content: center; gap: 16px; margin-top: 18px; }
+    .nt-pager a { color: var(--gm-navy); font-weight: 600; }
+</style>
+
+<div class="gm-title-row">
+    <h1 class="gm-title is-bold is-caps">Notifications</h1>
+</div>
+
+<section class="nt-panel" aria-label="Your notifications">
+    @if (Model.Items.Count == 0)
+    {
+        <p class="nt-empty">You have no notifications yet. Updates about your groups will show up here.</p>
+    }
+    else
+    {
+        <div class="nt-head">
+            <p class="nt-count">@(Model.UnreadCount == 0 ? "You're all caught up." : $"{Model.UnreadCount} unread")</p>
+            @if (Model.UnreadCount > 0)
+            {
+                <form class="nt-form" method="post" asp-controller="Notifications" asp-action="MarkAllRead">
+                    <input type="hidden" name="returnUrl" value="@($"{Context.Request.PathBase}{Context.Request.Path}{Context.Request.QueryString}")" />
+                    <button type="submit" class="nt-markall">Mark all as read</button>
+                </form>
+            }
+        </div>
+
+        <ul class="nt-list">
+            @foreach (var item in Model.Items)
+            {
+                <li>
+                    @* Opening a notification marks it as read and goes to the page it is about. *@
+                    <form class="nt-form" method="post" asp-controller="Notifications" asp-action="Open" asp-route-id="@item.NotificationId">
+                        <button type="submit" class="nt-item@(item.IsRead ? "" : " is-unread")">
+                            <span>
+                                <span class="nt-title">@item.Title</span>
+                                <span class="nt-message">@item.Message</span>
+                            </span>
+                            <time class="nt-time" datetime="@(item.CreatedAt.ToString("yyyy-MM-dd'T'HH:mm:ss'Z'"))">@NotificationFormat.TimeAgo(item.CreatedAt)</time>
+                        </button>
+                    </form>
+                </li>
+            }
+        </ul>
+
+        @if (Model.TotalPages > 1)
+        {
+            <nav class="nt-pager" aria-label="Notification pages">
+                @if (Model.Page > 1)
+                {
+                    <a asp-controller="Notifications" asp-action="Index" asp-route-page="@(Model.Page - 1)">&laquo; Newer</a>
+                }
+                <span>Page @Model.Page of @Model.TotalPages</span>
+                @if (Model.Page < Model.TotalPages)
+                {
+                    <a asp-controller="Notifications" asp-action="Index" asp-route-page="@(Model.Page + 1)">Older &raquo;</a>
+                }
+            </nav>
+        }
+    }
+</section>

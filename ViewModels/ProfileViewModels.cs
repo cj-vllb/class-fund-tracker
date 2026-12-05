@@ -31,6 +31,13 @@ public class ProfileMenuViewModel
 {
     public string FullName { get; set; } = string.Empty;
     public string? ImageUrl { get; set; }
+
+    // The notification bell that sits beside the avatar.
+    public int UnreadCount { get; set; }
+    public List<NotificationItemViewModel> RecentNotifications { get; set; } = new List<NotificationItemViewModel>();
+
+    // Where "Mark all as read" returns to (the current page). null = the Notifications page.
+    public string? ReturnUrl { get; set; }
 }
 
 // Data for the _PasswordField partial (input + show/hide eye + error line).
