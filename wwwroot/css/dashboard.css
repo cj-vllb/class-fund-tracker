@@ -24,26 +24,7 @@
 .db-shell .gm-sidebar { min-height: calc(100vh - var(--gm-topbar-h) - 160px); }
 .db-shell .gm-main { padding-top: 0; }
 
-/* ---------- Top bar: notifications ---------- */
-.db-bell-wrap { position: absolute; top: 22px; right: 124px; }
-.db-bell {
-    border: 0; background: transparent; color: #000; cursor: pointer;
-    width: 52px; height: 52px; border-radius: 26px;
-    display: flex; align-items: center; justify-content: center;
-}
-.db-bell .gm-icon { width: 38px; height: 38px; }
-.db-bell:hover, .db-bell[aria-expanded="true"] { background: #e3e8ec; }
-.db-bell:focus-visible { outline: 3px solid var(--gm-blue); }
-.db-bell-panel {
-    position: absolute; right: 0; top: 100%; z-index: 40; width: 260px; margin-top: 6px;
-    background: #fff; border: 1px solid #aeb5bc; border-radius: 12px;
-    box-shadow: 0 14px 28px rgba(0, 0, 0, .22); padding: 14px 16px;
-}
-.db-bell-panel[hidden] { display: none; }
-.db-bell-title { margin: 0 0 6px; font-weight: 700; }
-.db-bell-empty { margin: 0; color: var(--gm-muted); font-size: .95rem; }
-
-/* ---------- Top bar: Admin | Member view switch (sits just left of the bell) ---------- */
+/* ---------- Top bar: Admin | Member view switch (sits just left of the bell, see ProfileMenu) ---------- */
 .db-view-wrap { position: absolute; top: 28px; right: 184px; margin: 0; }
 .db-view-toggle {
     display: inline-flex; align-items: center; gap: 2px; padding: 3px;
@@ -330,9 +311,6 @@
 @media (max-width: 860px) {
     .db-view-wrap { top: 16px; right: 126px; }
     .db-view-btn { font-size: .85rem; padding: 3px 10px; }
-    .db-bell-wrap { top: 12px; right: 76px; }
-    .db-bell { width: 44px; height: 44px; }
-    .db-bell .gm-icon { width: 30px; height: 30px; }
     .db-banner-area { padding: 0 8px 10px 8px; }
     .db-banner { padding: 12px 18px 18px; border-radius: 22px; }
     .db-banner-sub { margin-left: 20px; }

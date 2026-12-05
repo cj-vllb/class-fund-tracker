@@ -11,45 +11,211 @@
         Subtitle = Model.OwnerName + " (creator)",
         TotalFunds = Model.TotalFunds
     };
+
+    var hasSearch = !string.IsNullOrEmpty(Model.Search);
+
+    var ownerSection = new PeopleSectionViewModel { Title = "Owner", People = Model.Owners };
+    var adminSection = new PeopleSectionViewModel { Title = "Admins", People = Model.Admins };
+    var memberSection = new PeopleSectionViewModel { Title = "Members", People = Model.Members };
+
+    // The choices in the Sort menu: (value in the URL, text shown).
+    var sortChoices = new[]
+    {
+        ("name_asc", "Name (A to Z)"),
+        ("name_desc", "Name (Z to A)"),
+        ("joined_new", "Newest members first"),
+        ("joined_old", "Oldest members first")
+    };
 }
 
 @section Banner {
     <partial name="_Banner" model="banner" />
 }
 
-<h2 class="db-section-title">People</h2>
+<style>
+    /* People page. Kept in this view (not a new .css file) because MapStaticAssets() only serves files that
+       existed at the last build. Variables and base classes come from group.css / dashboard.css / profile.css. */
+
+    /* Toolbar: Sort on the left, search pill in the middle (same row, as in the design). */
+    .pp-toolbar {
+        position: relative; z-index: 5;
+        display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 400px) minmax(0, 1fr);
+        align-items: center; margin: 4px 0 22px;
+    }
+    .pp-sort-wrap { position: relative; justify-self: start; }
+    .pp-sort-btn {
+        display: inline-flex; align-items: center; gap: 6px; margin: 0 0 0 6px; padding: 4px 6px;
+        border: 0; background: transparent; color: #000; cursor: pointer; font: inherit; font-size: 1.2rem;
+    }
+    .pp-sort-btn .gm-icon { width: 26px; height: 26px; }
+    .pp-sort-btn:hover { text-decoration: underline; }
+    .pp-sort-btn:focus-visible { outline: 3px solid var(--gm-blue); outline-offset: 3px; border-radius: 6px; }
+    .pp-sort-menu {
+        position: absolute; left: 0; top: calc(100% + 4px); z-index: 30; min-width: 230px;
+        margin: 0; padding: 6px; list-style: none;
+        background: #fff; border: 1px solid var(--gm-input-border); border-radius: 12px;
+        box-shadow: 0 14px 28px rgba(0, 0, 0, .22);
+    }
+    .pp-sort-menu[hidden] { display: none; }
+    .pp-sort-item {
+        display: flex; justify-content: space-between; gap: 14px; padding: 9px 12px;
+        border-radius: 8px; color: #000; text-decoration: none;
+    }
+    .pp-sort-item:hover, .pp-sort-item:focus-visible { background: var(--gm-pill-active); outline: 0; }
+    .pp-sort-item.is-active { font-weight: 700; }
+
+    .pp-search-wrap { position: relative; grid-column: 2; }
+    .pp-search-wrap .db-search { width: 100%; margin: 0; }
+    .pp-suggest {
+        position: absolute; left: 0; right: 0; top: calc(100% - 20px); z-index: 20;
+        margin: 0; padding: 26px 0 8px; list-style: none;
+        background: var(--gm-pill-active); border-radius: 0 0 27px 27px;
+        box-shadow: 0 14px 22px rgba(0, 0, 0, .25);
+    }
+    .pp-suggest[hidden] { display: none; }
+    .pp-suggest-item { padding: 7px 22px 7px 68px; cursor: pointer; font-size: 1.1rem; overflow-wrap: anywhere; }
+    .pp-suggest-item:hover, .pp-suggest-item.is-active { background: #9aa3ab; }
+
+    /* Sections: bold heading with a rule under it, then compact rows. */
+    .pp-section { margin: 0 0 22px; }
+    .pp-heading {
+        margin: 0; padding: 0 0 6px 10px; font-size: 1.35rem; font-weight: 700; line-height: 1.3;
+        border-bottom: 1px solid var(--db-line);
+    }
+    .pp-list { list-style: none; margin: 0; padding: 0; }
+    .pp-row { display: flex; align-items: center; gap: 18px; min-height: 62px; padding: 8px 6px 8px 10px; }
+
+    /* Avatar: a fixed 46px circle. The picture and the default icon are sized directly (and the size
+       is also on the <img> attributes), so neither can grow past the circle. */
+    .pp-avatar { flex: none; width: 46px; height: 46px; color: #000; line-height: 0; }
+    .pp-avatar .pf-avatar { display: block; width: 46px; height: 46px; }
+    .pp-avatar .pf-avatar-img { width: 46px; height: 46px; max-width: none; border-width: 2px; object-fit: cover; }
+    .pp-avatar .gm-icon { width: 46px; height: 46px; }
+    .pp-name { flex: 1 1 0; min-width: 0; font-size: 1.1rem; line-height: 1.3; overflow-wrap: anywhere; }
+
+    @@media (max-width: 860px) {
+        .pp-toolbar { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+        .pp-search-wrap { grid-column: 1; }
+        .pp-suggest-item { padding-left: 62px; }
+    }
+</style>
 
 @if (Model.IsAdmin && !string.IsNullOrEmpty(Model.JoinCode))
 {
     <p class="db-paystatus">Join code: <strong>@Model.JoinCode</strong></p>
 }
 
-<div class="gm-table-wrap">
-    <table class="db-list-table">
-        <thead>
-            <tr>
-                <th scope="col">Name</th>
-                @if (Model.IsAdmin)
-                {
-                    <th scope="col">Email</th>
-                }
-                <th scope="col">Role</th>
-                <th scope="col">Joined</th>
-            </tr>
-        </thead>
-        <tbody>
-            @foreach (var person in Model.People)
+<div class="pp-toolbar">
+    <div class="pp-sort-wrap">
+        <button type="button" class="pp-sort-btn" id="pp-sort-btn" aria-haspopup="true" aria-expanded="false" aria-controls="pp-sort-menu">
+            <span>Sort</span>@await Html.PartialAsync("~/Views/Group/_Icon.cshtml", "sort")
+        </button>
+        <ul class="pp-sort-menu" id="pp-sort-menu" aria-label="Sort people" hidden>
+            @foreach (var (value, label) in sortChoices)
             {
-                <tr>
-                    <td>@person.Name</td>
-                    @if (Model.IsAdmin)
-                    {
-                        <td>@person.Email</td>
-                    }
-                    <td>@person.Role</td>
-                    <td>@person.JoinedAt.ToString("MMM d, yyyy")</td>
-                </tr>
+                <li>
+                    <a class="pp-sort-item@(Model.Sort == value ? " is-active" : "")" asp-controller="Dashboard" asp-action="People"
+                       asp-route-id="@Model.GroupId" asp-route-q="@Model.Search" asp-route-sort="@value"
+                       aria-current="@(Model.Sort == value ? "true" : "false")">
+                        <span>@label</span>@if (Model.Sort == value){<span aria-hidden="true">&#10003;</span>}
+                    </a>
+                </li>
             }
-        </tbody>
-    </table>
+        </ul>
+    </div>
+
+    <div class="pp-search-wrap">
+        <form class="db-search" id="pp-search-form" method="get" asp-controller="Dashboard" asp-action="People" asp-route-id="@Model.GroupId" role="search"
+              data-names="@System.Text.Json.JsonSerializer.Serialize(Model.AllNames)">
+            <button type="submit" class="gm-search-btn" aria-label="Search people">@await Html.PartialAsync("~/Views/Group/_Icon.cshtml", "search")</button>
+            <input type="search" name="q" id="pp-search-input" value="@Model.Search" placeholder="Search" aria-label="Search members by name" autocomplete="off" maxlength="100" />
+            <input type="hidden" name="sort" value="@Model.Sort" />
+        </form>
+        <ul class="pp-suggest" id="pp-suggest" role="listbox" aria-label="Matching members" hidden></ul>
+    </div>
 </div>
+
+@if (Model.ShownCount == 0)
+{
+    <section class="gm-empty">
+        <h2 class="gm-empty-title">@(hasSearch ? "No Member Found" : "No Members Yet")</h2>
+        @if (hasSearch)
+        {
+            <p class="gm-empty-text">Nothing matches "@Model.Search". Try a different name.</p>
+        }
+    </section>
+}
+else
+{
+    <partial name="_PeopleSection" model="ownerSection" />
+    <partial name="_PeopleSection" model="adminSection" />
+    <partial name="_PeopleSection" model="memberSection" />
+}
+
+@section Scripts {
+    <script>
+        // People: sort menu + search suggestions. The list, search and sort themselves are built on the server;
+        // suggestions come from data-names, which holds the names of THIS group's members only.
+        (function () {
+            var sortBtn = document.getElementById('pp-sort-btn');
+            var sortMenu = document.getElementById('pp-sort-menu');
+            if (sortBtn && sortMenu) {
+                var setSortOpen = function (open) {
+                    sortMenu.hidden = !open;
+                    sortBtn.setAttribute('aria-expanded', String(open));
+                };
+                sortBtn.addEventListener('click', function (e) { e.stopPropagation(); setSortOpen(sortMenu.hidden); });
+                sortMenu.addEventListener('click', function (e) { e.stopPropagation(); });
+                document.addEventListener('click', function () { setSortOpen(false); });
+                document.addEventListener('keydown', function (e) {
+                    if (e.key === 'Escape' && !sortMenu.hidden) { setSortOpen(false); sortBtn.focus(); }
+                });
+            }
+
+            var form = document.getElementById('pp-search-form');
+            var input = document.getElementById('pp-search-input');
+            var list = document.getElementById('pp-suggest');
+            if (!form || !input || !list) return;
+
+            var names = [];
+            try { names = JSON.parse(form.getAttribute('data-names') || '[]'); } catch (e) { names = []; }
+            var active = -1;
+
+            function closeList() { list.hidden = true; list.innerHTML = ''; active = -1; }
+            function choose(name) { input.value = name; closeList(); form.submit(); }
+            function highlight(i) {
+                var items = list.children;
+                if (items.length === 0) return;
+                active = (i + items.length) % items.length;
+                for (var k = 0; k < items.length; k++) items[k].classList.toggle('is-active', k === active);
+            }
+
+            input.addEventListener('input', function () {
+                var term = input.value.trim().toLowerCase();
+                closeList();
+                if (term === '') return;
+                names.filter(function (n) { return n.toLowerCase().indexOf(term) !== -1; })
+                    .slice(0, 6)
+                    .forEach(function (name) {
+                        var item = document.createElement('li');
+                        item.className = 'pp-suggest-item';
+                        item.setAttribute('role', 'option');
+                        item.textContent = name;
+                        item.addEventListener('mousedown', function (e) { e.preventDefault(); choose(name); });
+                        list.appendChild(item);
+                    });
+                list.hidden = list.children.length === 0;
+            });
+
+            input.addEventListener('keydown', function (e) {
+                if (list.hidden) return;
+                if (e.key === 'ArrowDown') { e.preventDefault(); highlight(active + 1); }
+                else if (e.key === 'ArrowUp') { e.preventDefault(); highlight(active - 1); }
+                else if (e.key === 'Enter' && active >= 0) { e.preventDefault(); choose(list.children[active].textContent); }
+                else if (e.key === 'Escape') { closeList(); }
+            });
+
+            document.addEventListener('click', function (e) { if (!form.contains(e.target)) closeList(); });
+        })();
+    </script>
+}

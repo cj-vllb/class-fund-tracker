@@ -88,10 +88,11 @@ public class DashboardController : Controller
     }
 
     // =====================================================================
-    // PEOPLE  (GET /Dashboard/People/{groupId})
+    // PEOPLE  (GET /Dashboard/People/{groupId}?q=...&sort=...)
+    // Owner, Admins and Members of THIS group only. Any active member may open it.
     // =====================================================================
     [HttpGet]
-    public async Task<IActionResult> People(int id)
+    public async Task<IActionResult> People(int id, string? q, string? sort)
     {
         var membership = await GetMembershipAsync(id);
         if (membership == null)
@@ -100,17 +101,57 @@ public class DashboardController : Controller
         }
 
         var admin = IsAdminView(membership);
-        var people = await _db.GroupMembers
+        var term = string.IsNullOrWhiteSpace(q) ? null : Truncate(q.Trim(), 100);
+        string sortKey = sort == "name_desc" || sort == "joined_new" || sort == "joined_old" ? sort : "name_asc";
+        var currentUserId = CurrentUserId;
+
+        // Every active member of THIS group (GroupId = id), so the list, the search and the
+        // suggestions can never show anybody from another group.
+        var rows = await _db.GroupMembers
             .AsNoTracking()
             .Where(m => m.GroupId == id && m.IsActive)
-            .Select(m => new PersonRowViewModel
+            .Select(m => new
             {
-                Name = m.User.FullName,
-                Email = m.User.Email,
-                Role = m.Role,
-                JoinedAt = m.JoinedAt
+                m.UserId,
+                m.User.FullName,
+                m.User.ProfileImagePath,
+                m.Role,
+                m.JoinedAt
             })
             .ToListAsync();
+
+        var everyone = rows
+            .Select(r => new PersonRowViewModel
+            {
+                Name = r.FullName,
+                Role = r.Role,
+                JoinedAt = r.JoinedAt,
+                // Same path rule as the profile menu: the stored path is relative to wwwroot.
+                ImageUrl = string.IsNullOrEmpty(r.ProfileImagePath) ? null : Url.Content("~/" + r.ProfileImagePath),
+                IsCurrentUser = r.UserId == currentUserId
+            })
+            .ToList();
+
+        var matches = term == null
+            ? everyone
+            : everyone.Where(p => p.Name.Contains(term, StringComparison.CurrentCultureIgnoreCase)).ToList();
+
+        // Sorting is applied inside each section; the name is the tie-breaker.
+        List<PersonRowViewModel> Section(string role)
+        {
+            var section = matches.Where(p => role == GroupRoles.Admin || role == GroupRoles.Owner
+                ? p.Role == role
+                : p.Role != GroupRoles.Owner && p.Role != GroupRoles.Admin);
+
+            var byName = StringComparer.CurrentCultureIgnoreCase;
+            return (sortKey switch
+            {
+                "name_desc" => section.OrderByDescending(p => p.Name, byName),
+                "joined_new" => section.OrderByDescending(p => p.JoinedAt).ThenBy(p => p.Name, byName),
+                "joined_old" => section.OrderBy(p => p.JoinedAt).ThenBy(p => p.Name, byName),
+                _ => section.OrderBy(p => p.Name, byName)
+            }).ToList();
+        }
 
         var model = new PeopleViewModel
         {
@@ -120,20 +161,16 @@ public class DashboardController : Controller
             IsAdmin = admin,
             JoinCode = admin ? membership.Group.JoinCode : null,
             TotalFunds = await GetGroupTotalAsync(id),
-            People = people
-                .OrderBy(p => p.Role == GroupRoles.Owner ? 0 : p.Role == GroupRoles.Admin ? 1 : 2)
-                .ThenBy(p => p.Name, StringComparer.CurrentCultureIgnoreCase)
+            Search = term,
+            Sort = sortKey,
+            Owners = Section(GroupRoles.Owner),
+            Admins = Section(GroupRoles.Admin),
+            Members = Section(GroupRoles.Member),
+            AllNames = everyone
+                .Select(p => p.Name)
+                .OrderBy(n => n, StringComparer.CurrentCultureIgnoreCase)
                 .ToList()
         };
-
-        // Contact details are for admins only.
-        if (!admin)
-        {
-            foreach (var person in model.People)
-            {
-                person.Email = null;
-            }
-        }
 
         return View(model);
     }

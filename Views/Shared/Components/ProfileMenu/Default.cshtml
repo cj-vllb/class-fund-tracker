@@ -5,7 +5,46 @@
     const string iconPartial = "~/Views/Group/_Icon.cshtml";
     var hasImage = !string.IsNullOrEmpty(Model.ImageUrl);
 }
+<style>
+    /* Top-right unit: [bell] [profile icon] in one row. profile.css still places the unit itself
+       (absolute, top/right) and sizes the avatar; the row below only lines the two icons up. */
+    .pf-topright { display: flex; align-items: center; gap: 20px; }
+    .pf-bell-wrap { position: relative; flex: none; }
+    .pf-bell {
+        display: flex; align-items: center; justify-content: center; padding: 0;
+        width: 52px; height: 52px; border: 0; border-radius: 50%;
+        background: transparent; color: #000; cursor: pointer;
+    }
+    .pf-bell .gm-icon { width: 38px; height: 38px; }
+    .pf-bell:hover, .pf-bell[aria-expanded="true"] { background: #e3e8ec; }
+    .pf-bell:focus-visible { outline: 3px solid var(--gm-blue); }
+    .pf-bell-panel {
+        position: absolute; right: 0; top: 100%; z-index: 40; width: 260px; margin-top: 6px;
+        background: #fff; border: 1px solid #aeb5bc; border-radius: 12px;
+        box-shadow: 0 14px 28px rgba(0, 0, 0, .22); padding: 14px 16px;
+    }
+    .pf-bell-panel[hidden] { display: none; }
+    .pf-bell-title { margin: 0 0 6px; font-weight: 700; }
+    .pf-bell-empty { margin: 0; color: var(--gm-muted); font-size: .95rem; }
+    @@media (max-width: 860px) {
+        .pf-topright { gap: 8px; }
+        .pf-bell { width: 44px; height: 44px; }
+        .pf-bell .gm-icon { width: 30px; height: 30px; }
+    }
+</style>
 <div class="pf-topright">
+    @* Notifications bell: placeholder only (no notification backend yet). Rendered here so it sits
+       directly beside the profile icon on every page that shows the profile icon, for every role. *@
+    <div class="pf-bell-wrap">
+        <button type="button" class="pf-bell" id="pf-bell" aria-label="Notifications" aria-haspopup="true" aria-expanded="false" aria-controls="pf-bell-panel">
+            <svg class="gm-icon" viewBox="0 0 32 32" fill="currentColor" aria-hidden="true"><path d="M16 3a2 2 0 0 1 2 2v.6c3.6.9 6 4 6 7.9v4.2l2.4 3.6c.5.8 0 1.7-.9 1.7H6.5c-.9 0-1.4-.9-.9-1.7L8 17.7v-4.2c0-3.9 2.4-7 6-7.9V5a2 2 0 0 1 2-2zM12.8 25h6.4a3.2 3.2 0 0 1-6.4 0z"/></svg>
+        </button>
+        <div class="pf-bell-panel" id="pf-bell-panel" role="region" aria-label="Notifications" hidden>
+            <p class="pf-bell-title">Notifications</p>
+            <p class="pf-bell-empty">You're all caught up.</p>
+        </div>
+    </div>
+
     <button type="button" class="pf-avatar-btn" id="pf-menu-toggle" aria-haspopup="true"
             aria-expanded="false" aria-controls="pf-menu" aria-label="Account menu">
         <span class="pf-avatar@(hasImage ? " has-image" : "")" data-pf-avatar>
@@ -30,3 +69,15 @@
         </form>
     </div>
 </div>
+<script>
+    (function () {
+        var bell = document.getElementById('pf-bell');
+        var panel = document.getElementById('pf-bell-panel');
+        if (!bell || !panel) return;
+        function setOpen(open) { panel.hidden = !open; bell.setAttribute('aria-expanded', String(open)); }
+        bell.addEventListener('click', function (e) { e.stopPropagation(); setOpen(panel.hidden); });
+        panel.addEventListener('click', function (e) { e.stopPropagation(); });
+        document.addEventListener('click', function () { setOpen(false); });
+        document.addEventListener('keydown', function (e) { if (e.key === 'Escape') setOpen(false); });
+    })();
+</script>

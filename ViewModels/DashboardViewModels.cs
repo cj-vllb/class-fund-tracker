@@ -433,9 +433,21 @@ namespace ClassFundTracker.ViewModels
     public class PersonRowViewModel
     {
         public string Name { get; set; } = string.Empty;
-        public string? Email { get; set; }
         public string Role { get; set; } = GroupRoles.Member;
         public DateTime JoinedAt { get; set; }
+
+        // Web path of the uploaded profile picture (e.g. "/uploads/profiles/..."). Null = default avatar.
+        public string? ImageUrl { get; set; }
+
+        // True for the signed-in user, so the list can show "(You)".
+        public bool IsCurrentUser { get; set; }
+    }
+
+    // One block of the People page: a heading ("Owner", "Admins", "Members") and its people.
+    public class PeopleSectionViewModel
+    {
+        public string Title { get; set; } = string.Empty;
+        public List<PersonRowViewModel> People { get; set; } = new List<PersonRowViewModel>();
     }
 
     public class PeopleViewModel
@@ -449,7 +461,20 @@ namespace ClassFundTracker.ViewModels
         public string? JoinCode { get; set; }
 
         public decimal TotalFunds { get; set; }
-        public List<PersonRowViewModel> People { get; set; } = new List<PersonRowViewModel>();
+
+        // The three sections. They only hold people that match the search.
+        public List<PersonRowViewModel> Owners { get; set; } = new List<PersonRowViewModel>();
+        public List<PersonRowViewModel> Admins { get; set; } = new List<PersonRowViewModel>();
+        public List<PersonRowViewModel> Members { get; set; } = new List<PersonRowViewModel>();
+
+        // The search text and sort in use: "name_asc" (default), "name_desc", "joined_new", "joined_old".
+        public string? Search { get; set; }
+        public string Sort { get; set; } = "name_asc";
+
+        // Names of EVERY active member of this group (ignoring the search). Feeds the search suggestions.
+        public List<string> AllNames { get; set; } = new List<string>();
+
+        public int ShownCount => Owners.Count + Admins.Count + Members.Count;
     }
 
     public class ClassHistoryViewModel

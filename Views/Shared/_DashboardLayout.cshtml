@@ -31,16 +31,7 @@
             @* Admin | Member switch. Rendered only for the group's Owner/Admins (checked in the database). *@
             @await Component.InvokeAsync("ViewToggle", new { groupId = groupIdNumber })
 
-            @* Notifications: interface only for now. There is no notification backend yet. *@
-            <div class="db-bell-wrap">
-                <button type="button" class="db-bell" id="db-bell" aria-label="Notifications" aria-haspopup="true" aria-expanded="false" aria-controls="db-bell-panel">
-                    <svg class="gm-icon" viewBox="0 0 32 32" fill="currentColor" aria-hidden="true"><path d="M16 3a2 2 0 0 1 2 2v.6c3.6.9 6 4 6 7.9v4.2l2.4 3.6c.5.8 0 1.7-.9 1.7H6.5c-.9 0-1.4-.9-.9-1.7L8 17.7v-4.2c0-3.9 2.4-7 6-7.9V5a2 2 0 0 1 2-2zM12.8 25h6.4a3.2 3.2 0 0 1-6.4 0z"/></svg>
-                </button>
-                <div class="db-bell-panel" id="db-bell-panel" role="region" aria-label="Notifications" hidden>
-                    <p class="db-bell-title">Notifications</p>
-                    <p class="db-bell-empty">You're all caught up.</p>
-                </div>
-            </div>
+            @* The notifications bell is rendered by the ProfileMenu component, beside the profile icon. *@
             @await Component.InvokeAsync("ProfileMenu")
         </header>
 

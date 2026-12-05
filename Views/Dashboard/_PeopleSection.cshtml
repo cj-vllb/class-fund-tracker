@@ -1,0 +1,26 @@
+@model PeopleSectionViewModel
+@* One People block: heading + one compact row (avatar, name) per person. Avatars reuse the profile
+   avatar classes (pf-avatar), so an uploaded picture or the default user icon is drawn the same way everywhere. *@
+@if (Model.People.Count > 0)
+{
+    <section class="pp-section" aria-label="@Model.Title">
+        <h2 class="pp-heading">@Model.Title</h2>
+        <ul class="pp-list">
+            @foreach (var person in Model.People)
+            {
+                <li class="pp-row">
+                    <span class="pp-avatar">
+                        <span class="pf-avatar@(person.ImageUrl != null ? " has-image" : "")">
+                            @if (person.ImageUrl != null)
+                            {
+                                <img class="pf-avatar-img" src="@person.ImageUrl" alt="" width="46" height="46" loading="lazy" />
+                            }
+                            @await Html.PartialAsync("~/Views/Group/_Icon.cshtml", "user")
+                        </span>
+                    </span>
+                    <span class="pp-name">@(person.IsCurrentUser ? person.Name + " (You)" : person.Name)</span>
+                </li>
+            }
+        </ul>
+    </section>
+}

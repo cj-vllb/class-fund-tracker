@@ -3,25 +3,6 @@
 (function () {
     'use strict';
 
-    // ---------- Notifications bell (interface only, no backend yet) ----------
-    var bell = document.getElementById('db-bell');
-    var bellPanel = document.getElementById('db-bell-panel');
-    if (bell && bellPanel) {
-        var setBell = function (open) {
-            bellPanel.hidden = !open;
-            bell.setAttribute('aria-expanded', String(open));
-        };
-        bell.addEventListener('click', function (event) {
-            event.stopPropagation();
-            setBell(bellPanel.hidden);
-        });
-        bellPanel.addEventListener('click', function (event) { event.stopPropagation(); });
-        document.addEventListener('click', function () { setBell(false); });
-        document.addEventListener('keydown', function (event) {
-            if (event.key === 'Escape') setBell(false);
-        });
-    }
-
     // ---------- Forms marked data-submit-once: block double submits ----------
     // The check happens one tick later so a form that failed validation (default prevented)
     // stays usable.
