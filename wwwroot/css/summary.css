@@ -1,0 +1,117 @@
+/* Summary page. Loaded after group.css and dashboard.css, so it reuses --gm-* and --db-* variables. */
+
+:root {
+    --sm-in: #1fbf4a;
+    --sm-out: #ff3131;
+    --sm-chip-active: #85dc4f;
+    --sm-teal: #0e7c86;
+}
+
+.sm-page { max-width: 1100px; }
+
+/* ---------- Title row + download ---------- */
+.sm-head {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+    margin: 14px 0 10px; padding: 0 0 4px 4px; border-bottom: 1px solid var(--db-line);
+}
+.sm-title { margin: 0; font-size: 1.2rem; font-weight: 700; }
+
+.sm-download { position: relative; }
+.sm-download-btn {
+    padding: 4px 14px; border: 0; background: var(--gm-card); color: #000;
+    font: inherit; font-size: .95rem; cursor: pointer;
+}
+.sm-download-btn:hover { background: #bcc6cf; }
+.sm-download-btn:focus-visible { outline: 3px solid var(--gm-blue); outline-offset: 2px; }
+.sm-menu {
+    list-style: none; margin: 4px 0 0; padding: 0; position: absolute; right: 0; top: 100%; z-index: 20;
+    min-width: 210px; background: #d5dce3; border: 1px solid #aeb5bc; box-shadow: 0 14px 28px rgba(0, 0, 0, .28);
+}
+.sm-menu[hidden] { display: none; }
+.sm-menu li + li { border-top: 1px solid #aeb5bc; }
+.sm-menu-item {
+    display: block; width: 100%; padding: 10px 14px; border: 0; background: transparent; color: #000;
+    font: inherit; font-size: .95rem; text-align: left; text-decoration: none; cursor: pointer;
+}
+.sm-menu-item:hover, .sm-menu-item:focus-visible { background: #c3ccd5; outline: 0; }
+
+/* ---------- Period buttons ---------- */
+.sm-filters { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 8px; }
+.sm-chip {
+    padding: 4px 20px; border: 0; background: var(--gm-card); color: #000;
+    font: inherit; font-size: .95rem; cursor: pointer;
+}
+.sm-chip:hover { background: #bcc6cf; }
+.sm-chip.is-active { background: var(--sm-chip-active); }
+.sm-chip:focus-visible { outline: 3px solid var(--gm-blue); outline-offset: 2px; }
+
+.sm-custom { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 0 0 8px; }
+.sm-custom[hidden] { display: none; }
+.sm-date {
+    padding: 4px 8px; border: 1px solid var(--gm-input-border); background: var(--gm-input);
+    font: inherit; font-size: .95rem; color: #000;
+}
+.sm-date:focus-visible { outline: 3px solid var(--gm-blue); }
+
+.sm-showing { margin: 6px 0 10px; font-size: .95rem; }
+.sm-showing strong { font-weight: 700; }
+
+/* ---------- Charts + cards ---------- */
+.sm-grid { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 24px; align-items: start; margin: 0 0 20px; }
+.sm-grid[aria-busy="true"] { opacity: .55; }
+
+.sm-charts { display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: flex-end; min-width: 0; }
+.sm-charts figure { margin: 0; }
+.sm-chart-main { flex: 1 1 380px; min-width: 0; }
+.sm-chart-total { flex: 0 0 150px; text-align: center; }
+.sm-chart-total figcaption { font-size: .8rem; color: #3b4452; }
+.sm-svg { display: block; width: 100%; height: auto; overflow: visible; }
+
+.sm-axis, .sm-tick { font-size: 10px; fill: #3b4452; }
+.sm-grid-line { stroke: #d5dce3; stroke-width: 1; }
+.sm-axis-line { stroke: #6b7280; stroke-width: 1; }
+.sm-bar-in { fill: var(--sm-in); }
+.sm-bar-out { fill: var(--sm-out); }
+
+.sm-legend { flex: 1 0 100%; display: flex; gap: 18px; margin: 4px 0 0 50px; font-size: .85rem; color: #3b4452; }
+.sm-swatch { display: inline-block; width: 12px; height: 12px; margin-right: 4px; vertical-align: -1px; }
+.sm-swatch-in { background: var(--sm-in); }
+.sm-swatch-out { background: var(--sm-out); }
+
+.sm-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.sm-stat {
+    display: flex; flex-direction: column; gap: 2px; min-height: 96px; padding: 10px 14px 12px;
+    background: #fff; border: 1px solid var(--db-line); border-radius: 18px;
+}
+.sm-stat-label { font-size: .9rem; font-weight: 700; }
+.sm-stat-value { margin-top: auto; font-size: 1.25rem; font-weight: 700; text-align: center; color: var(--sm-teal); overflow-wrap: anywhere; }
+.sm-stat-value.is-negative { color: var(--db-unpaid); }
+.sm-stat-value.is-in { color: var(--sm-teal); }
+.sm-stat-value.is-out { color: var(--db-unpaid); }
+.sm-stat-value.is-left { color: var(--db-partial); }
+.sm-stat-note { font-size: .75rem; color: #3b4452; }
+
+/* ---------- Fund Record table ---------- */
+.sm-table-wrap { margin: 0 0 24px; }
+.sm-table tfoot td { font-weight: 700; background: var(--gm-modal); }
+
+@media (max-width: 1100px) {
+    .sm-grid { grid-template-columns: minmax(0, 1fr); }
+    .sm-stats { max-width: 520px; }
+}
+
+@media (max-width: 520px) {
+    .sm-stats { grid-template-columns: minmax(0, 1fr); }
+    .sm-chart-total { flex-basis: 100%; }
+    .sm-legend { margin-left: 0; }
+}
+
+/* ---------- Print / Save as PDF ---------- */
+@media print {
+    .gm-logo, .gm-topbar, .gm-sidebar, .sm-filters, .sm-custom, .sm-download, .gm-alert-success { display: none !important; }
+    .gm-shell, .db-shell { display: block !important; }
+    .gm-main { padding: 0 !important; }
+    .db-banner-area { padding: 0 0 8px !important; }
+    .sm-grid { opacity: 1 !important; grid-template-columns: minmax(0, 1fr) 280px; }
+    .sm-bar-in, .sm-bar-out, .sm-swatch, .db-banner { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}

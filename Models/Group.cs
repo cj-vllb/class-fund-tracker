@@ -21,6 +21,11 @@ namespace ClassFundTracker.Models
         [StringLength(30)]
         public string? Category { get; set; }
 
+        // The class section, e.g. "2-1". Optional. Shown and edited on the Class Details page.
+        // (Separate from ApplicationUser.Section, which belongs to a person's profile.)
+        [StringLength(50)]
+        public string? Section { get; set; }
+
         public DateTime? DeletedAt { get; set; }
 
         public string OwnerId { get; set; } = string.Empty;

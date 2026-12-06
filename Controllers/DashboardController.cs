@@ -14,7 +14,7 @@ namespace ClassFundTracker.Controllers;
 // Subclass dashboards. A "Subclass" is the existing Fund entity; only the label changes.
 // Group membership and roles come from the existing GroupMember table (Group Management).
 [Authorize]
-public class DashboardController : Controller
+public partial class DashboardController : Controller
 {
     // Values stored in Contribution.Status (see Models/Contribution.cs).
     private const string ApprovedStatus = "Approved";
@@ -228,84 +228,6 @@ public class DashboardController : Controller
             TotalFunds = await GetGroupTotalAsync(id),
             Items = items
         });
-    }
-
-    // =====================================================================
-    // SUMMARY  (GET /Dashboard/Summary/{groupId})
-    // =====================================================================
-    [HttpGet]
-    public async Task<IActionResult> Summary(int id)
-    {
-        var membership = await GetMembershipAsync(id);
-        if (membership == null)
-        {
-            return NotFound();
-        }
-
-        var admin = IsAdminView(membership);
-        var transactions = _db.FinancialTransactions.AsNoTracking().Where(t => t.GroupId == id);
-
-        var model = new ClassSummaryViewModel
-        {
-            GroupId = id,
-            GroupName = membership.Group.Name,
-            OwnerName = membership.Group.Owner.FullName,
-            IsAdmin = admin,
-            TotalIncome = await transactions.Where(t => t.Type == "Income").SumAsync(t => t.Amount),
-            TotalExpenses = await transactions.Where(t => t.Type == "Expense").SumAsync(t => t.Amount)
-        };
-        model.TotalFunds = model.TotalIncome - model.TotalExpenses;
-
-        model.Subclasses = await _db.Funds
-            .AsNoTracking()
-            .Where(f => f.GroupId == id)
-            .OrderBy(f => f.Name)
-            .Select(f => new SubclassCardViewModel
-            {
-                FundId = f.FundId,
-                Name = f.Name,
-                Description = f.Description,
-                TargetAmount = f.TargetAmount,
-                Status = f.Status
-            })
-            .ToListAsync();
-
-        // Money per Subclass (income minus expenses), same rule as the dashboard cards.
-        var perFund = await transactions
-            .Where(t => t.FundId != null)
-            .GroupBy(t => t.FundId)
-            .Select(g => new { FundId = g.Key, Total = g.Sum(t => t.Type == "Income" ? t.Amount : -t.Amount) })
-            .ToListAsync();
-        var totals = perFund
-            .Where(x => x.FundId.HasValue)
-            .ToDictionary(x => x.FundId!.Value, x => x.Total);
-        foreach (var card in model.Subclasses)
-        {
-            card.TotalFunds = totals.TryGetValue(card.FundId, out var total) ? total : 0m;
-        }
-
-        model.Recent = await transactions
-            .OrderByDescending(t => t.TransactionDate)
-            .ThenByDescending(t => t.TransactionId)
-            .Take(15)
-            .Select(t => new SummaryTransactionViewModel
-            {
-                Date = t.TransactionDate,
-                Description = t.Description,
-                SubclassName = t.Fund != null ? t.Fund.Name : null,
-                Type = t.Type,
-                Amount = t.Amount
-            })
-            .ToListAsync();
-
-        if (admin)
-        {
-            model.PendingContributions = await _db.Contributions
-                .AsNoTracking()
-                .CountAsync(c => c.Status == WaitingStatus && c.Obligation.Fund.GroupId == id);
-        }
-
-        return View(model);
     }
 
     // =====================================================================

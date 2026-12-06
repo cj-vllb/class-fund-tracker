@@ -18,6 +18,7 @@
     <title>@ViewData["Title"] - ClassFund</title>
     <link rel="stylesheet" href="~/css/group.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/dashboard.css" asp-append-version="true" />
+    @await RenderSectionAsync("Styles", required: false)
     <link rel="stylesheet" href="~/css/profile.css" asp-append-version="true" />
 </head>
 <body class="gm-body">
@@ -63,6 +64,11 @@
                 <li>
                     <a class="gm-nav-item db-nav-plain@(Active("Summary"))" asp-controller="Dashboard" asp-action="Summary" asp-route-id="@groupId" aria-current="@Current("Summary")">
                         @await Html.PartialAsync("~/Views/Group/_Icon.cshtml", "summary")<span class="gm-nav-label">Summary</span>
+                    </a>
+                </li>
+                <li>
+                    <a class="gm-nav-item db-nav-plain@(Active("Details"))" asp-controller="Dashboard" asp-action="Details" asp-route-id="@groupId" aria-current="@Current("Details")">
+                        @await Html.PartialAsync("~/Views/Group/_Icon.cshtml", "info")<span class="gm-nav-label">Details</span>
                     </a>
                 </li>
             </ul>

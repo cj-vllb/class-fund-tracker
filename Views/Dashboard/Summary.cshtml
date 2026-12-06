@@ -1,4 +1,4 @@
-@model ClassSummaryViewModel
+@model SummaryPageViewModel
 @{
     ViewData["Title"] = Model.GroupName + " - Summary";
     ViewData["GroupId"] = Model.GroupId;
@@ -13,73 +13,89 @@
     };
 }
 
+@section Styles {
+    <link rel="stylesheet" href="~/css/summary.css" asp-append-version="true" />
+}
+
 @section Banner {
     <partial name="_Banner" model="banner" />
 }
 
-<h2 class="db-section-title">Summary</h2>
+<div class="sm-page" id="sm-page"
+     data-data-url="@Url.Action("SummaryData", "Dashboard", new { id = Model.GroupId })"
+     data-export-url="@Url.Action("SummaryExport", "Dashboard", new { id = Model.GroupId })">
 
-<section class="db-stats @(Model.IsAdmin ? "db-stats-4" : "db-stats-3")" aria-label="Totals">
-    <div class="db-stat"><span class="db-stat-label">Total Income</span><span class="db-stat-value">@DashboardFormat.Money(Model.TotalIncome)</span></div>
-    <div class="db-stat"><span class="db-stat-label">Total Expenses</span><span class="db-stat-value">@DashboardFormat.Money(Model.TotalExpenses)</span></div>
-    <div class="db-stat"><span class="db-stat-label">Current Balance</span><span class="db-stat-value">@DashboardFormat.Money(Model.TotalFunds)</span></div>
-    @if (Model.IsAdmin)
-    {
-        <div class="db-stat"><span class="db-stat-label">Waiting for Approval</span><span class="db-stat-value">@Model.PendingContributions</span></div>
-    }
-</section>
+    <div class="sm-head">
+        <h2 class="sm-title">Funds Summary</h2>
 
-<h2 class="db-section-title">Per Subclass</h2>
-@if (Model.Subclasses.Count == 0)
-{
-    <p class="gm-history-empty">No subclass yet.</p>
-}
-else
-{
-    <div class="gm-table-wrap">
-        <table class="db-list-table">
-            <thead>
-                <tr><th scope="col">Subclass</th><th scope="col">Status</th><th scope="col">Target</th><th scope="col">Total Funds</th></tr>
-            </thead>
-            <tbody>
-                @foreach (var card in Model.Subclasses)
-                {
-                    <tr>
-                        <td><a asp-controller="Dashboard" asp-action="Subclass" asp-route-id="@card.FundId">@card.Name</a></td>
-                        <td>@card.Status</td>
-                        <td>@DashboardFormat.MoneyOrDash(card.TargetAmount)</td>
-                        <td>@DashboardFormat.Money(card.TotalFunds)</td>
-                    </tr>
-                }
-            </tbody>
-        </table>
+        <div class="sm-download">
+            <button type="button" class="sm-download-btn" id="sm-download-btn" aria-haspopup="true" aria-expanded="false" aria-controls="sm-download-menu">Download Summary</button>
+            <ul class="sm-menu" id="sm-download-menu" hidden>
+                <li><a class="sm-menu-item" id="sm-csv" href="#" download>Download as CSV</a></li>
+                <li><button type="button" class="sm-menu-item" id="sm-print">Print or save as PDF</button></li>
+            </ul>
+        </div>
     </div>
-}
 
-<h2 class="db-section-title">Recent Transactions</h2>
-@if (Model.Recent.Count == 0)
-{
-    <p class="gm-history-empty">No transactions recorded yet.</p>
-}
-else
-{
-    <div class="gm-table-wrap">
-        <table class="db-list-table">
-            <thead>
-                <tr><th scope="col">Date</th><th scope="col">Description</th><th scope="col">Subclass</th><th scope="col">Type</th><th scope="col">Amount</th></tr>
-            </thead>
-            <tbody>
-                @foreach (var t in Model.Recent)
-                {
-                    <tr>
-                        <td>@t.Date.ToString("MMM d, yyyy")</td>
-                        <td>@t.Description</td>
-                        <td>@(t.SubclassName ?? "\u2014")</td>
-                        <td>@t.Type</td>
-                        <td>@DashboardFormat.Money(t.Amount)</td>
-                    </tr>
-                }
-            </tbody>
-        </table>
+    <div class="sm-filters" id="sm-filters" role="group" aria-label="Period">
+        <button type="button" class="sm-chip is-active" data-period="week" aria-pressed="true">This Week</button>
+        <button type="button" class="sm-chip" data-period="month" aria-pressed="false">This Month</button>
+        <button type="button" class="sm-chip" data-period="lastmonth" aria-pressed="false">Last Month</button>
+        <button type="button" class="sm-chip" data-period="year" aria-pressed="false">This Year</button>
+        <button type="button" class="sm-chip" data-period="custom" aria-pressed="false">Custom Range</button>
     </div>
+
+    <div class="sm-custom" id="sm-custom" hidden>
+        <label class="gm-visually-hidden" for="sm-from">Start date</label>
+        <input type="date" id="sm-from" class="sm-date" />
+        <span>to</span>
+        <label class="gm-visually-hidden" for="sm-to">End date</label>
+        <input type="date" id="sm-to" class="sm-date" />
+    </div>
+
+    <p class="sm-showing" id="sm-showing" aria-live="polite">Showing&hellip;</p>
+    <div class="gm-alert gm-alert-error" id="sm-error" role="alert" hidden></div>
+
+    <div class="sm-grid" id="sm-grid" aria-busy="true">
+        <div class="sm-charts">
+            <figure class="sm-chart-main">
+                <svg id="sm-chart" class="sm-svg" role="img" aria-label="Contributions and expenses chart"></svg>
+            </figure>
+            <figure class="sm-chart-total">
+                <svg id="sm-total-chart" class="sm-svg" role="img" aria-label="Period totals chart"></svg>
+                <figcaption id="sm-total-caption">Summary</figcaption>
+            </figure>
+            <p class="sm-legend">
+                <span><i class="sm-swatch sm-swatch-in"></i> Contributions</span>
+                <span><i class="sm-swatch sm-swatch-out"></i> Expenses</span>
+            </p>
+        </div>
+
+        <div class="sm-stats">
+            <div class="sm-stat"><span class="sm-stat-label">Current Balance</span><strong class="sm-stat-value" id="sm-balance">P 0.00</strong><span class="sm-stat-note">As of Today</span></div>
+            <div class="sm-stat"><span class="sm-stat-label">Total Contribution</span><strong class="sm-stat-value is-in" id="sm-contribution">P 0.00</strong><span class="sm-stat-note">In this period</span></div>
+            <div class="sm-stat"><span class="sm-stat-label">Total Expense</span><strong class="sm-stat-value is-out" id="sm-expense">P 0.00</strong><span class="sm-stat-note">In this period</span></div>
+            <div class="sm-stat"><span class="sm-stat-label">Left to Collect</span><strong class="sm-stat-value is-left" id="sm-left">P 0.00</strong><span class="sm-stat-note">As of Today</span></div>
+        </div>
+    </div>
+
+    <div class="gm-table-wrap sm-table-wrap">
+        <table class="db-list-table sm-table">
+            <thead>
+                <tr>
+                    <th scope="col">Fund Record</th>
+                    <th scope="col">Total Expected</th>
+                    <th scope="col">Collected</th>
+                    <th scope="col">Left to Collect</th>
+                    <th scope="col">Members Fully Paid</th>
+                </tr>
+            </thead>
+            <tbody id="sm-rows"></tbody>
+        </table>
+        <p class="db-list-empty" id="sm-rows-empty" hidden>No subclass yet.</p>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/summary.js" asp-append-version="true"></script>
 }

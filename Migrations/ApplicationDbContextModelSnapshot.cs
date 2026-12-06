@@ -16,7 +16,7 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261205145253_AddNotifications";
+    public override string LastMigrationId => "20261206071421_AddSectionToGroup";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -367,6 +367,10 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                 b.Property<string>("OwnerId")
                     .IsRequired()
                     .HasColumnType("nvarchar(450)");
+
+                b.Property<string>("Section")
+                    .HasMaxLength(50)
+                    .HasColumnType("nvarchar(50)");
 
                 b.HasKey("GroupId");
 
