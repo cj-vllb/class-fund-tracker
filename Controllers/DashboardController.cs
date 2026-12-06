@@ -121,6 +121,7 @@ public partial class DashboardController : Controller
             .Where(m => m.GroupId == id && m.IsActive)
             .Select(m => new
             {
+                m.GroupMemberId,
                 m.UserId,
                 m.User.FullName,
                 m.User.ProfileImagePath,
@@ -132,6 +133,7 @@ public partial class DashboardController : Controller
         var everyone = rows
             .Select(r => new PersonRowViewModel
             {
+                GroupMemberId = r.GroupMemberId,
                 Name = r.FullName,
                 Role = r.Role,
                 JoinedAt = r.JoinedAt,
@@ -175,6 +177,11 @@ public partial class DashboardController : Controller
             Owners = Section(GroupRoles.Owner),
             Admins = Section(GroupRoles.Admin),
             Members = Section(GroupRoles.Member),
+            CanAddAdmin = IsAdmin(membership),
+            AdminCandidates = IsAdmin(membership)
+                ? everyone.Where(p => p.Role == GroupRoles.Member)
+                    .OrderBy(p => p.Name, StringComparer.CurrentCultureIgnoreCase).ToList()
+                : new List<PersonRowViewModel>(),
             AllNames = everyone
                 .Select(p => p.Name)
                 .OrderBy(n => n, StringComparer.CurrentCultureIgnoreCase)
@@ -271,7 +278,11 @@ public partial class DashboardController : Controller
         var approved = obligation?.Contributions.Where(c => c.Status == ApprovedStatus).Sum(c => c.Amount) ?? 0m;
         var waiting = obligation?.Contributions.Where(c => c.Status == WaitingStatus).Sum(c => c.Amount) ?? 0m;
 
-        if (fund.Status != "Active")
+        if (!await IsInvolvedAsync(fund.FundId, membership.GroupMemberId))
+        {
+            ModelState.AddModelError(string.Empty, "You are not included in this subclass.");
+        }
+        else if (fund.Status != "Active")
         {
             ModelState.AddModelError(string.Empty, "This subclass is closed, so it can't take new contributions.");
         }
@@ -847,7 +858,11 @@ public partial class DashboardController : Controller
         var approved = obligation?.Contributions.Where(c => c.Status == ApprovedStatus).Sum(c => c.Amount) ?? 0m;
         var waiting = obligation?.Contributions.Where(c => c.Status == WaitingStatus).Sum(c => c.Amount) ?? 0m;
 
-        if (fund.Status != "Active")
+        if (!await IsInvolvedAsync(fund.FundId, target.GroupMemberId))
+        {
+            ModelState.AddModelError(string.Empty, $"{target.Name} is not included in this subclass.");
+        }
+        else if (fund.Status != "Active")
         {
             ModelState.AddModelError(string.Empty, "This subclass is closed, so it can't take new payments.");
         }
@@ -1008,6 +1023,11 @@ public partial class DashboardController : Controller
 
             TempData["OpenMemberList"] = true;
             return RedirectToAction(nameof(Subclass), new { id = fund.FundId });
+        }
+
+        if (!await IsInvolvedAsync(fund.FundId, target.GroupMemberId))
+        {
+            return Back(error: $"{target.Name} is not included in this subclass. Nothing was recorded.");
         }
 
         if (fund.Status != "Active")
@@ -1206,6 +1226,7 @@ public partial class DashboardController : Controller
     {
         var fund = await _db.Funds
             .Include(f => f.Obligations).ThenInclude(o => o.Contributions)
+            .Include(f => f.FundMembers)
             .FirstOrDefaultAsync(f => f.FundId == model.FundId);
 
         if (fund == null)
@@ -1316,6 +1337,17 @@ public partial class DashboardController : Controller
             }
         }
 
+        // Select Members: members who already have payments stay in the Subclass whatever was ticked.
+        var memberIds = await ValidGroupMemberIdsAsync(fund.GroupId, model.MemberIds);
+        var keepMemberIds = fund.Obligations
+            .Where(o => o.Contributions.Count > 0)
+            .Select(o => o.GroupMemberId);
+        memberIds = memberIds.Union(keepMemberIds).ToList();
+        if (memberIds.Count == 0)
+        {
+            ModelState.AddModelError(nameof(model.MemberIds), "Select at least one member for this subclass.");
+        }
+
         if (!ModelState.IsValid)
         {
             return await ReshowEditSubclassAsync(membership, fund.FundId, model);
@@ -1338,6 +1370,17 @@ public partial class DashboardController : Controller
             var oneTime = frequency == SubclassFrequency.OneTime;
             fund.ContributionType = oneTime ? "OneTime" : "Recurring";
             fund.Frequency = oneTime ? null : frequency;
+
+            // Save the selected members (add the new ones, remove the ones that were unticked).
+            foreach (var old in fund.FundMembers.Where(fm => !memberIds.Contains(fm.GroupMemberId)).ToList())
+            {
+                _db.FundMembers.Remove(old);
+            }
+            var already = fund.FundMembers.Select(fm => fm.GroupMemberId).ToHashSet();
+            foreach (var memberId in memberIds.Where(id => !already.Contains(id)))
+            {
+                fund.FundMembers.Add(new FundMember { GroupMemberId = memberId });
+            }
 
             if (editsAmount)
             {
@@ -1403,6 +1446,7 @@ public partial class DashboardController : Controller
     {
         var fund = await _db.Funds
             .Include(f => f.Obligations)
+            .Include(f => f.FundMembers)
             .FirstOrDefaultAsync(f => f.FundId == id);
 
         if (fund == null)
@@ -1438,6 +1482,7 @@ public partial class DashboardController : Controller
         {
             // Members who never paid may still have an empty obligation row; it goes with the Subclass.
             _db.Obligations.RemoveRange(fund.Obligations.ToList());
+            _db.FundMembers.RemoveRange(fund.FundMembers.ToList());
             _db.Funds.Remove(fund);
 
             _db.ActivityLogs.Add(new ActivityLog
@@ -1560,6 +1605,13 @@ public partial class DashboardController : Controller
             }
         }
 
+        // Select Members: only active members of THIS group count; at least one is needed.
+        var memberIds = await ValidGroupMemberIdsAsync(membership.GroupId, model.MemberIds);
+        if (memberIds.Count == 0)
+        {
+            ModelState.AddModelError(nameof(model.MemberIds), "Select at least one member for this subclass.");
+        }
+
         if (!ModelState.IsValid)
         {
             return await ReshowDashboardAsync(membership, model);
@@ -1588,6 +1640,11 @@ public partial class DashboardController : Controller
         await using var transaction = await _db.Database.BeginTransactionAsync();
         try
         {
+            foreach (var memberId in memberIds)
+            {
+                fund.FundMembers.Add(new FundMember { GroupMemberId = memberId });
+            }
+
             _db.Funds.Add(fund);
             await _db.SaveChangesAsync();   // gives the Fund its id
 
@@ -1603,12 +1660,20 @@ public partial class DashboardController : Controller
                 CreatedAt = now
             });
 
-            // Every other active member (Owner, Admins and Members) is told about the new subclass.
-            await _notifications.AddForGroupMembersAsync(
-                membership.GroupId, userId, NotificationTypes.SubclassCreated,
-                "New subclass created",
-                $"{actorName} created the subclass \"{name}\" in {membership.Group.Name}.",
-                Url.Action(nameof(Subclass), "Dashboard", new { id = fund.FundId }));
+            // The members selected for this subclass (not the person who created it) are told about it.
+            var toNotify = await _db.GroupMembers
+                .AsNoTracking()
+                .Where(m => memberIds.Contains(m.GroupMemberId) && m.UserId != userId)
+                .Select(m => m.UserId)
+                .ToListAsync();
+            foreach (var recipient in toNotify)
+            {
+                _notifications.AddForUser(
+                    recipient, membership.GroupId, NotificationTypes.SubclassCreated,
+                    "New subclass created",
+                    $"{actorName} created the subclass \"{name}\" in {membership.Group.Name}.",
+                    Url.Action(nameof(Subclass), "Dashboard", new { id = fund.FundId }));
+            }
             await _db.SaveChangesAsync();
 
             await transaction.CommitAsync();
@@ -1696,7 +1761,10 @@ public partial class DashboardController : Controller
         ViewData["OpenModal"] = "create";
         ViewData["CreateForm"] = form;
         // The create form only exists in Admin View, so the page comes back in Admin View.
-        return View("Admin", await BuildDashboardAsync(membership, null, null, forceAdminView: true));
+        var page = await BuildDashboardAsync(membership, null, null, forceAdminView: true);
+        // Keep exactly the members the admin had ticked.
+        page.PickerMembers = await BuildMemberPickerAsync(membership.GroupId, null, form.MemberIds ?? new List<int>());
+        return View("Admin", page);
     }
 
     // After a failed edit, show the Subclass page again (Admin View) with the Edit popup open.
@@ -1704,7 +1772,9 @@ public partial class DashboardController : Controller
     {
         ViewData["OpenModal"] = "edit";
         ViewData["EditForm"] = form;
-        return View("Subclass", await BuildSubclassAsync(membership, fundId, forceAdminView: true));
+        var page = await BuildSubclassAsync(membership, fundId, forceAdminView: true);
+        page.PickerMembers = await BuildMemberPickerAsync(membership.GroupId, fundId, form.MemberIds ?? new List<int>());
+        return View("Subclass", page);
     }
 
     // After a failed "Record Payment", show the member's page again with the popup open.
@@ -1841,11 +1911,19 @@ public partial class DashboardController : Controller
         }
 
         // ----- Who owes what: active members of THIS group, plus their obligations for this Subclass -----
+        var involved = await InvolvedMemberIdsAsync(fundId);   // null = everybody (see Select Members)
+
         var members = await _db.GroupMembers
             .AsNoTracking()
             .Where(m => m.GroupId == membership.GroupId && m.IsActive)
             .Select(m => new { m.GroupMemberId, Name = m.User.FullName })
             .ToListAsync();
+
+        if (involved != null)
+        {
+            // Only the members selected for this Subclass are involved (members who already paid stay in it).
+            members = members.Where(m => involved.Contains(m.GroupMemberId)).ToList();
+        }
 
         var obligations = await _db.Obligations
             .AsNoTracking()
@@ -1932,14 +2010,19 @@ public partial class DashboardController : Controller
 
         // ----- The signed-in member's own payment -----
         byMember.TryGetValue(membership.GroupMemberId, out var mine);
-        decimal? myExpected = mine != null ? mine.ExpectedAmount : fallback;
+        var iAmInvolved = involved == null || involved.Contains(membership.GroupMemberId);
+        decimal? myExpected = mine != null ? mine.ExpectedAmount : (iAmInvolved ? fallback : null);
 
         model.MyAmountToPay = myExpected;
         model.MyPaid = mine?.Approved ?? 0m;
         model.MyWaiting = mine?.Waiting ?? 0m;
         (model.MyStatusKey, model.MyStatusLabel) = PaymentStatus(myExpected, model.MyPaid, model.MyWaiting);
 
-        if (model.Status != "Active")
+        if (!iAmInvolved)
+        {
+            model.AddContributionNote = "You are not included in this subclass.";
+        }
+        else if (model.Status != "Active")
         {
             model.AddContributionNote = "This subclass is closed, so it can't take new contributions.";
         }
@@ -1958,6 +2041,11 @@ public partial class DashboardController : Controller
         else
         {
             model.CanAddContribution = true;
+        }
+
+        if (model.IsAdmin)
+        {
+            model.PickerMembers = await BuildMemberPickerAsync(membership.GroupId, fundId);
         }
 
         return model;
@@ -2029,6 +2117,12 @@ public partial class DashboardController : Controller
         model.TotalExpenses = await transactions.Where(t => t.Type == "Expense").SumAsync(t => t.Amount);
         model.TotalFunds = model.TotalIncome - model.TotalExpenses;
 
+        if (model.IsAdmin)
+        {
+            // Create Subclass > Select Members: everybody is ticked at first.
+            model.PickerMembers = await BuildMemberPickerAsync(groupId, null);
+        }
+
         // ----- Member overview: ONLY this member's own obligations and contributions -----
         if (!model.IsAdmin)
         {
@@ -2063,7 +2157,7 @@ public partial class DashboardController : Controller
         var fund = await _db.Funds
             .AsNoTracking()
             .Where(f => f.FundId == fundId && f.GroupId == membership.GroupId)
-            .Select(f => new { f.FundId, f.Name, f.Status, f.ContributionType, f.AmountPerPeriod })
+            .Select(f => new { f.FundId, f.Name, f.Description, f.Status, f.ContributionType, f.AmountPerPeriod, f.TargetAmount, f.EndDate })
             .FirstOrDefaultAsync();
 
         if (fund == null)
@@ -2087,6 +2181,12 @@ public partial class DashboardController : Controller
             .Where(o => o.FundId == fundId && o.GroupMemberId == groupMemberId)
             .Select(o => new { o.ObligationId, o.ExpectedAmount })
             .FirstOrDefaultAsync();
+
+        // A member who was not selected for this Subclass (and never paid) is not part of it.
+        if (obligation == null && !await IsInvolvedAsync(fundId, groupMemberId))
+        {
+            return null;
+        }
 
         var payments = new List<PaymentHistoryRowViewModel>();
         if (obligation != null)
@@ -2132,6 +2232,15 @@ public partial class DashboardController : Controller
             GroupName = membership.Group.Name,
             SubclassName = fund.Name,
             SubclassStatus = fund.Status,
+            SubclassDescription = fund.Description,
+            ContributionType = fund.ContributionType,
+            DueDate = fund.EndDate,
+            TargetAmount = fund.TargetAmount,
+            AmountPerMember = fund.AmountPerPeriod,
+            Collected = await _db.Contributions
+                .AsNoTracking()
+                .Where(c => c.Status == ApprovedStatus && c.Obligation.FundId == fundId)
+                .SumAsync(c => (decimal?)c.Amount) ?? 0m,
             MemberName = target.Name,
             AmountToPay = expected,
             AmountPaid = approved,

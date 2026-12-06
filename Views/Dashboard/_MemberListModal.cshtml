@@ -1,7 +1,7 @@
 @model SubclassDetailsViewModel
 @{
     // After the checkbox records a payment the page reloads; the list opens again with the result.
-    var reopenList = Model.IsAdmin && TempData["OpenMemberList"] is true;
+    var reopenList = Model.IsAdmin && (TempData["OpenMemberList"] is true || Context.Request.Query["list"] == "1");
     var listSuccess = reopenList ? TempData.Peek("Success") as string : null;
     var listError = reopenList ? TempData.Peek("Error") as string : null;
 }
@@ -47,10 +47,10 @@
                                 @* Admin View only: the "mark as paid" checkbox column. *@
                                 <th scope="col" class="db-check-col"><span class="gm-visually-hidden">Paid</span></th>
                             }
-                            <th scope="col">Member</th>
-                            <th scope="col">Amount to Pay</th>
+                            <th scope="col">Name</th>
+                            <th scope="col">Amount to pay</th>
                             <th scope="col">Amount Paid</th>
-                            <th scope="col">Remaining Balance</th>
+                            <th scope="col">Amount left to pay</th>
                             <th scope="col">Status</th>
                             @if (Model.IsAdmin)
                             {
@@ -102,7 +102,7 @@
                                 </td>
                                 @if (Model.IsAdmin)
                                 {
-                                    <td><a class="db-row-action" asp-controller="Dashboard" asp-action="MemberContribution" asp-route-id="@Model.FundId" asp-route-memberId="@row.MemberId">View / Manage</a></td>
+                                    <td><a class="db-row-action db-row-view" asp-controller="Dashboard" asp-action="MemberContribution" asp-route-id="@Model.FundId" asp-route-memberId="@row.MemberId" aria-label="@("View " + row.Name)">View</a></td>
                                 }
                             </tr>
                         }

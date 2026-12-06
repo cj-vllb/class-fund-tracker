@@ -68,14 +68,9 @@
             cell(tr, r.name);
             cell(tr, r.subclass || '\u2014');
 
-            var typeCell = document.createElement('td');
-            var badge = document.createElement('span');
-            badge.className = 'hs-badge ' + (income ? 'is-income' : 'is-expense');
-            badge.textContent = r.type;
-            typeCell.appendChild(badge);
-            tr.appendChild(typeCell);
+            cell(tr, r.type, 'hs-type ' + (income ? 'is-income' : 'is-expense'));
 
-            cell(tr, (income ? '+' : '\u2212') + peso(r.amount), 'is-amount ' + (income ? 'is-in' : 'is-out'));
+            cell(tr, peso(r.amount), 'is-amount');
 
             var actionCell = document.createElement('td');
             var view = document.createElement('button');

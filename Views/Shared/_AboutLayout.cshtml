@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - ClassFund</title>
+    <link rel="stylesheet" href="~/css/group.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/profile.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/about.css" asp-append-version="true" />
+</head>
+<body class="gm-body">
+    @* Same top bar as the rest of the app (logo + About us on the left, bell + profile on the right). *@
+    <div class="ab-shell">
+        <div class="gm-logo">
+            <a href="@(User.Identity?.IsAuthenticated == true ? Url.Action("Index", "Group") : Url.Action("Auth", "Account"))" aria-label="ClassFund home">
+                <img src="~/images/group-logo.png" alt="ClassFund" width="75" height="84" />
+            </a>
+            <partial name="_AboutUsLink" />
+        </div>
+        <header class="gm-topbar ab-topbar">
+            @await Component.InvokeAsync("ProfileMenu")
+        </header>
+    </div>
+
+    <main class="ab-main">
+        @RenderBody()
+    </main>
+
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/js/profile-menu.js" asp-append-version="true"></script>
+</body>
+</html>

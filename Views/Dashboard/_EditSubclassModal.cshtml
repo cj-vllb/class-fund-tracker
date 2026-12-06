@@ -31,13 +31,14 @@
 }
 
 <dialog id="edit-subclass-modal" class="db-modal" aria-labelledby="edit-subclass-title" data-open-on-load="@(reopen ? "true" : "false")">
-    <form class="db-modal-form" asp-controller="Dashboard" asp-action="EditSubclass" method="post" data-submit-once novalidate>
+    <form class="db-modal-form" asp-controller="Dashboard" asp-action="EditSubclass" method="post" data-submit-once novalidate data-sm-root>
         <div class="db-modal-head">
             <h2 id="edit-subclass-title" class="db-modal-title">Edit Subclass</h2>
             <button type="button" class="db-modal-close" data-close-modal aria-label="Close">@await Html.PartialAsync("~/Views/Group/_Icon.cshtml", "close")</button>
         </div>
 
         <div class="db-modal-body">
+          <div class="sm-pane" data-sm-pane="main">
             <input type="hidden" name="FundId" value="@Model.FundId" />
 
             @if (!string.IsNullOrEmpty(generalError))
@@ -96,10 +97,23 @@
                 </select>
                 <span class="db-error" role="alert">@statusError</span>
             </div>
+
+            <div class="sm-open-wrap">
+                <button type="button" class="sm-open" data-sm-open>Select Members</button>
+                <span class="sm-count" data-sm-count aria-live="polite"></span>
+                <span class="db-error" role="alert">@Error("MemberIds")</span>
+            </div>
+          </div>
+
+            <partial name="_SubclassMembersPane" model="Model.PickerMembers" />
         </div>
 
-        <div class="db-modal-foot">
+        <div class="db-modal-foot" data-sm-foot="main">
             <button type="button" class="db-pill" data-close-modal>Cancel</button>
+            <button type="submit" class="db-pill db-pill-primary" data-busy-text="Saving...">Save</button>
+        </div>
+        <div class="db-modal-foot" data-sm-foot="members" hidden>
+            <button type="button" class="db-pill" data-sm-back>Back</button>
             <button type="submit" class="db-pill db-pill-primary" data-busy-text="Saving...">Save</button>
         </div>
     </form>

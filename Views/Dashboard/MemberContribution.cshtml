@@ -20,10 +20,73 @@
     };
 }
 
+@{
+    // The newest payment (Payments is newest first): its details open from "View Details".
+    var latest = Model.Payments.FirstOrDefault();
+    var latestWaiting = latest != null && latest.Status == "Waiting for Approval" ? latest : null;
+    var typeLabel = Model.ContributionType == "Recurring" ? "Recurring" : "One-time";
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/member-contribution.css" asp-append-version="true" />
+}
+
 @section Banner {
     <a class="db-back" asp-controller="Dashboard" asp-action="Subclass" asp-route-id="@Model.FundId">&larr; @Model.SubclassName</a>
     <partial name="_Banner" model="banner" />
 }
+
+<h1 class="mc-member">@Model.MemberName</h1>
+<h2 class="db-section-title mc-info-title">Fund Information</h2>
+
+<section class="mc-boxes" aria-label="Fund information">
+    <div class="mc-box"><span class="mc-box-label">Target amount</span><span class="mc-box-value">@DashboardFormat.MoneyOrDash(Model.TargetAmount)</span></div>
+    <div class="mc-box"><span class="mc-box-label">Amount per Member</span><span class="mc-box-value">@DashboardFormat.MoneyOrDash(Model.AmountPerMember)</span></div>
+    <div class="mc-box"><span class="mc-box-label">Collected</span><span class="mc-box-value">@DashboardFormat.Money(Model.Collected)</span></div>
+    <div class="mc-box"><span class="mc-box-label">Remaining to collect</span><span class="mc-box-value">@DashboardFormat.MoneyOrDash(Model.RemainingToCollect)</span></div>
+</section>
+
+<table class="mc-info">
+    <tbody>
+        <tr><th scope="row">Fund name</th><td>@Model.SubclassName</td></tr>
+        <tr><th scope="row">Description</th><td>@(string.IsNullOrWhiteSpace(Model.SubclassDescription) ? "\u2014" : Model.SubclassDescription)</td></tr>
+        <tr><th scope="row">Contribution Type</th><td>@typeLabel</td></tr>
+        <tr><th scope="row">Due Date</th><td>@(Model.DueDate.HasValue ? Model.DueDate.Value.ToString("MMM d, yyyy") : "\u2014")</td></tr>
+        <tr><th scope="row">Status</th><td>@Model.SubclassStatus</td></tr>
+    </tbody>
+</table>
+
+<div class="mc-statusrow">
+    <div>
+        <p class="mc-paystatus">Status: <strong class="db-status is-@Model.StatusKey">@Model.StatusLabel</strong>
+            @if (Model.PendingAmount > 0m && Model.StatusKey != "waiting")
+            {
+                <span class="db-pending-tag">+ @DashboardFormat.Money(Model.PendingAmount) waiting for approval</span>
+            }
+        </p>
+        @if (latestWaiting != null)
+        {
+            <div class="mc-review">
+                <form class="db-inline-form" asp-controller="Dashboard" asp-action="ApproveContribution" asp-route-id="@latestWaiting.ContributionId" method="post"
+                      data-confirm="@("Approve " + DashboardFormat.Money(latestWaiting.Amount) + " from " + Model.MemberName + "? It will be added to the subclass funds.")" data-confirm-label="Approve">
+                    <button type="submit" class="mc-btn mc-btn-ok">Approve</button>
+                </form>
+                <form class="db-inline-form" asp-controller="Dashboard" asp-action="RejectContribution" asp-route-id="@latestWaiting.ContributionId" method="post"
+                      data-confirm="@("Reject " + DashboardFormat.Money(latestWaiting.Amount) + " from " + Model.MemberName + "?")" data-confirm-label="Reject">
+                    <button type="submit" class="mc-btn mc-btn-no">Reject</button>
+                </form>
+            </div>
+        }
+    </div>
+    @if (latest != null)
+    {
+        <button type="button" class="mc-viewdetails" data-open-modal="payment-detail-@latest.ContributionId">View Details</button>
+    }
+    else
+    {
+        <button type="button" class="mc-viewdetails" disabled title="This member has no payments yet.">View Details</button>
+    }
+</div>
 
 <h2 class="db-section-title">Contribution Details</h2>
 
@@ -104,6 +167,7 @@ else
                             @if (payment.Status == "Waiting for Approval")
                             {
                                 <div class="db-row-actions">
+                                    <button type="button" class="db-mini" data-open-modal="payment-detail-@payment.ContributionId">Details</button>
                                     <form class="db-inline-form" asp-controller="Dashboard" asp-action="ApproveContribution" asp-route-id="@payment.ContributionId" method="post"
                                           data-confirm="@("Approve " + DashboardFormat.Money(payment.Amount) + " from " + Model.MemberName + "? It will be added to the subclass funds.")" data-confirm-label="Approve">
                                         <button type="submit" class="db-mini db-mini-ok">Approve</button>
@@ -116,7 +180,7 @@ else
                             }
                             else
                             {
-                                <span>&mdash;</span>
+                                <button type="button" class="db-mini" data-open-modal="payment-detail-@payment.ContributionId">Details</button>
                             }
                         </td>
                     </tr>
@@ -126,7 +190,62 @@ else
     </div>
 }
 
+<div class="db-actions-end">
+    <a class="db-action db-action-list" asp-controller="Dashboard" asp-action="Subclass" asp-route-id="@Model.FundId" asp-route-list="1">View Member Contribution List</a>
+</div>
+
 @section Modals {
     <partial name="_RecordPaymentModal" model="Model" />
+    @foreach (var payment in Model.Payments)
+    {
+        <dialog id="payment-detail-@payment.ContributionId" class="db-modal mc-modal" aria-labelledby="payment-detail-title-@payment.ContributionId">
+            <div class="db-modal-form">
+                <div class="db-modal-head">
+                    <h2 class="db-modal-title mc-modal-title" id="payment-detail-title-@payment.ContributionId">View Details</h2>
+                    <button type="button" class="db-modal-close" data-close-modal aria-label="Close">@await Html.PartialAsync("~/Views/Group/_Icon.cshtml", "close")</button>
+                </div>
+                <div class="db-modal-body">
+                    <p class="mc-modal-member">@Model.MemberName</p>
+                    <table class="mc-detail">
+                        <tbody>
+                            <tr><th scope="row">Amount</th><td>@DashboardFormat.Money(payment.Amount)</td></tr>
+                            <tr><th scope="row">Date paid</th><td>@payment.PaymentDate.ToString("MMM dd, yyyy")</td></tr>
+                            <tr><th scope="row">Status</th><td><span class="db-status is-@StatusKeyOf(payment.Status)">@payment.Status</span></td></tr>
+                            <tr><th scope="row">Remarks</th><td>@(string.IsNullOrWhiteSpace(payment.Reference) ? "\u2014" : payment.Reference)</td></tr>
+                        </tbody>
+                    </table>
+
+                    @* The proof is part of the popup itself: it shows as soon as the popup opens. *@
+                    <div class="mc-proof">
+                        @if (payment.HasProof)
+                        {
+                            <img src="@Url.Action("ProofImage", "Dashboard", new { id = payment.ContributionId })" alt="Payment proof from @Model.MemberName" loading="lazy" />
+                        }
+                        else
+                        {
+                            <p>No image attached</p>
+                        }
+                    </div>
+                </div>
+
+                <div class="db-modal-foot mc-modal-foot">
+                    <span></span>
+                    @if (payment.Status == "Waiting for Approval")
+                    {
+                        <div class="mc-review">
+                            <form class="db-inline-form" asp-controller="Dashboard" asp-action="ApproveContribution" asp-route-id="@payment.ContributionId" method="post"
+                                  data-confirm="@("Approve " + DashboardFormat.Money(payment.Amount) + " from " + Model.MemberName + "? It will be added to the subclass funds.")" data-confirm-label="Approve">
+                                <button type="submit" class="mc-btn mc-btn-ok">Approve</button>
+                            </form>
+                            <form class="db-inline-form" asp-controller="Dashboard" asp-action="RejectContribution" asp-route-id="@payment.ContributionId" method="post"
+                                  data-confirm="@("Reject " + DashboardFormat.Money(payment.Amount) + " from " + Model.MemberName + "?")" data-confirm-label="Reject">
+                                <button type="submit" class="mc-btn mc-btn-no">Reject</button>
+                            </form>
+                        </div>
+                    }
+                </div>
+            </div>
+        </dialog>
+    }
     <partial name="~/Views/Group/_ConfirmModal.cshtml" />
 }

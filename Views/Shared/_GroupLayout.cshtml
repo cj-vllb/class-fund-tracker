@@ -25,9 +25,12 @@
 <body class="gm-body">
     <div class="gm-shell" id="gm-shell">
 
-        <a class="gm-logo" asp-controller="Group" asp-action="Index" aria-label="ClassFund home">
-            <img src="~/images/group-logo.png" alt="ClassFund" width="75" height="84" />
-        </a>
+        <div class="gm-logo">
+            <a asp-controller="Group" asp-action="Index" aria-label="ClassFund home">
+                <img src="~/images/group-logo.png" alt="ClassFund" width="75" height="84" />
+            </a>
+            <partial name="_AboutUsLink" />
+        </div>
 
         <header class="gm-topbar">
             @if (showSearch)

@@ -317,4 +317,79 @@
             });
         }
     }
+
+    // ---------- Create / Edit Subclass: "Select Members" screen ----------
+    // The member rows are checkboxes named MemberIds inside the same form, so whatever is ticked when
+    // the form is sent is what the server saves. "Select All" ticks or clears every row.
+    document.querySelectorAll('form[data-sm-root]').forEach(function (form) {
+        var mainPane = form.querySelector('[data-sm-pane="main"]');
+        var membersPane = form.querySelector('[data-sm-pane="members"]');
+        var footMain = form.querySelector('[data-sm-foot="main"]');
+        var footMembers = form.querySelector('[data-sm-foot="members"]');
+        var openBtn = form.querySelector('[data-sm-open]');
+        var backBtn = form.querySelector('[data-sm-back]');
+        var allBtn = form.querySelector('[data-sm-all]');
+        var search = form.querySelector('[data-sm-search]');
+        var rows = form.querySelector('[data-sm-rows]');
+        var empty = form.querySelector('[data-sm-empty]');
+        var count = form.querySelector('[data-sm-count]');
+        if (!mainPane || !membersPane || !openBtn || !rows) return;
+
+        function boxes() { return Array.prototype.slice.call(rows.querySelectorAll('input[type="checkbox"]')); }
+        function pickable() { return boxes().filter(function (b) { return !b.disabled; }); }
+
+        function refresh() {
+            var all = boxes();
+            var ticked = all.filter(function (b) { return b.checked; }).length;
+            var free = pickable();
+            var allTicked = free.length > 0 && free.every(function (b) { return b.checked; });
+            if (allBtn) allBtn.setAttribute('aria-pressed', allTicked ? 'true' : 'false');
+            if (count) count.textContent = ticked + ' of ' + all.length + ' members selected';
+        }
+
+        function show(pane) {
+            var members = pane === 'members';
+            mainPane.hidden = members;
+            membersPane.hidden = !members;
+            if (footMain) footMain.hidden = members;
+            if (footMembers) footMembers.hidden = !members;
+            if (members && search) search.focus();
+        }
+
+        openBtn.addEventListener('click', function () { show('members'); });
+        if (backBtn) backBtn.addEventListener('click', function () { show('main'); });
+
+        if (allBtn) {
+            allBtn.addEventListener('click', function () {
+                var turnOn = allBtn.getAttribute('aria-pressed') !== 'true';
+                pickable().forEach(function (b) { b.checked = turnOn; });
+                refresh();
+            });
+        }
+
+        rows.addEventListener('change', refresh);
+
+        if (search) {
+            search.addEventListener('input', function () {
+                var term = search.value.trim().toLowerCase(), shown = 0;
+                rows.querySelectorAll('tr').forEach(function (tr) {
+                    var match = term === '' || (tr.getAttribute('data-name') || '').indexOf(term) !== -1;
+                    tr.hidden = !match;
+                    if (match) shown++;
+                });
+                if (empty) empty.hidden = shown !== 0;
+            });
+        }
+
+        // Every time the popup opens it starts on the main screen again.
+        var dialog = form.closest('dialog');
+        if (dialog) {
+            dialog.addEventListener('close', function () {
+                show('main');
+                if (search) { search.value = ''; search.dispatchEvent(new Event('input')); }
+            });
+        }
+
+        refresh();
+    });
 })();

@@ -1,0 +1,45 @@
+@model List<MemberPickRowViewModel>
+@* The "Select Members" screen shown INSIDE the Create / Edit Subclass popup (opened by [data-sm-open]).
+   Every row posts as MemberIds. Rows of members who already have payments are locked (they stay in). *@
+<div class="sm-pane" data-sm-pane="members" hidden>
+    <h3 class="sm-title">Select Members</h3>
+
+    <label class="sm-search">
+        @await Html.PartialAsync("~/Views/Group/_Icon.cshtml", "search")
+        <input type="search" data-sm-search placeholder="Search Member Name" aria-label="Search member name" autocomplete="off" maxlength="100" />
+    </label>
+
+    <div class="gm-table-wrap">
+        <table class="db-list-table sm-table">
+            <thead>
+                <tr>
+                    <th scope="col" class="sm-check-col">
+                        <button type="button" class="sm-selectall" data-sm-all aria-pressed="false">Select All</button>
+                    </th>
+                    <th scope="col">Name</th>
+                </tr>
+            </thead>
+            <tbody data-sm-rows>
+                @foreach (var row in Model)
+                {
+                    <tr data-name="@row.Name.ToLowerInvariant()">
+                        <td class="sm-check-col">
+                            @if (row.Locked)
+                            {
+                                @* Already has payment records: stays selected. Sent as a hidden value because a disabled box is not posted. *@
+                                <input type="hidden" name="MemberIds" value="@row.GroupMemberId" />
+                                <input type="checkbox" class="db-check" checked disabled data-sm-locked title="Has payment records, so this member stays in the subclass" aria-label="@(row.Name + " (has payments, stays selected)")" />
+                            }
+                            else
+                            {
+                                <input type="checkbox" class="db-check" name="MemberIds" value="@row.GroupMemberId" checked="@row.Selected" aria-label="@("Include " + row.Name)" />
+                            }
+                        </td>
+                        <td>@(row.Name + (row.Locked ? " (has payments)" : ""))</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+    <p class="db-list-empty" data-sm-empty hidden>No member found.</p>
+</div>

@@ -38,6 +38,9 @@ namespace ClassFundTracker.ViewModels
     // Used by both the Admin and the Member dashboard.
     public class DashboardViewModel
     {
+        // Admin View only: the group's active members, for the Create Subclass "Select Members" popup.
+        public List<MemberPickRowViewModel> PickerMembers { get; set; } = new List<MemberPickRowViewModel>();
+
         public int GroupId { get; set; }
         public string GroupName { get; set; } = string.Empty;
         public string OwnerName { get; set; } = string.Empty;
@@ -66,6 +69,17 @@ namespace ClassFundTracker.ViewModels
     }
 
     // One row of the "Member Contribution List" popup.
+    // One row of the "Select Members" popup (Create / Edit Subclass).
+    public class MemberPickRowViewModel
+    {
+        public int GroupMemberId { get; set; }
+        public string Name { get; set; } = string.Empty;
+        public bool Selected { get; set; }
+
+        // True when the member already has payment records in this Subclass: they stay in it.
+        public bool Locked { get; set; }
+    }
+
     public class SubclassMemberRowViewModel
     {
         // GroupMember.GroupMemberId. Used by the admin "View / Manage" link.
@@ -150,6 +164,9 @@ namespace ClassFundTracker.ViewModels
 
     public class SubclassDetailsViewModel
     {
+        // Admin View only: the group's active members with this Subclass's current selection (Edit popup).
+        public List<MemberPickRowViewModel> PickerMembers { get; set; } = new List<MemberPickRowViewModel>();
+
         public int FundId { get; set; }
         public int GroupId { get; set; }
         public string GroupName { get; set; } = string.Empty;
@@ -238,6 +255,9 @@ namespace ClassFundTracker.ViewModels
         [Display(Name = "Due Date")]
         public string? DueDate { get; set; }
 
+        // GroupMemberIds ticked in the "Select Members" popup. null/empty = nobody chosen.
+        public List<int>? MemberIds { get; set; }
+
         // "Active" or "Closed".
         [Display(Name = "Status")]
         public string? Status { get; set; } = "Active";
@@ -296,6 +316,9 @@ namespace ClassFundTracker.ViewModels
         // Fund.Frequency: "OneTime" (stored as empty), "Weekly", "Monthly", "Quarterly" or "Yearly".
         [Display(Name = "Contribution Frequency")]
         public string? Frequency { get; set; }
+
+        // GroupMemberIds ticked in the "Select Members" popup. null/empty = nobody chosen.
+        public List<int>? MemberIds { get; set; }
 
         // "Active" or "Closed".
         [Display(Name = "Status")]
@@ -372,6 +395,17 @@ namespace ClassFundTracker.ViewModels
         public string MemberName { get; set; } = string.Empty;
         public string SubclassStatus { get; set; } = string.Empty;
 
+        // ----- Fund information shown at the top of the member page -----
+        public string SubclassDescription { get; set; } = string.Empty;
+        public string ContributionType { get; set; } = "OneTime";
+        public DateOnly? DueDate { get; set; }
+        public decimal? TargetAmount { get; set; }
+        public decimal? AmountPerMember { get; set; }
+        // Approved payments of ALL members for this Subclass.
+        public decimal Collected { get; set; }
+        public decimal? RemainingToCollect =>
+            TargetAmount.HasValue ? Math.Max(0m, TargetAmount.Value - Collected) : null;
+
         // Income minus expenses recorded against this Subclass (for the banner).
         public decimal TotalFunds { get; set; }
 
@@ -432,6 +466,7 @@ namespace ClassFundTracker.ViewModels
 
     public class PersonRowViewModel
     {
+        public int GroupMemberId { get; set; }
         public string Name { get; set; } = string.Empty;
         public string Role { get; set; } = GroupRoles.Member;
         public DateTime JoinedAt { get; set; }
@@ -475,6 +510,12 @@ namespace ClassFundTracker.ViewModels
         public List<string> AllNames { get; set; } = new List<string>();
 
         public int ShownCount => Owners.Count + Admins.Count + Members.Count;
+
+        // Add Admin: true when the signed-in user's REAL role is Owner/Admin (not just the Admin view).
+        public bool CanAddAdmin { get; set; }
+
+        // Active plain Members who could be promoted (ignores the search box). Only filled when CanAddAdmin.
+        public List<PersonRowViewModel> AdminCandidates { get; set; } = new List<PersonRowViewModel>();
     }
 
     public class ClassHistoryViewModel

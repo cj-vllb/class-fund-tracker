@@ -1,0 +1,24 @@
+/* About Us page. Loaded after group.css. */
+.ab-shell { display: grid; grid-template-columns: auto minmax(0, 1fr); height: var(--gm-topbar-h); }
+.ab-shell .gm-logo, .ab-shell .ab-topbar { grid-area: auto; }
+.ab-main { max-width: 1200px; margin: 0 auto; padding: 8px 24px 56px; text-align: center; }
+
+.ab-kicker { margin: 8px 0 4px; font-size: 1.3rem; }
+.ab-title { margin: 0 0 28px; font-size: 1.8rem; font-weight: 700; }
+.ab-text { max-width: 760px; margin: 0 auto; font-size: 1.15rem; line-height: 1.6; }
+.ab-text-sm { font-size: 1rem; color: var(--gm-muted); }
+.ab-subtitle { margin: 44px 0 6px; font-size: 1.3rem; font-weight: 700; }
+
+.ab-grid {
+    list-style: none; margin: 32px 0 0; padding: 0;
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 28px 20px;
+}
+.ab-dev { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.ab-avatar { width: 150px; height: 150px; color: #000; line-height: 0; }
+.ab-avatar .gm-icon { width: 100%; height: 100%; }
+.ab-name { margin-top: 10px; font-size: 1.1rem; font-weight: 600; }
+.ab-role { color: var(--gm-muted); font-size: 1rem; }
+
+@media (max-width: 640px) {
+    .ab-avatar { width: 110px; height: 110px; }
+}

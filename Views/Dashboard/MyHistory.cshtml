@@ -33,14 +33,13 @@
     <div class="hs-head">
         <div>
             <h2 class="hs-title">Transaction History</h2>
-            <p class="hs-sub">Every peso that came in or went out.</p>
         </div>
 
         @if (Model.IsAdmin)
         {
             <div class="hs-tools">
                 <div class="hs-add">
-                    <button type="button" class="hs-btn hs-btn-primary" data-add="Income">Add Income</button>
+                    <button type="button" class="hs-btn" data-add="Income">Add Income</button>
                     <button type="button" class="hs-btn" data-add="Expense">Add Expense</button>
                 </div>
             </div>
@@ -53,18 +52,18 @@
     <div class="hs-filters">
         <div class="hs-search">
             <button type="button" class="gm-search-btn" id="hs-search-btn" aria-label="Search">@await Html.PartialAsync("~/Views/Group/_Icon.cshtml", "search")</button>
-            <input type="search" id="hs-q" placeholder="Search transactions" aria-label="Search transactions" autocomplete="off" maxlength="100" />
+            <input type="search" id="hs-q" placeholder="Search Name" aria-label="Search transactions" autocomplete="off" maxlength="100" />
         </div>
 
         <select id="hs-type" class="hs-select" aria-label="Type">
-            <option value="">Income and expenses</option>
+            <option value="">Income or Expense</option>
             <option value="Income">Income only</option>
             <option value="Expense">Expenses only</option>
         </select>
 
-        <select id="hs-fund" class="hs-select" aria-label="Subclass">
-            <option value="">All Subclasses</option>
-            <option value="none">No Subclass</option>
+        <select id="hs-fund" class="hs-select" aria-label="Record Group">
+            <option value="">All Record Group</option>
+            <option value="none">No Record Group</option>
             @foreach (var fund in Model.Subclasses)
             {
                 <option value="@fund.Value">@fund.Label</option>
@@ -72,7 +71,7 @@
         </select>
 
         <select id="hs-period" class="hs-select" aria-label="Time">
-            <option value="all">All time</option>
+            <option value="all">All Time</option>
             <option value="week">This Week</option>
             <option value="month">This Month</option>
             <option value="lastmonth">Last Month</option>
@@ -95,7 +94,7 @@
                 <tr>
                     <th scope="col">Date</th>
                     <th scope="col">Name</th>
-                    <th scope="col">Subclass</th>
+                    <th scope="col">Fund Record Group</th>
                     <th scope="col">Type</th>
                     <th scope="col" class="is-amount">Amount</th>
                     <th scope="col"><span class="gm-visually-hidden">Action</span></th>

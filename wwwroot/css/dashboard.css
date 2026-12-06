@@ -333,3 +333,32 @@
     .db-modal-foot { gap: 12px; }
     .db-pill { min-width: 104px; }
 }
+
+/* ---------- Select Members (Create / Edit Subclass) ---------- */
+.sm-pane[hidden], .db-modal-foot[hidden], [data-sm-empty][hidden] { display: none; }
+.sm-open-wrap { display: flex; flex-direction: column; align-items: center; gap: 4px; margin: 6px 0 4px; }
+.sm-open {
+    min-width: 220px; padding: 9px 18px; border: 2px solid #9aa3ab; background: var(--gm-input); color: #000;
+    font: inherit; font-size: 1rem; cursor: pointer;
+}
+.sm-open:hover { filter: brightness(.96); }
+.sm-open:focus-visible, .sm-selectall:focus-visible { outline: 3px solid var(--gm-blue); outline-offset: 2px; }
+.sm-count { font-size: .85rem; color: var(--gm-muted); }
+.sm-title {
+    margin: 4px auto 12px; width: fit-content; padding: 8px 40px; border: 2px solid #9aa3ab;
+    background: var(--gm-input); font-size: 1rem; font-weight: 400;
+}
+.sm-search {
+    display: inline-flex; align-items: center; gap: 8px; margin: 0 0 10px; padding: 4px 12px;
+    background: var(--gm-pill-active); font-size: .9rem;
+}
+.sm-search .gm-icon { width: 18px; height: 18px; }
+.sm-search input { border: 0; background: transparent; outline: 0; font: inherit; min-width: 0; width: 200px; }
+.sm-table td:first-child { text-align: center; padding-left: 8px; }
+.sm-table th.sm-check-col, .sm-table td.sm-check-col { width: 130px; text-align: center; }
+.sm-table td:nth-child(2) { text-align: center; }
+.sm-table tr[hidden] { display: none; }
+.sm-selectall {
+    padding: 6px 10px; border: 0; background: var(--gm-pill-active); color: #000; font: inherit; font-size: .9rem; cursor: pointer;
+}
+.sm-selectall[aria-pressed="true"] { background: var(--gm-navy); color: #fff; }

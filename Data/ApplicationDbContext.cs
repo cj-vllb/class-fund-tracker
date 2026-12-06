@@ -17,6 +17,7 @@ namespace ClassFundTracker.Data
         public DbSet<Semester> Semesters => Set<Semester>();
         public DbSet<Fund> Funds => Set<Fund>();
         public DbSet<Obligation> Obligations => Set<Obligation>();
+        public DbSet<FundMember> FundMembers => Set<FundMember>();
         public DbSet<Contribution> Contributions => Set<Contribution>();
         public DbSet<FinancialTransaction> FinancialTransactions => Set<FinancialTransaction>();
         public DbSet<ActivityLog> ActivityLogs => Set<ActivityLog>();
@@ -38,6 +39,10 @@ namespace ClassFundTracker.Data
 
             builder.Entity<Obligation>()
                 .HasIndex(o => new { o.FundId, o.GroupMemberId })
+                .IsUnique();
+
+            builder.Entity<FundMember>()
+                .HasIndex(fm => new { fm.FundId, fm.GroupMemberId })
                 .IsUnique();
 
             builder.Entity<FinancialTransaction>()

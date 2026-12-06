@@ -16,7 +16,7 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261206120000_AddTransactionPayerFields";
+    public override string LastMigrationId => "20261206135338_AddFundMembers";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -338,6 +338,30 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("SemesterId");
 
                 b.ToTable("Funds");
+            });
+
+        modelBuilder.Entity("ClassFundTracker.Models.FundMember", b =>
+            {
+                var fundMemberId = b.Property<int>("FundMemberId")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("int");
+
+                SqlServerPropertyBuilderExtensions.UseIdentityColumn(fundMemberId);
+
+                b.Property<int>("FundId")
+                    .HasColumnType("int");
+
+                b.Property<int>("GroupMemberId")
+                    .HasColumnType("int");
+
+                b.HasKey("FundMemberId");
+
+                b.HasIndex("GroupMemberId");
+
+                b.HasIndex("FundId", "GroupMemberId")
+                    .IsUnique();
+
+                b.ToTable("FundMembers");
             });
 
         modelBuilder.Entity("ClassFundTracker.Models.Group", b =>
@@ -794,6 +818,25 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                 b.Navigation("Semester");
             });
 
+        modelBuilder.Entity("ClassFundTracker.Models.FundMember", b =>
+            {
+                b.HasOne("ClassFundTracker.Models.Fund", "Fund")
+                    .WithMany("FundMembers")
+                    .HasForeignKey("FundId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.HasOne("ClassFundTracker.Models.GroupMember", "GroupMember")
+                    .WithMany()
+                    .HasForeignKey("GroupMemberId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.Navigation("Fund");
+
+                b.Navigation("GroupMember");
+            });
+
         modelBuilder.Entity("ClassFundTracker.Models.Group", b =>
             {
                 b.HasOne("ClassFundTracker.Models.ApplicationUser", "Owner")
@@ -932,6 +975,8 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
         modelBuilder.Entity("ClassFundTracker.Models.Fund", b =>
             {
                 b.Navigation("FinancialTransactions");
+
+                b.Navigation("FundMembers");
 
                 b.Navigation("Obligations");
             });

@@ -391,6 +391,15 @@ public partial class DashboardController
             .Select(f => new { f.FundId, f.Name, f.ContributionType, f.AmountPerPeriod })
             .ToListAsync();
 
+        // Members selected per Subclass (a Subclass with no selection involves everybody).
+        var involvedByFund = (await _db.FundMembers
+                .AsNoTracking()
+                .Where(fm => fm.Fund.GroupId == groupId)
+                .Select(fm => new { fm.FundId, fm.GroupMemberId })
+                .ToListAsync())
+            .GroupBy(x => x.FundId)
+            .ToDictionary(g => g.Key, g => g.Select(x => x.GroupMemberId).ToHashSet());
+
         // Only APPROVED payments count as collected.
         var obligations = (await _db.Obligations
                 .AsNoTracking()
@@ -415,16 +424,21 @@ public partial class DashboardController
             var byMember = obligations[fund.FundId].ToDictionary(o => o.GroupMemberId);
             var fallback = FallbackExpected(fund.ContributionType, fund.AmountPerPeriod);
 
+            // Only the members involved in this Subclass (plus anyone who already has a payment record).
+            var fundMemberIds = involvedByFund.TryGetValue(fund.FundId, out var picked)
+                ? memberIds.Where(id => picked.Contains(id) || byMember.ContainsKey(id)).ToList()
+                : memberIds;
+
             var row = new SummaryFundRowViewModel
             {
                 FundId = fund.FundId,
                 Name = fund.Name,
-                MemberCount = memberIds.Count,
+                MemberCount = fundMemberIds.Count,
                 // Money already collected counts even if the payer has left the group.
                 Collected = obligations[fund.FundId].Sum(o => o.ToEnd)
             };
 
-            foreach (var memberId in memberIds)
+            foreach (var memberId in fundMemberIds)
             {
                 byMember.TryGetValue(memberId, out var ob);
 

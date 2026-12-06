@@ -48,6 +48,7 @@ namespace ClassFundTracker.Models
         public ApplicationUser CreatedBy { get; set; } = null!;
 
         public List<Obligation> Obligations { get; set; } = new List<Obligation>();
+        public List<FundMember> FundMembers { get; set; } = new List<FundMember>();
         public List<FinancialTransaction> FinancialTransactions { get; set; } = new List<FinancialTransaction>();
     }
 }

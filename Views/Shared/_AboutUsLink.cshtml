@@ -1,0 +1,2 @@
+@* The "About us" link that sits beside the logo. One partial, used by every layout, so it is never duplicated. *@
+<a class="gm-aboutlink@(ViewContext.RouteData.Values["controller"]?.ToString() == "Home" && ViewContext.RouteData.Values["action"]?.ToString() == "About" ? " is-active" : "")" asp-controller="Home" asp-action="About">About us</a>

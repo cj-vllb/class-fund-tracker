@@ -1,0 +1,60 @@
+/* Member contribution page (admin): fund information, status row, View Details popup. */
+.mc-member { margin: 6px 0 0; font-size: 1.35rem; font-weight: 700; }
+.mc-info-title { margin-top: 0; }
+
+.mc-boxes { display: flex; flex-wrap: wrap; gap: 4px; margin: 12px 0 18px 140px; }
+.mc-box {
+    display: flex; flex-direction: column; gap: 16px; width: 160px; min-height: 84px; padding: 8px 12px;
+    border: 1px solid #000; border-radius: 22px; background: #fff;
+}
+.mc-box-label { font-size: .85rem; }
+.mc-box-value { text-align: center; font-size: .95rem; }
+
+.mc-info { width: 100%; border-collapse: collapse; border: 1px solid #000; margin: 0 0 14px; background: #fff; }
+.mc-info th, .mc-info td { padding: 8px 10px; text-align: left; border-top: 1px solid #000; vertical-align: top; overflow-wrap: anywhere; }
+.mc-info tr:first-child th, .mc-info tr:first-child td { border-top: 0; }
+.mc-info th { width: 230px; font-weight: 700; }
+
+.mc-statusrow { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap; margin: 0 0 8px; }
+.mc-paystatus { margin: 0 0 10px; font-size: 1.15rem; font-weight: 700; }
+.mc-paystatus .db-status { font-weight: 700; }
+.mc-review { display: flex; gap: 14px; margin-left: 16px; }
+.mc-review .db-inline-form { margin: 0; }
+.mc-btn { padding: 8px 22px; border: 1px solid #8b949c; font: inherit; font-size: 1.05rem; font-weight: 700; color: #000; cursor: pointer; }
+.mc-btn-ok { background: #7ed957; }
+.mc-btn-no { background: #ff8c8c; }
+.mc-btn:hover { filter: brightness(.95); }
+.mc-btn:focus-visible { outline: 3px solid var(--gm-blue); outline-offset: 2px; }
+.mc-viewdetails {
+    padding: 10px 14px; border: 1px solid #aab0c8; background: #eef0fb; color: #000;
+    font: inherit; font-size: 1.1rem; font-weight: 700; cursor: pointer;
+}
+.mc-viewdetails:hover:not(:disabled) { background: #dfe3f7; }
+.mc-viewdetails:disabled { opacity: .5; cursor: not-allowed; }
+.mc-viewdetails:focus-visible { outline: 3px solid var(--gm-blue); outline-offset: 2px; }
+
+/* View Details popup */
+.mc-modal { width: min(640px, calc(100% - 24px)); }
+.mc-modal-title { width: 100%; text-align: center; font-size: 1.4rem; }
+.mc-modal-member { margin: 0 0 8px; font-size: 1.1rem; font-weight: 700; }
+.mc-detail { width: 100%; border-collapse: collapse; border: 1px solid #6c7490; background: #e7ebf5; }
+.mc-detail th, .mc-detail td { width: 50%; padding: 12px; text-align: center; border-top: 1px solid #6c7490; overflow-wrap: anywhere; }
+.mc-detail tr:first-child th, .mc-detail tr:first-child td { border-top: 0; }
+.mc-detail th { border-right: 1px solid #6c7490; font-weight: 700; }
+.mc-proof {
+    display: flex; align-items: center; justify-content: center; min-height: 140px; margin: 14px 0 6px; padding: 10px;
+    border: 2px dashed #7b8199; background: #f0f0fc;
+}
+.mc-proof p { margin: 0; font-size: 1.1rem; }
+.mc-proof img { display: block; max-width: 100%; max-height: 340px; }
+.mc-modal-foot { padding-top: 14px; }
+.mc-modal-foot .mc-review { margin-left: 0; }
+
+.db-row-view { padding: 6px 14px; border: 2px solid #000; font-size: 1rem; }
+
+@media (max-width: 860px) {
+    .mc-boxes { margin-left: 0; }
+    .mc-info th { width: 140px; }
+}
+
+a.db-action { display: inline-block; text-decoration: none; }

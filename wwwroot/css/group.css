@@ -49,8 +49,16 @@
 }
 .gm-shell.is-collapsed { grid-template-columns: var(--gm-sidebar-w-collapsed) minmax(0, 1fr); }
 
-.gm-logo { grid-area: logo; display: flex; align-items: flex-start; padding: 0 0 0 22px; }
+.gm-logo { grid-area: logo; display: flex; align-items: flex-start; gap: 8px; padding: 0 0 0 22px; position: relative; z-index: 6; }
 .gm-logo img { display: block; width: 75px; height: auto; }
+/* "About us" sits beside the logo in every layout (the same partial is used everywhere). */
+.gm-aboutlink {
+    align-self: center; white-space: nowrap; color: #000; font-size: .95rem; text-decoration: none;
+    padding: 2px 6px; border-radius: 6px;
+}
+.gm-aboutlink:hover { text-decoration: underline; }
+.gm-aboutlink.is-active { font-weight: 700; }
+.gm-aboutlink:focus-visible { outline: 3px solid var(--gm-blue); outline-offset: 2px; }
 
 .gm-topbar { grid-area: top; position: relative; }
 .gm-profile {

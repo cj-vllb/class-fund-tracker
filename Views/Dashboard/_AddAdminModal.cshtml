@@ -1,0 +1,56 @@
+@model PeopleViewModel
+@* "+ Add Admin" popup: search + checkbox list of the group's plain Members, Cancel / Add. *@
+<dialog id="add-admin-modal" class="db-modal db-modal-list" aria-labelledby="add-admin-title">
+    <form class="db-modal-form" asp-controller="Dashboard" asp-action="AddAdmins" asp-route-id="@Model.GroupId" method="post" data-submit-once id="add-admin-form">
+        <div class="db-modal-head">
+            <h2 id="add-admin-title" class="db-modal-title">+ Add Admin</h2>
+            <button type="button" class="db-modal-close" data-close-modal aria-label="Close">@await Html.PartialAsync("~/Views/Group/_Icon.cshtml", "close")</button>
+        </div>
+
+        <div class="db-modal-body">
+            @if (Model.AdminCandidates.Count == 0)
+            {
+                <p class="db-list-empty">Everyone in this group is already an Admin or the Owner.</p>
+            }
+            else
+            {
+                <div class="aa-tools">
+                    <div class="aa-search">
+                        <span class="aa-search-icon" aria-hidden="true">@await Html.PartialAsync("~/Views/Group/_Icon.cshtml", "search")</span>
+                        <input type="search" id="add-admin-search" placeholder="Search" aria-label="Search members" autocomplete="off" maxlength="100" />
+                    </div>
+                    <button type="button" class="aa-sort" id="add-admin-sort" aria-label="Sort by name">
+                        <span>Sort</span>@await Html.PartialAsync("~/Views/Group/_Icon.cshtml", "sort")
+                    </button>
+                </div>
+
+                <ul class="aa-list" id="add-admin-list">
+                    @foreach (var person in Model.AdminCandidates)
+                    {
+                        <li class="aa-item" data-name="@person.Name.ToLowerInvariant()">
+                            <label class="aa-row">
+                                <input type="checkbox" class="db-check" name="memberIds" value="@person.GroupMemberId" />
+                                <span class="aa-avatar">
+                                    <span class="pf-avatar@(person.ImageUrl != null ? " has-image" : "")">
+                                        @if (person.ImageUrl != null)
+                                        {
+                                            <img class="pf-avatar-img" src="@person.ImageUrl" alt="" width="46" height="46" loading="lazy" />
+                                        }
+                                        @await Html.PartialAsync("~/Views/Group/_Icon.cshtml", "user")
+                                    </span>
+                                </span>
+                                <span class="aa-name">@person.Name</span>
+                            </label>
+                        </li>
+                    }
+                </ul>
+                <p class="db-list-empty" id="add-admin-none" hidden>No member found.</p>
+            }
+        </div>
+
+        <div class="db-modal-foot">
+            <button type="button" class="db-pill" data-close-modal>Cancel</button>
+            <button type="submit" class="db-pill db-pill-primary" id="add-admin-submit" @(Model.AdminCandidates.Count == 0 ? "disabled" : "")>Add</button>
+        </div>
+    </form>
+</dialog>
