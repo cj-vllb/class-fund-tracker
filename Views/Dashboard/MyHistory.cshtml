@@ -1,0 +1,218 @@
+@using System.Globalization
+@model HistoryPageViewModel
+@{
+    ViewData["Title"] = Model.GroupName + " - History";
+    ViewData["GroupId"] = Model.GroupId;
+    ViewData["WorkspaceNav"] = "History";
+    Layout = "_DashboardLayout";
+
+    var banner = new DashboardBannerViewModel
+    {
+        Title = Model.GroupName,
+        Subtitle = Model.OwnerName + " (creator)",
+        TotalFunds = Model.TotalFunds
+    };
+
+    var balanceText = Model.TotalFunds.ToString("0.00", CultureInfo.InvariantCulture);
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/history.css" asp-append-version="true" />
+}
+
+@section Banner {
+    <partial name="_Banner" model="banner" />
+}
+
+<div class="hs-page" id="hs-page"
+     data-data-url="@Url.Action("MyHistoryData", "Dashboard", new { id = Model.GroupId })"
+     data-detail-url="@Url.Action("MyHistoryDetail", "Dashboard", new { id = Model.GroupId })"
+     data-is-admin="@(Model.IsAdmin ? "true" : "false")"
+     data-balance="@balanceText">
+
+    <div class="hs-head">
+        <div>
+            <h2 class="hs-title">Transaction History</h2>
+            <p class="hs-sub">Every peso that came in or went out.</p>
+        </div>
+
+        @if (Model.IsAdmin)
+        {
+            <div class="hs-tools">
+                <div class="hs-add">
+                    <button type="button" class="hs-btn hs-btn-primary" data-add="Income">Add Income</button>
+                    <button type="button" class="hs-btn" data-add="Expense">Add Expense</button>
+                </div>
+            </div>
+        }
+    </div>
+
+    <div class="gm-alert gm-alert-success" id="hs-status" role="status" hidden></div>
+    <div class="gm-alert gm-alert-error" id="hs-error" role="alert" hidden></div>
+
+    <div class="hs-filters">
+        <div class="hs-search">
+            <button type="button" class="gm-search-btn" id="hs-search-btn" aria-label="Search">@await Html.PartialAsync("~/Views/Group/_Icon.cshtml", "search")</button>
+            <input type="search" id="hs-q" placeholder="Search transactions" aria-label="Search transactions" autocomplete="off" maxlength="100" />
+        </div>
+
+        <select id="hs-type" class="hs-select" aria-label="Type">
+            <option value="">Income and expenses</option>
+            <option value="Income">Income only</option>
+            <option value="Expense">Expenses only</option>
+        </select>
+
+        <select id="hs-fund" class="hs-select" aria-label="Subclass">
+            <option value="">All Subclasses</option>
+            <option value="none">No Subclass</option>
+            @foreach (var fund in Model.Subclasses)
+            {
+                <option value="@fund.Value">@fund.Label</option>
+            }
+        </select>
+
+        <select id="hs-period" class="hs-select" aria-label="Time">
+            <option value="all">All time</option>
+            <option value="week">This Week</option>
+            <option value="month">This Month</option>
+            <option value="lastmonth">Last Month</option>
+            <option value="year">This Year</option>
+            <option value="custom">Custom Range</option>
+        </select>
+    </div>
+
+    <div class="hs-custom" id="hs-custom" hidden>
+        <label class="gm-visually-hidden" for="hs-from">Start date</label>
+        <input type="date" id="hs-from" class="hs-date" />
+        <span>to</span>
+        <label class="gm-visually-hidden" for="hs-to">End date</label>
+        <input type="date" id="hs-to" class="hs-date" />
+    </div>
+
+    <div class="gm-table-wrap hs-table-wrap" id="hs-table-wrap" aria-busy="true">
+        <table class="db-list-table hs-table">
+            <thead>
+                <tr>
+                    <th scope="col">Date</th>
+                    <th scope="col">Name</th>
+                    <th scope="col">Subclass</th>
+                    <th scope="col">Type</th>
+                    <th scope="col" class="is-amount">Amount</th>
+                    <th scope="col"><span class="gm-visually-hidden">Action</span></th>
+                </tr>
+            </thead>
+            <tbody id="hs-rows"></tbody>
+        </table>
+        <p class="db-list-empty" id="hs-empty" hidden>No transactions found.</p>
+    </div>
+
+    <nav class="hs-pager" id="hs-pager" aria-label="Pages" hidden>
+        <span id="hs-count"></span>
+        <div>
+            <button type="button" class="hs-btn" id="hs-prev">Previous</button>
+            <span id="hs-pageinfo" class="hs-pageinfo"></span>
+            <button type="button" class="hs-btn" id="hs-next">Next</button>
+        </div>
+    </nav>
+</div>
+
+@section Modals {
+    <dialog id="hs-detail-modal" class="db-modal" aria-labelledby="hs-detail-title">
+        <div class="db-modal-form">
+            <div class="db-modal-head">
+                <h2 class="db-modal-title" id="hs-detail-title">Transaction details</h2>
+                <button type="button" class="db-modal-close hs-close" data-hs-close aria-label="Close">&times;</button>
+            </div>
+            <div class="db-modal-body">
+                <dl class="hs-detail" id="hs-detail"></dl>
+                <div class="hs-proof" id="hs-proof-wrap" hidden>
+                    <p class="hs-proof-label">Payment proof</p>
+                    <a id="hs-proof-link" href="#" target="_blank" rel="noopener"><img id="hs-proof" alt="Payment proof" /></a>
+                </div>
+            </div>
+            <div class="db-modal-foot">
+                <span></span>
+                <button type="button" class="db-pill" data-hs-close>Close</button>
+            </div>
+        </div>
+    </dialog>
+
+    @if (Model.IsAdmin)
+    {
+        <dialog id="hs-add-modal" class="db-modal" aria-labelledby="hs-add-title">
+            <form id="hs-add-form" class="db-modal-form" asp-controller="Dashboard" asp-action="AddTransaction" method="post" novalidate>
+                <input type="hidden" name="GroupId" value="@Model.GroupId" />
+                <input type="hidden" name="Type" id="hs-add-type" value="Income" />
+
+                <div class="db-modal-head">
+                    <h2 class="db-modal-title" id="hs-add-title">Add income</h2>
+                    <button type="button" class="db-modal-close hs-close" data-hs-close aria-label="Close">&times;</button>
+                </div>
+
+                <div class="db-modal-body">
+                    <p class="hs-intro" id="hs-add-intro">Member payments are recorded in a Subclass (Add Contribution or Record Payment). Use this only for other income, such as donations.</p>
+                    <div class="db-form-error" id="hs-add-error" role="alert" hidden></div>
+
+                    <div class="db-field">
+                        <label class="db-label" for="hs-amount">Amount (P)</label>
+                        <input class="db-input" id="hs-amount" name="Amount" inputmode="decimal" autocomplete="off" />
+                        <span class="db-error" data-error-for="Amount"></span>
+                        <span class="hs-warn" id="hs-warn" hidden></span>
+                    </div>
+
+                    <div class="db-field">
+                        <label class="db-label" for="hs-payer">Name (person who paid)</label>
+                        <select class="db-input" id="hs-payer" name="Payer">
+                            <option value="">(Choose a name)</option>
+                            @foreach (var member in Model.Members)
+                            {
+                                <option value="@member.Value">@member.Label</option>
+                            }
+                            <option value="other">Someone else (type a name)</option>
+                        </select>
+                        <span class="db-error" data-error-for="Payer"></span>
+                    </div>
+
+                    <div class="db-field" id="hs-other-field" hidden>
+                        <label class="db-label" for="hs-other">Name of the person outside the group</label>
+                        <input class="db-input" id="hs-other" name="PaidByName" maxlength="100" autocomplete="off" />
+                        <span class="db-error" data-error-for="PaidByName"></span>
+                    </div>
+
+                    <div class="db-field">
+                        <label class="db-label" for="hs-description">Description</label>
+                        <input class="db-input" id="hs-description" name="Description" maxlength="200" autocomplete="off" />
+                        <span class="db-error" data-error-for="Description"></span>
+                    </div>
+
+                    <div class="db-field">
+                        <label class="db-label" for="hs-date">Date</label>
+                        <input class="db-input" type="date" id="hs-date" name="Date" value="@Model.TodayIso" max="@Model.TodayIso" />
+                        <span class="db-error" data-error-for="Date"></span>
+                    </div>
+
+                    <div class="db-field">
+                        <label class="db-label" for="hs-fundid">Subclass (optional)</label>
+                        <select class="db-input" id="hs-fundid" name="FundId">
+                            <option value="">None</option>
+                            @foreach (var fund in Model.ActiveSubclasses)
+                            {
+                                <option value="@fund.Value">@fund.Label</option>
+                            }
+                        </select>
+                        <span class="db-error" data-error-for="FundId"></span>
+                    </div>
+                </div>
+
+                <div class="db-modal-foot">
+                    <button type="button" class="db-pill" data-hs-close>Cancel</button>
+                    <button type="submit" class="db-pill db-pill-primary" id="hs-save" data-busy-text="Saving...">Save</button>
+                </div>
+            </form>
+        </dialog>
+    }
+}
+
+@section Scripts {
+    <script src="~/js/history.js" asp-append-version="true"></script>
+}

@@ -57,7 +57,7 @@
                     </a>
                 </li>
                 <li>
-                    <a class="gm-nav-item db-nav-plain@(Active("History"))" asp-controller="Dashboard" asp-action="History" asp-route-id="@groupId" aria-current="@Current("History")">
+                    <a class="gm-nav-item db-nav-plain@(Active("History"))" asp-controller="Dashboard" asp-action="MyHistory" asp-route-id="@groupId" aria-current="@Current("History")">
                         @await Html.PartialAsync("~/Views/Group/_Icon.cshtml", "cabinet")<span class="gm-nav-label">History</span>
                     </a>
                 </li>

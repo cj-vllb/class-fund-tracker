@@ -16,7 +16,7 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261206071421_AddSectionToGroup";
+    public override string LastMigrationId => "20261206120000_AddTransactionPayerFields";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -234,6 +234,13 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                 b.Property<int>("GroupId")
                     .HasColumnType("int");
 
+                b.Property<string>("PaidById")
+                    .HasColumnType("nvarchar(450)");
+
+                b.Property<string>("PaidByName")
+                    .HasMaxLength(100)
+                    .HasColumnType("nvarchar(100)");
+
                 b.Property<string>("RecordedById")
                     .IsRequired()
                     .HasColumnType("nvarchar(450)");
@@ -255,6 +262,8 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("FundId");
 
                 b.HasIndex("GroupId");
+
+                b.HasIndex("PaidById");
 
                 b.HasIndex("RecordedById");
 
@@ -737,6 +746,11 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                     .OnDelete(DeleteBehavior.Restrict)
                     .IsRequired();
 
+                b.HasOne("ClassFundTracker.Models.ApplicationUser", "PaidBy")
+                    .WithMany()
+                    .HasForeignKey("PaidById")
+                    .OnDelete(DeleteBehavior.Restrict);
+
                 b.HasOne("ClassFundTracker.Models.ApplicationUser", "RecordedBy")
                     .WithMany()
                     .HasForeignKey("RecordedById")
@@ -748,6 +762,8 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                 b.Navigation("Fund");
 
                 b.Navigation("Group");
+
+                b.Navigation("PaidBy");
 
                 b.Navigation("RecordedBy");
             });
