@@ -8,8 +8,17 @@
     var banner = new DashboardBannerViewModel
     {
         Title = Model.GroupName,
-        Subtitle = Model.OwnerName + " (creator)",
-        TotalFunds = Model.TotalFunds
+        Subtitle = Model.OwnerName,
+        ShowOwnerAvatar = true,
+        OwnerImageUrl = string.IsNullOrEmpty(Model.OwnerImagePath) ? null : Url.Content("~/" + Model.OwnerImagePath),
+        TotalFunds = Model.TotalFunds,
+        StatsLabel = "My contributions",
+        Stats = new List<KeyValuePair<string, string>>
+        {
+            new("My Total Contribution", DashboardFormat.Money(Model.MyTotalContribution)),
+            new("Amount Left to Pay", DashboardFormat.Money(Model.AmountLeftToPay)),
+            new("Waiting for Approval", DashboardFormat.Money(Model.WaitingForApproval))
+        }
     };
 }
 

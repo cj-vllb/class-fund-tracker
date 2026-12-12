@@ -36,7 +36,7 @@
 /* ---------- Edit Group Details popup ---------- */
 .gm-modal.dt-modal {
     width: min(915px, calc(100% - 24px)); max-width: none; max-height: calc(100vh - 24px);
-    border: 0; border-radius: 14px; background: #e7edf2;
+    border: 0; border-radius: 14px; background: #fbf3ea;
 }
 .dt-form { margin: 0; padding: 16px 34px 20px; max-height: calc(100vh - 24px); overflow: auto; }
 .dt-modal-title { margin: 0 0 8px; font-size: 1.05rem; font-weight: 700; }
@@ -66,8 +66,8 @@
     min-width: 108px; height: 46px; padding: 0 24px; border-radius: 28px;
     font: inherit; font-size: 1.2rem; cursor: pointer;
 }
-.dt-btn-cancel { background: #e7edf2; color: #000; border: 2px solid #493324; }
-.dt-btn-cancel:hover { background: #dbe3ea; }
+.dt-btn-cancel { background: #fbf3ea; color: #000; border: 2px solid #493324; }
+.dt-btn-cancel:hover { background: #e8d5c3; }
 .dt-btn-save { background: #493324; color: #fbf3ea; border: 2px solid #493324; }
 .dt-btn-save:hover { background: #5a4130; }
 .dt-btn-save:disabled { opacity: .7; cursor: default; }

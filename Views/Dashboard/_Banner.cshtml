@@ -1,10 +1,52 @@
 @model DashboardBannerViewModel
 
-<section class="db-banner" aria-label="Summary">
-    <h1 class="db-banner-title">@Model.Title</h1>
-    @if (!string.IsNullOrWhiteSpace(Model.Subtitle))
+@* One summary box. Left: title, owner (with picture) and total funds. Right (dashboards only): the key figures. *@
+@{
+    // Every group page shows the same owner picture. Pages that don't pass a URL get it from ViewData (set once in the controller).
+    // Pages other than the Dashboard bring no figure cards: load the same ones for this page's group.
+    var stats = Model.Stats;
+    var statsLabel = Model.StatsLabel;
+    if (stats.Count == 0 && ViewData["BannerStatsLoader"] is Func<Task<DashboardBannerViewModel>> loadStats)
     {
-        <p class="db-banner-sub">@Model.Subtitle</p>
+        var loaded = await loadStats();
+        stats = loaded.Stats;
+        statsLabel = loaded.StatsLabel;
     }
-    <p class="db-banner-total">Total Funds: <strong>@DashboardFormat.Money(Model.TotalFunds)</strong></p>
+    var ownerImageUrl = !string.IsNullOrEmpty(Model.OwnerImageUrl)
+        ? Model.OwnerImageUrl
+        : (ViewData["OwnerImagePath"] is string ownerPath && ownerPath.Length > 0 ? Url.Content("~/" + ownerPath) : null);
+}
+<section class="db-banner@(stats.Count > 0 ? " has-stats" : "")" aria-label="Summary">
+    <div class="db-banner-main">
+        <h1 class="db-banner-title">@Model.Title</h1>
+        @if (!string.IsNullOrWhiteSpace(Model.Subtitle))
+        {
+            <p class="db-banner-sub">
+                @if (Model.ShowOwnerAvatar)
+                {
+                    <span class="db-owner-avatar" aria-hidden="true">
+                        @if (!string.IsNullOrEmpty(ownerImageUrl))
+                        {
+                            <img src="@ownerImageUrl" alt="" width="36" height="36" />
+                        }
+                        else
+                        {
+                            @await Html.PartialAsync("~/Views/Group/_Icon.cshtml", "user")
+                        }
+                    </span>
+                }
+                <span class="db-banner-sub-text">@Model.Subtitle</span>
+            </p>
+        }
+        <p class="db-banner-total">Total Funds: <strong>@DashboardFormat.Money(Model.TotalFunds)</strong></p>
+    </div>
+    @if (stats.Count > 0)
+    {
+        <dl class="db-banner-stats" aria-label="@(statsLabel ?? "Overview")">
+            @foreach (var stat in stats)
+            {
+                <div class="db-banner-stat"><dt>@stat.Key</dt><dd>@stat.Value</dd></div>
+            }
+        </dl>
+    }
 </section>

@@ -4,13 +4,13 @@ const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAl
 const v = {
   email: x => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(x) ? '' : 'Enter a valid email, like name@example.com.',
   name:  x => x.trim() ? '' : 'Enter your name.',
-  newPw: x => x.length >= 8 && /[a-z]/.test(x) && /[A-Z]/.test(x) && /\d/.test(x)
-              ? '' : 'Use 8+ characters with upper and lower case letters and a number.'
+  newPw: x => x.length >= 8 && /[a-z]/.test(x) && /[A-Z]/.test(x) && /\d/.test(x) && /[^A-Za-z0-9\s]/.test(x) && !/\s/.test(x)
+              ? '' : 'Use 8+ characters with upper and lower case letters, a number and a special character, and no spaces.'
 };
 const strength = p => {
   let s = 0;
   if (p.length >= 8) s++;
-  if (/[a-z]/.test(p) && /[A-Z]/.test(p) && /\d/.test(p)) s++;
+  if (/[a-z]/.test(p) && /[A-Z]/.test(p) && /\d/.test(p) && /[^A-Za-z0-9\s]/.test(p)) s++;
   if (p.length >= 12 || /[^A-Za-z0-9]/.test(p)) s++;
   return p ? Math.max(1, s) : 0;
 };

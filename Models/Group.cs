@@ -26,6 +26,13 @@ namespace ClassFundTracker.Models
         [StringLength(50)]
         public string? Section { get; set; }
 
+        // Optional, manually typed, informational only (separate from the Semester entity).
+        [StringLength(20)]
+        public string? AcademicYear { get; set; }
+
+        [StringLength(30)]
+        public string? SemesterLabel { get; set; }
+
         public DateTime? DeletedAt { get; set; }
 
         public string OwnerId { get; set; } = string.Empty;

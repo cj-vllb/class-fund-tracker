@@ -1,0 +1,43 @@
+@{
+    // Choice page between the landing page and Log in / Register. Navigation only: it never reads or
+    // changes the session, and Account/Auth still applies the normal rules (a signed-in user is sent on to the app).
+    Layout = null;
+    ViewData["Title"] = "Get started";
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>@ViewData["Title"] - Fund-o</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Livvic:wght@700;900&family=Nunito:wght@700&display=swap">
+
+    <link rel="stylesheet" href="@Url.Content("~/css/landing.css")">
+    <link rel="stylesheet" href="@Url.Content("~/css/transition.css")">
+
+    <script src="@Url.Content("~/js/transition.js")" data-role="reveal intercept"></script>
+</head>
+<body class="lp lp-start">
+
+    <div class="lp-startbar" aria-hidden="true"><i></i><i></i><i></i></div>
+
+    <main class="lp-hero lp-start-hero">
+        <span class="lp-dots lp-dots-a" aria-hidden="true"></span>
+        <span class="lp-dots lp-dots-b" aria-hidden="true"></span>
+
+        <div class="lp-start-wrap">
+            <h1 class="lp-start-card lp-logo">
+                <img src="@Url.Content("~/images/fund-o-logo.png")" alt="Fund-o" width="480" height="167">
+            </h1>
+
+            <div class="lp-actions lp-start-actions">
+                <a class="lp-btn" href="@Url.Action("Auth", "Account", new { mode = "register" })" data-transition>Register</a>
+                <a class="lp-btn" href="@Url.Action("Auth", "Account", new { mode = "login" })" data-transition>Log In</a>
+            </div>
+        </div>
+    </main>
+
+</body>
+</html>

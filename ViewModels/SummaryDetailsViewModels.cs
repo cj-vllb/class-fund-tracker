@@ -62,6 +62,10 @@ public class ClassDetailsViewModel
     public string? AcademicYear { get; set; }
     public string? SemesterName { get; set; }
 
+    // What is stored on the group itself (prefills the edit form).
+    public string? ManualAcademicYear { get; set; }
+    public string? ManualSemester { get; set; }
+
     public string OwnerName { get; set; } = string.Empty;
     public int MemberCount { get; set; }
     public decimal TotalFunds { get; set; }
@@ -81,4 +85,8 @@ public class EditClassDetailsViewModel
     public string? Section { get; set; }
     public string? Category { get; set; }
     public string? Description { get; set; }
+
+    // Optional free text, owner/admin only. Informational; does not touch the Semester records.
+    public string? AcademicYear { get; set; }
+    public string? Semester { get; set; }
 }

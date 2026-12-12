@@ -120,7 +120,7 @@ input[aria-invalid=true]{border-color:var(--err)}
 .dialog .btn.ghost{background:var(--card);color:#000}
 
 /* toast */
-.toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translate(-50%,30px);max-width:calc(100vw - 32px);background:#493324;color:#fff;padding:10px 18px;border-radius:10px;font-size:13px;opacity:0;pointer-events:none;transition:.25s;z-index:30}
+.toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translate(-50%,30px);max-width:calc(100vw - 32px);background:#493324;color:#fff;padding:10px 18px;border-radius:12px;font-size:14px;opacity:0;pointer-events:none;transition:.25s;z-index:30}
 .toast.show{opacity:1;transform:translate(-50%,0)}
 .toast.bad{background:var(--err)}
 
@@ -146,3 +146,14 @@ input[aria-invalid=true]{border-color:var(--err)}
   .rowbetween{flex-wrap:wrap;height:auto}
 }
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* Fund-o logo replaces the old text brand */
+.brand{line-height:0}
+.brand img{display:block;width:auto;height:64px}
+@media (max-width:700px){.brand img{height:48px}}
+
+/* password requirement checklist (shared partial _PasswordRequirements) */
+.ui-pwreq{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:2px;font-size:12px;line-height:16px;color:#5b4636}
+.ui-pwreq li::before{content:"\25CB";display:inline-block;width:1.4em}
+.ui-pwreq li.is-met{color:#14532d}
+.ui-pwreq li.is-met::before{content:"\2713";font-weight:700}

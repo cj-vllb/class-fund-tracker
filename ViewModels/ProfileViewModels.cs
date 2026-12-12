@@ -17,6 +17,19 @@ public class EditProfileViewModel
     [StringLength(50, ErrorMessage = "Section must be 50 characters or fewer.")]
     public string? Section { get; set; }
 
+    // Optional, descriptive only. Position never grants permissions or changes roles.
+    [StringLength(50, ErrorMessage = "Nickname must be 50 characters or fewer.")]
+    public string? Nickname { get; set; }
+
+    [StringLength(300, ErrorMessage = "Short description must be 300 characters or fewer.")]
+    public string? ShortDescription { get; set; }
+
+    [StringLength(100, ErrorMessage = "Position must be 100 characters or fewer.")]
+    public string? PositionDescription { get; set; }
+
+    // Where the Back button goes. Only ever a local URL (checked in ProfileController).
+    public string? BackUrl { get; set; }
+
     public IFormFile? ProfileImage { get; set; }
     public string? CurrentProfileImageUrl { get; set; }
 

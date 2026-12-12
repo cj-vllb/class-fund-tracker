@@ -9,7 +9,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 
-    <title>@ViewData["Title"] - ClassFundTracker</title>
+    <title>@ViewData["Title"] - Fund-o</title>
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
 
@@ -20,7 +20,7 @@
     <link rel="stylesheet" href="@Url.Content("~/css/transition.css")">
 
     <script src="@Url.Content("~/js/transition.js")"
-            data-role="landing"></script>
+            data-role="intercept"></script>
 </head>
 
 <body class="lp">
@@ -76,7 +76,7 @@
 
         <div class="lp-copy">
 
-            <h1>FundTrack</h1>
+            <h1 class="lp-logo"><img src="@Url.Content("~/images/fund-o-logo.png")" alt="Fund-o" width="480" height="169"></h1>
 
             <p class="lp-quote">
                 “Every contribution counts, every peso matters.”
@@ -85,13 +85,9 @@
             <div class="lp-actions">
 
                 <a class="lp-btn"
-                   href="@Url.Action("Auth", "Account", new { mode = "register" })">
-                    Register
-                </a>
-
-                <a class="lp-btn"
-                   href="@Url.Action("Auth", "Account", new { mode = "login" })">
-                    Log In
+                   href="@Url.Action("Start", "Account")"
+                   data-transition>
+                    Get Started
                 </a>
 
             </div>

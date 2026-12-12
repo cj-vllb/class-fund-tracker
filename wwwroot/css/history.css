@@ -14,14 +14,14 @@
 .hs-add { display: flex; gap: 8px; flex-wrap: wrap; }
 
 .hs-btn {
-    padding: 6px 12px; border: 1px solid #aab0c8; border-radius: 0;
-    background: #eef0fb; color: #000; font: inherit; font-size: .95rem; font-weight: 700; cursor: pointer;
+    padding: 6px 12px; border: 1px solid #b99d83; border-radius: 0;
+    background: #f1e3d3; color: #000; font: inherit; font-size: .95rem; font-weight: 700; cursor: pointer;
 }
-.hs-btn:hover { background: #dfe3f7; }
-.hs-btn:disabled { opacity: .5; cursor: not-allowed; background: #eef0fb; }
+.hs-btn:hover { background: #e8d5c3; }
+.hs-btn:disabled { opacity: .5; cursor: not-allowed; background: #f1e3d3; }
 .hs-btn:focus-visible { outline: 3px solid var(--gm-blue); outline-offset: 2px; }
 .hs-pager .hs-btn { font-weight: 400; }
-.hs-btn-primary { background: #eef0fb; color: #000; }
+.hs-btn-primary { background: #f1e3d3; color: #000; }
 
 /* ---------- Filters ---------- */
 .hs-filters { display: flex; flex-wrap: wrap; gap: 14px; margin: 0 0 16px; }
@@ -38,8 +38,8 @@
 .hs-search:focus-within { outline: 3px solid var(--gm-blue); outline-offset: 2px; }
 
 .hs-select, .hs-date {
-    height: 40px; padding: 0 10px; border: 1px solid #aab0c8; border-radius: 0;
-    background: #eef0fb; color: #000; font: inherit; font-size: .9rem; font-weight: 700;
+    height: 40px; padding: 0 10px; border: 1px solid #b99d83; border-radius: 0;
+    background: #f1e3d3; color: #000; font: inherit; font-size: .9rem; font-weight: 700;
 }
 .hs-date { height: 36px; font-weight: 400; }
 .hs-select:focus-visible, .hs-date:focus-visible { outline: 3px solid var(--gm-blue); outline-offset: 1px; }
@@ -51,7 +51,7 @@
 .hs-table-wrap { margin: 0 0 12px; }
 .hs-table-wrap[aria-busy="true"] { opacity: .55; }
 .hs-table { border: 1px solid #000; }
-.hs-table th { background: #eef0fb; font-weight: 700; border-bottom: 1px solid #000; }
+.hs-table th { background: #f1e3d3; font-weight: 700; border-bottom: 1px solid #000; }
 .hs-table th, .hs-table td { text-align: center; padding: 10px 12px; }
 .hs-table td { border-top: 1px solid #000; }
 .hs-table tbody tr:first-child td { border-top: 0; }
@@ -84,7 +84,7 @@
 .hs-detail dd { margin: 0; overflow-wrap: anywhere; white-space: pre-line; }
 .hs-proof { margin: 14px 0 6px; }
 .hs-proof-label { margin: 0 0 6px; font-weight: 700; }
-.hs-proof img { display: block; max-width: 100%; max-height: 320px; border: 1px solid #8b949c; }
+.hs-proof img { display: block; max-width: 100%; max-height: 320px; border: 1px solid #b99d83; }
 
 @media (max-width: 960px) {
     .hs-search { flex: 1 1 100%; }
@@ -113,7 +113,7 @@
 
 /* ---------- Add Income / Add Expense popup (same <dialog>, restyled) ---------- */
 .hs-modal {
-    width: min(325px, calc(100% - 24px)); background: #efeffb; border: 1px solid #8b949c; border-radius: 0;
+    width: min(325px, calc(100% - 24px)); background: #f1e3d3; border: 1px solid #b99d83; border-radius: 0;
     box-shadow: 0 6px 24px rgba(0, 0, 0, .25);
 }
 .hs-modal::backdrop { background: rgba(255, 255, 255, .55); }
@@ -141,11 +141,11 @@
 .hs-modal .db-form-error { font-size: .75rem; }
 .hs-modal .db-modal-foot { padding: 12px 24px 18px; }
 .hs-modal .db-pill {
-    min-width: 0; height: 26px; padding: 0 12px; border: 1px solid #8b949c; border-radius: 0;
-    background: #efeffb; color: #000; font-size: .72rem; font-weight: 700;
+    min-width: 0; height: 26px; padding: 0 12px; border: 1px solid #b99d83; border-radius: 0;
+    background: #f1e3d3; color: #000; font-size: .72rem; font-weight: 700;
 }
-.hs-modal .db-pill:hover { background: #dfe3f7; filter: none; }
-.hs-modal .db-pill-primary { background: #efeffb; border-color: #8b949c; }
+.hs-modal .db-pill:hover { background: #e8d5c3; filter: none; }
+.hs-modal .db-pill-primary { background: #f1e3d3; border-color: #b99d83; }
 .hs-modal .db-pill:disabled { opacity: .6; cursor: not-allowed; }
 .hs-modal .db-pill:focus-visible { outline: 3px solid var(--cr-brown, #ba865d); outline-offset: 2px; }
 

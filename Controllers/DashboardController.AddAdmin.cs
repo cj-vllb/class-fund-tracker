@@ -6,15 +6,16 @@ using Microsoft.EntityFrameworkCore;
 
 namespace ClassFundTracker.Controllers;
 
-// People page > "+ Add Admin": sets who is Admin: a ticked box = Admin, an un-ticked Admin box removes the role.
+// People page > "Manage Administrators": sets who is Admin: a ticked box = Admin, an un-ticked Admin box removes the role.
 // Reuses the main file's members: _db, _notifications, GetMembershipAsync, IsAdmin, CurrentUserId.
 public partial class DashboardController
 {
     // =====================================================================
-    // ADD ADMIN  (POST /Dashboard/AddAdmins)
+    // MANAGE ADMINISTRATORS  (POST /Dashboard/AddAdmins)
     // Only the group's Owner or an Admin (checked with the ROLE in the database, never the
     // Admin | Member view switch) may do this. Only active Members/Admins of the SAME group are
     // touched: the Owner role can never be changed here, and nobody can demote themselves.
+    // Promoting Members is allowed for the Owner and Admins; removing an Admin's role is Owner only.
     // =====================================================================
     [HttpPost]
     [ValidateAntiForgeryToken]
@@ -30,7 +31,7 @@ public partial class DashboardController
 
         if (!IsAdmin(membership))
         {
-            TempData["Error"] = "Only the Owner or an Admin can manage admins.";
+            TempData["Error"] = "Only the Owner or an Admin can manage administrators.";
             return back;
         }
 
@@ -58,7 +59,23 @@ public partial class DashboardController
 
         if (promote.Count == 0 && demote.Count == 0)
         {
-            TempData["Error"] = "No admin changes were made.";
+            TempData["Error"] = "No administrator changes were made.";
+            return back;
+        }
+
+        // Only the Owner may take the Admin role away from someone. (The page also disables those boxes
+        // for Admins; this check is what actually enforces it.)
+        if (demote.Count > 0 && membership.Role != GroupRoles.Owner)
+        {
+            TempData["Error"] = "Only the group owner can remove an administrator.";
+            return back;
+        }
+
+        // Never leave the group without somebody who can manage it (the Owner normally always remains).
+        if (demote.Count > 0
+            && !await GroupMembershipRules.HasOtherManagerAsync(_db, id, demote.Select(m => m.GroupMemberId).ToList()))
+        {
+            TempData["Error"] = "You can't remove the last administrator.";
             return back;
         }
 

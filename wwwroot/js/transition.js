@@ -1,11 +1,19 @@
-/* Landing -> Auth transition. Loaded (synchronously, in <head>) by Home/Index and Account/Auth.
-   data-role="landing": intercepts the Register / Log In buttons, plays the ripple + wipe, then
-   navigates to the button's own href. data-role="auth": plays the reveal if arriving from it.
-   Every failure path falls back to plain navigation; the buttons remain normal links. */
+/* Page transition (ripple rings + circular wipe). Loaded synchronously in <head>.
+   data-role is a space-separated list:
+     "intercept"  links marked [data-transition] (and the old .lp-actions buttons) play the wipe, and only
+                  then navigate to the link's own href. Runs for EVERY visitor, signed in or not.
+     "reveal"     if the previous page started a wipe (sessionStorage key, single use, 6 s fresh),
+                  play the reverse reveal on this page.
+   Used by: Home/Index (intercept), Account/Start (reveal intercept), Account/Auth (reveal) and the
+   group layout (reveal, so a signed-in user who is redirected from Login/Register still sees the reveal).
+   Every failure path falls back to plain navigation; the links remain normal links. */
 (function () {
   'use strict';
   var script = document.currentScript;
-  var role = script && script.getAttribute('data-role');
+  var roles = ((script && script.getAttribute('data-role')) || '').split(/\s+/);
+  // legacy values from earlier versions
+  if (roles.indexOf('landing') > -1) roles.push('intercept');
+  if (roles.indexOf('auth') > -1) roles.push('reveal');
   var KEY = 'cft-transition', FRESH_MS = 6000, OUT_MS = 720, OUT_REDUCED_MS = 170, IN_MS = 800, HARD_MS = 2500;
   var doc = document.documentElement;
 
@@ -27,7 +35,7 @@
     return v;
   }
 
-  if (role === 'auth') {
+  function reveal() {
     var raw = load();
     store(null);                       // single use, so refresh / direct visits never replay it
     if (!raw) return;
@@ -48,11 +56,9 @@
       setTimeout(function () { start(); setTimeout(rm, IN_MS); }, HARD_MS); // safety: never linger, even if rAF is paused
       window.addEventListener('pageshow', function (e) { if (e.persisted) rm(); });
     } catch (e) { /* no reveal; auth page is simply shown */ }
-    return;
   }
 
-  if (role !== 'landing') return;
-
+  function intercept() {
   store(null);
   var busy = false, veilEl = null;
 
@@ -88,7 +94,11 @@
   }
 
   document.addEventListener('DOMContentLoaded', function () {
-    var links = document.querySelectorAll('.lp-actions a.lp-btn[href]');
+    var links = document.querySelectorAll('a[data-transition][href], .lp-actions a.lp-btn[href]');
     for (var i = 0; i < links.length; i++) links[i].addEventListener('click', onClick);
   });
+  }
+
+  if (roles.indexOf('reveal') > -1) reveal();
+  if (roles.indexOf('intercept') > -1) intercept();
 })();

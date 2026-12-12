@@ -164,6 +164,11 @@
             event.preventDefault();   // Esc
             requestClose();
         });
+        // Backdrop click behaves like Cancel (asks first when something was typed). data-static stops
+        // group.js from closing this dialog directly.
+        contributionModal.addEventListener('click', function (event) {
+            if (event.target === contributionModal) requestClose();
+        });
 
         if (cancelDialog) {
             var no = document.getElementById('db-cancel-no');

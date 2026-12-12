@@ -9,7 +9,8 @@
     var banner = new DashboardBannerViewModel
     {
         Title = Model.GroupName,
-        Subtitle = Model.OwnerName + " (creator)",
+        Subtitle = Model.OwnerName,
+        ShowOwnerAvatar = true,
         TotalFunds = Model.TotalFunds
     };
 
@@ -18,7 +19,7 @@
     // As in the design, the Owner is listed first inside the Admin block (labelled "(Owner)").
     var adminSection = new PeopleSectionViewModel { Title = "Admin", People = Model.Owners.Concat(Model.Admins).ToList() };
     var memberSection = new PeopleSectionViewModel { Title = "Member", People = Model.Members };
-    var adminViewData = new ViewDataDictionary(ViewData) { ["ShowAddAdmin"] = Model.CanAddAdmin && Model.IsAdmin };
+    var adminViewData = new ViewDataDictionary(ViewData) { ["ShowManageAdmins"] = Model.CanAddAdmin && Model.IsAdmin };
 
     // The choices in the Sort menu: (value in the URL, text shown).
     var sortChoices = new[]
@@ -42,26 +43,26 @@
     .pp-toolbar {
         position: relative; z-index: 5;
         display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 400px) minmax(0, 1fr);
-        align-items: center; margin: 4px 0 22px;
+        align-items: center; margin: var(--ui-sp-2, 8px) 0 var(--ui-sp-5, 24px);
     }
     .pp-sort-wrap { position: relative; justify-self: start; }
     .pp-sort-btn {
-        display: inline-flex; align-items: center; gap: 6px; margin: 0 0 0 6px; padding: 4px 6px;
-        border: 0; background: transparent; color: #000; cursor: pointer; font: inherit; font-size: 1.2rem;
+        display: inline-flex; align-items: center; gap: 6px; margin: 0 0 0 6px; padding: 6px 12px; border-radius: var(--ui-r-pill, 999px);
+        border: 0; background: transparent; color: #000; cursor: pointer; font: inherit; font-size: var(--ui-fs-sm, .875rem);
     }
-    .pp-sort-btn .gm-icon { width: 26px; height: 26px; }
+    .pp-sort-btn .gm-icon { width: 18px; height: 18px; }
     .pp-sort-btn:hover { text-decoration: underline; }
     .pp-sort-btn:focus-visible { outline: 3px solid var(--gm-blue); outline-offset: 3px; border-radius: 6px; }
     .pp-sort-menu {
         position: absolute; left: 0; top: calc(100% + 4px); z-index: 30; min-width: 230px;
         margin: 0; padding: 6px; list-style: none;
-        background: #fff; border: 1px solid var(--gm-input-border); border-radius: 12px;
-        box-shadow: 0 14px 28px rgba(0, 0, 0, .22);
+        background: #fff; border: 1px solid var(--gm-input-border); border-radius: var(--ui-r-card, 16px);
+        box-shadow: var(--ui-shadow-md, 0 8px 20px rgba(0, 0, 0, .18));
     }
     .pp-sort-menu[hidden] { display: none; }
     .pp-sort-item {
         display: flex; justify-content: space-between; gap: 14px; padding: 9px 12px;
-        border-radius: 8px; color: #000; text-decoration: none;
+        border-radius: var(--ui-r-field, 6px); color: #000; text-decoration: none; font-size: var(--ui-fs-sm, .875rem);
     }
     .pp-sort-item:hover, .pp-sort-item:focus-visible { background: var(--gm-pill-active); outline: 0; }
     .pp-sort-item.is-active { font-weight: 700; }
@@ -70,57 +71,51 @@
     .pp-search-wrap .db-search { width: 100%; margin: 0; }
     .pp-suggest {
         position: absolute; left: 0; right: 0; top: calc(100% - 20px); z-index: 20;
-        margin: 0; padding: 26px 0 8px; list-style: none;
-        background: var(--gm-pill-active); border-radius: 0 0 27px 27px;
-        box-shadow: 0 14px 22px rgba(0, 0, 0, .25);
+        margin: 0; padding: 24px 0 8px; list-style: none;
+        background: var(--gm-pill-active); border-radius: 0 0 22px 22px;
+        box-shadow: var(--ui-shadow-md, 0 8px 20px rgba(0, 0, 0, .18));
     }
     .pp-suggest[hidden] { display: none; }
-    .pp-suggest-item { padding: 7px 22px 7px 68px; cursor: pointer; font-size: 1.1rem; overflow-wrap: anywhere; }
+    .pp-suggest-item { padding: 8px 22px 8px 52px; cursor: pointer; font-size: var(--ui-fs-md, .9375rem); overflow-wrap: anywhere; transition: var(--ui-trans, background-color .15s ease); }
     .pp-suggest-item:hover, .pp-suggest-item.is-active { background: #9aa3ab; }
 
     /* Sections: bold heading with a rule under it, then compact rows. */
-    .pp-section { margin: 0 0 22px; }
+    .pp-section { margin: 0 0 var(--ui-sp-5, 24px); }
     .pp-head {
         display: flex; align-items: flex-end; justify-content: space-between; gap: 12px;
         border-bottom: 1px solid #000;
     }
-    .pp-heading { margin: 0; padding: 0 0 6px 10px; font-size: 1.15rem; font-weight: 700; line-height: 1.3; }
+    .pp-heading { margin: 0; padding: 0 0 6px 4px; font-size: var(--ui-fs-lg, 1.0625rem); font-weight: 700; line-height: 1.25; }
     .pp-head .aa-add { margin: 0 0 -1px; }
     .pp-list { list-style: none; margin: 0; padding: 0; }
-    .pp-row { display: flex; align-items: center; gap: 18px; min-height: 62px; padding: 8px 6px 8px 10px; }
+    .pp-row { display: flex; align-items: center; gap: var(--ui-sp-4, 16px); min-height: 56px; padding: var(--ui-sp-2, 8px) 6px var(--ui-sp-2, 8px) 4px; }
 
     /* Avatar: a fixed 46px circle. The picture and the default icon are sized directly (and the size
        is also on the <img> attributes), so neither can grow past the circle. */
-    .pp-avatar { flex: none; width: 46px; height: 46px; color: #000; line-height: 0; }
-    .pp-avatar .pf-avatar { display: block; width: 46px; height: 46px; }
-    .pp-avatar .pf-avatar-img { width: 46px; height: 46px; max-width: none; border-width: 2px; object-fit: cover; }
-    .pp-avatar .gm-icon { width: 46px; height: 46px; }
-    .pp-name { flex: 1 1 0; min-width: 0; font-size: 1.1rem; line-height: 1.3; overflow-wrap: anywhere; }
+    .pp-avatar { flex: none; width: 40px; height: 40px; color: #000; line-height: 0; }
+    .pp-avatar .pf-avatar { display: block; width: 40px; height: 40px; }
+    .pp-avatar .pf-avatar-img { width: 40px; height: 40px; max-width: none; border-width: 2px; object-fit: cover; }
+    .pp-avatar .gm-icon { width: 40px; height: 40px; }
+    .pp-name { flex: 1 1 0; min-width: 0; font-size: var(--ui-fs-md, .9375rem); line-height: 1.3; overflow-wrap: anywhere; }
 
-    /* + Add Admin button and popup */
+    /* Manage Administrators button and popup */
     .aa-add {
-        padding: 5px 12px; border: 1px solid #aab0c8; background: #eef0fb; color: #000;
-        font: inherit; font-size: 1rem; font-weight: 700; cursor: pointer;
+        padding: 0 var(--ui-sp-4, 16px); border: 1px solid #b99d83; background: #f1e3d3; color: #000;
+        font: inherit; font-size: var(--ui-fs-sm, .875rem); font-weight: 600; cursor: pointer;
     }
-    .aa-add:hover { background: #dfe3f7; }
+    .aa-add:hover { background: #e8d5c3; }
     .aa-add:focus-visible { outline: 3px solid var(--gm-blue); outline-offset: 2px; }
-    /* Add Admin popup (design: lavender title bar, blue-grey body, cream Cancel / brown Add) */
-    #add-admin-modal { width: min(660px, calc(100% - 24px)); border: 1px solid #8b949c; border-radius: 0; background: #e7ecf3; }
-    #add-admin-modal::backdrop { background: rgba(255, 255, 255, .6); }
-    #add-admin-modal .db-modal-head { padding: 6px 10px; background: #eef0fb; border-bottom: 1px solid #8b949c; }
-    #add-admin-modal .db-modal-title { font-size: 1rem; }
-    #add-admin-modal .db-modal-close { display: none; } /* Cancel and Esc still close the popup */
-    #add-admin-modal .db-modal-body { padding: 10px 6px 12px; min-height: 280px; }
-    .aa-tools { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 240px) minmax(0, 1fr); align-items: center; margin: 0 0 8px; }
-    .aa-search { grid-column: 2; display: flex; align-items: center; gap: 8px; padding: 0 14px; height: 34px; background: #fff; border-radius: 17px; }
+    /* Manage Administrators popup: look comes from the shared modal system (ui-system.css section 16). Only its list layout lives here. */
+    .aa-tools { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 260px) minmax(0, 1fr); align-items: center; margin: 0 0 var(--ui-sp-3, 12px); }
+    .aa-search { grid-column: 2; display: flex; align-items: center; gap: 8px; padding: 0 var(--ui-sp-3, 12px); height: var(--ui-h-sm, 34px); background: #fff; border: 2px solid #000; border-radius: var(--ui-r-pill, 999px); transition: var(--ui-trans, box-shadow .15s ease); }
     .aa-search:focus-within { outline: 3px solid #ba865d; outline-offset: 1px; }
-    .aa-search-icon .gm-icon { width: 18px; height: 18px; }
-    .aa-search input { flex: 1; min-width: 0; border: 0; background: transparent; outline: 0; font: inherit; font-size: .85rem; text-align: center; }
-    .aa-sort { grid-column: 1; grid-row: 1; justify-self: start; display: inline-flex; align-items: center; gap: 4px; border: 0; background: transparent; font: inherit; font-size: 1rem; cursor: pointer; }
-    .aa-sort .gm-icon { width: 22px; height: 22px; }
+    .aa-search-icon .gm-icon { width: 16px; height: 16px; }
+    .aa-search input { flex: 1; min-width: 0; border: 0; background: transparent; outline: 0; font: inherit; font-size: var(--ui-fs-sm, .875rem); text-align: center; }
+    .aa-sort { grid-column: 1; grid-row: 1; justify-self: start; display: inline-flex; align-items: center; gap: 4px; border: 0; background: transparent; font: inherit; font-size: var(--ui-fs-sm, .875rem); cursor: pointer; }
+    .aa-sort .gm-icon { width: 18px; height: 18px; }
     .aa-list { list-style: none; margin: 0; padding: 0; min-height: 200px; }
     .aa-item[hidden] { display: none; }
-    .aa-row { display: flex; align-items: center; gap: 14px; padding: 6px 8px; cursor: pointer; }
+    .aa-row { display: flex; align-items: center; gap: var(--ui-sp-3, 12px); padding: 6px var(--ui-sp-2, 8px); cursor: pointer; }
     .aa-row .db-check {
         appearance: none; -webkit-appearance: none; flex: none; width: 18px; height: 18px; margin: 0 8px 0 4px;
         border: 2px solid #000; border-radius: 2px; background: transparent center / 14px no-repeat;
@@ -130,16 +125,34 @@
     }
     .aa-row .db-check:disabled { opacity: .5; cursor: not-allowed; }
     .aa-row .db-check:focus-visible { outline: 3px solid #ba865d; outline-offset: 2px; }
-    .aa-avatar { flex: none; width: 36px; height: 36px; line-height: 0; }
-    .aa-avatar .pf-avatar { display: block; width: 36px; height: 36px; }
-    .aa-avatar .pf-avatar-img { width: 36px; height: 36px; max-width: none; border-width: 2px; object-fit: cover; }
-    .aa-avatar .gm-icon { width: 36px; height: 36px; }
-    .aa-name { font-size: .95rem; overflow-wrap: anywhere; }
-    #add-admin-modal .db-modal-foot { padding: 10px 8px 12px; }
-    #add-admin-modal .db-pill { min-width: 0; height: 32px; padding: 0 22px; border: 2px solid #4a3426; border-radius: 16px; font-size: .95rem; font-weight: 700; background: #fbebdb; color: #000; }
-    #add-admin-modal .db-pill-primary { background: #4a3426; color: #fff; }
-    #add-admin-modal .db-pill-primary:disabled { background: #b9aea4; border-color: #b9aea4; color: #fff; }
-    #add-admin-submit:disabled { opacity: .5; cursor: not-allowed; }
+    .aa-avatar { flex: none; width: 32px; height: 32px; line-height: 0; }
+    .aa-avatar .pf-avatar { display: block; width: 32px; height: 32px; }
+    .aa-avatar .pf-avatar-img { width: 32px; height: 32px; max-width: none; border-width: 2px; object-fit: cover; }
+    .aa-avatar .gm-icon { width: 32px; height: 32px; }
+    .aa-name { font-size: var(--ui-fs-md, .9375rem); overflow-wrap: anywhere; }
+    #add-admin-submit:disabled { opacity: .55; cursor: not-allowed; }
+    .aa-help { margin: 0 0 var(--ui-sp-3, 12px); font-size: var(--ui-fs-sm, .875rem); color: #5a4637; }
+    .aa-name { flex: 1 1 auto; min-width: 0; }
+    .aa-badge { flex: none; padding: 2px 10px; border: 1px solid #b99d83; border-radius: 999px; background: #fff; font-size: .75rem; font-weight: 600; color: #5a4637; }
+    .aa-badge.is-admin { background: #f1e3d3; color: #000; border-color: #000; }
+    .aa-item.is-admin .aa-name { font-weight: 700; }
+
+    /* Remove / Leave */
+    .pp-remove {
+        flex: none; padding: 4px 14px; border: 2px solid var(--fo-danger, #b42318); border-radius: 999px; background: transparent;
+        color: var(--fo-danger, #b42318); font: inherit; font-size: var(--ui-fs-sm, .875rem); font-weight: 600; cursor: pointer;
+    }
+    .pp-remove:hover { background: var(--fo-danger, #b42318); color: #fff; }
+    .pp-remove:focus-visible { outline: 3px solid #ba865d; outline-offset: 2px; }
+    .pp-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; margin: 0 0 var(--ui-sp-3, 12px); }
+    .pp-actions .db-paystatus { margin: 0; }
+    .pp-leave {
+        margin-left: auto; padding: 6px 18px; border: 2px solid var(--fo-danger, #b42318); border-radius: 999px; background: transparent;
+        color: var(--fo-danger, #b42318); font: inherit; font-size: var(--ui-fs-sm, .875rem); font-weight: 700; cursor: pointer;
+    }
+    .pp-leave:hover { background: var(--fo-danger, #b42318); color: #fff; }
+    .pp-leave:focus-visible { outline: 3px solid #ba865d; outline-offset: 2px; }
+    .mm-text strong { overflow-wrap: anywhere; }
 
     @@media (max-width: 860px) {
         .pp-toolbar { grid-template-columns: minmax(0, 1fr); gap: 8px; }
@@ -150,9 +163,18 @@
     }
 </style>
 
-@if (Model.IsAdmin && !string.IsNullOrEmpty(Model.JoinCode))
+@if ((Model.IsAdmin && !string.IsNullOrEmpty(Model.JoinCode)) || Model.CanLeave)
 {
-    <p class="db-paystatus">Join code: <strong>@Model.JoinCode</strong></p>
+    <div class="pp-actions">
+        @if (Model.IsAdmin && !string.IsNullOrEmpty(Model.JoinCode))
+        {
+            <p class="db-paystatus">Join code: <strong>@Model.JoinCode</strong></p>
+        }
+        @if (Model.CanLeave)
+        {
+            <button type="button" class="pp-leave" data-open-modal="leave-group-modal" aria-haspopup="dialog">Leave Group</button>
+        }
+    </div>
 }
 
 <div class="pp-toolbar">
@@ -202,15 +224,57 @@ else
 }
 
 @section Modals {
+    <partial name="_MemberViewModal" />
     @if (Model.CanAddAdmin && Model.IsAdmin)
     {
         <partial name="_AddAdminModal" model="Model" />
     }
+    @if (Model.CanLeave)
+    {
+        <dialog id="leave-group-modal" class="gm-modal gm-modal-narrow" aria-labelledby="leave-group-title">
+            <form class="gm-modal-form" asp-controller="Group" asp-action="Leave" asp-route-id="@Model.GroupId" method="post" data-submit-once>
+                <h2 id="leave-group-title" class="gm-modal-title">Leave group?</h2>
+                <p class="gm-modal-text mm-text">Leave <strong>@Model.GroupName</strong>? You will lose access to it. Your contributions, payments and transactions stay in the group's records. You can rejoin later with the group code.</p>
+                <div class="gm-modal-actions">
+                    <button type="button" class="gm-btn gm-btn-outline" data-close-modal>Cancel</button>
+                    <button type="submit" class="gm-btn gm-btn-primary" data-busy-text="Leaving...">Leave Group</button>
+                </div>
+            </form>
+        </dialog>
+    }
+    @if (Model.IsAdmin)
+    {
+        <dialog id="remove-member-modal" class="gm-modal gm-modal-narrow" aria-labelledby="remove-member-title">
+            <form class="gm-modal-form" asp-controller="Dashboard" asp-action="RemoveMember" asp-route-id="@Model.GroupId" method="post" data-submit-once>
+                <h2 id="remove-member-title" class="gm-modal-title">Remove member?</h2>
+                <input type="hidden" name="memberId" id="remove-member-id" value="" />
+                <p class="gm-modal-text mm-text">Remove <strong id="remove-member-name"></strong> from this group? They will lose access to it. Their contributions, payments and transactions stay in the group's records.</p>
+                <div class="gm-modal-actions">
+                    <button type="button" class="gm-btn gm-btn-outline" data-close-modal>Cancel</button>
+                    <button type="submit" class="gm-btn gm-btn-primary" data-busy-text="Removing...">Remove</button>
+                </div>
+            </form>
+        </dialog>
+    }
 }
 
 @section Scripts {
+    <script src="~/js/member-view.js" asp-append-version="true"></script>
     <script>
-        // Add Admin popup: live search, A-Z / Z-A sort, and Add enabled only when someone is ticked.
+        // Remove member: fill the confirmation with the chosen person, then open it. The server re-checks everything.
+        (function () {
+            var dialog = document.getElementById('remove-member-modal');
+            if (!dialog) return;
+            document.querySelectorAll('[data-remove-member]').forEach(function (btn) {
+                btn.addEventListener('click', function () {
+                    document.getElementById('remove-member-id').value = btn.getAttribute('data-member-id');
+                    document.getElementById('remove-member-name').textContent = btn.getAttribute('data-member-name');
+                    dialog.showModal();
+                });
+            });
+        })();
+
+        // Manage Administrators popup: live search, A-Z / Z-A sort, and Save Changes enabled only when a box was changed.
         (function () {
             var list = document.getElementById('add-admin-list');
             if (!list) return;
@@ -229,7 +293,7 @@ else
                 });
                 none.hidden = shown !== 0;
             }
-            // Add is enabled only when at least one box differs from the member's real (saved) Admin status.
+            // Save Changes is enabled only when at least one box differs from the member's real (saved) Admin status.
             function updateSubmit() {
                 var changed = false;
                 list.querySelectorAll('input[type=checkbox]').forEach(function (box) { if (box.checked !== box.defaultChecked) changed = true; });

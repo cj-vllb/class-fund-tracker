@@ -29,7 +29,7 @@ public class ProfileController : Controller
 
     // ---------- Page ----------
     [HttpGet]
-    public async Task<IActionResult> Edit()
+    public async Task<IActionResult> Edit(string? returnUrl = null)
     {
         // Always the signed-in user from the cookie: nobody can open another user's profile.
         var user = await _users.GetUserAsync(User);
@@ -46,8 +46,34 @@ public class ProfileController : Controller
             Email = user.Email,
             FullName = user.FullName,
             Section = user.Section,
+            Nickname = user.Nickname,
+            ShortDescription = user.ShortDescription,
+            PositionDescription = user.PositionDescription,
+            BackUrl = ResolveBackUrl(returnUrl),
             CurrentProfileImageUrl = ImageUrl(user.ProfileImagePath)
         });
+    }
+
+    // Back button target. Only local URLs are accepted (no open redirect). Order: the explicit
+    // returnUrl, then the page the user came from (Referer, same site only), then the group list.
+    // A return URL that points back at the profile page itself is ignored.
+    private string ResolveBackUrl(string? returnUrl)
+    {
+        bool Usable(string? url) =>
+            !string.IsNullOrWhiteSpace(url) && Url.IsLocalUrl(url) &&
+            !url!.StartsWith("/Profile", StringComparison.OrdinalIgnoreCase);
+
+        if (Usable(returnUrl)) return returnUrl!;
+
+        var referer = Request.Headers.Referer.ToString();
+        if (Uri.TryCreate(referer, UriKind.Absolute, out var uri) &&
+            string.Equals(uri.Host, Request.Host.Host, StringComparison.OrdinalIgnoreCase))
+        {
+            var local = uri.PathAndQuery;
+            if (Usable(local)) return local;
+        }
+
+        return Url.Action("Index", "Group")!;
     }
 
     // ---------- Save (called with fetch, answers with JSON like AccountController) ----------
@@ -150,6 +176,10 @@ public class ProfileController : Controller
 
         user.FullName = model.FullName.Trim();
         user.Section = string.IsNullOrWhiteSpace(model.Section) ? null : model.Section.Trim();
+        user.Nickname = string.IsNullOrWhiteSpace(model.Nickname) ? null : model.Nickname.Trim();
+        user.ShortDescription = string.IsNullOrWhiteSpace(model.ShortDescription) ? null : model.ShortDescription.Trim();
+        // Descriptive text only. It is never used for authorization or Identity roles.
+        user.PositionDescription = string.IsNullOrWhiteSpace(model.PositionDescription) ? null : model.PositionDescription.Trim();
 
         if (hasNewImage)
         {

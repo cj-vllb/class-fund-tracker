@@ -1,0 +1,17 @@
+@* Floating bottom-centre toasts. TempData["Success"] / ["Error"] / ["Warning"] are rendered once,
+   then wwwroot/js/toast.js animates them in and out. window.FundoToast.show(type, message) is
+   available to other scripts. The markup is a polite live region so screen readers announce it. *@
+<div class="ui-toasts" id="ui-toasts" aria-live="polite" aria-atomic="false">
+    @if (TempData["Success"] is string toastSuccess)
+    {
+        <div class="ui-toast ui-toast-success" role="status" data-toast>@toastSuccess</div>
+    }
+    @if (TempData["Error"] is string toastError)
+    {
+        <div class="ui-toast ui-toast-error" role="alert" data-toast>@toastError</div>
+    }
+    @if (TempData["Warning"] is string toastWarning)
+    {
+        <div class="ui-toast ui-toast-warning" role="status" data-toast>@toastWarning</div>
+    }
+</div>

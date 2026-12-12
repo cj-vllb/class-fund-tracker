@@ -1,0 +1,1207 @@
+/* =====================================================================================
+   ClassFund UI system: shared design tokens + component standards.
+
+   WHY THIS FILE EXISTS
+   The app grew out of several page-by-page redesigns (group.css, group-redesign.css,
+   dashboard.css, history.css, summary.css ...). Each defined its own sizes, so the same
+   thing (a button, a field, a modal, the sidebar) had a different size on every page.
+   This file is loaded LAST in every layout and is the single place that defines:
+     1. the tokens (type scale, spacing, control heights, radii, borders, shadows, motion)
+     2. the shared component dimensions that every page must follow
+
+   RULES FOR THIS FILE
+   - Colours are NEVER set here (the existing palette is untouched). The only colour-like
+     values are black/white alpha shadows and overlays.
+   - Only size, spacing, alignment, radius, border-WIDTH, shadow depth, transitions and
+     states are standardised.
+   - Page-specific layout (grids, charts, column widths) stays in the page stylesheets.
+   - Some selectors repeat the specificity of the original rule (e.g. ".db-cream .db-card")
+     on purpose, so they win by load order instead of needing !important.
+   ===================================================================================== */
+
+/* ---------------------------------------------------------------------------
+   1. TOKENS
+   --------------------------------------------------------------------------- */
+:root {
+    /* Typography */
+    --ui-font: "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+    --ui-fs-xs: .75rem;      /* 12px  badges, captions, chart notes            */
+    --ui-fs-sm: .875rem;     /* 14px  labels, table cells, helper/error text   */
+    --ui-fs-md: .9375rem;    /* 15px  body, inputs, buttons, nav               */
+    --ui-fs-lg: 1.0625rem;   /* 17px  section headings, card + modal titles    */
+    --ui-fs-xl: 1.375rem;    /* 22px  page titles                              */
+    --ui-fs-2xl: 1.625rem;   /* 26px  hero / banner numbers                    */
+    --ui-lh-body: 1.45;
+    --ui-lh-tight: 1.25;
+    --ui-fw-normal: 400;
+    --ui-fw-medium: 600;
+    --ui-fw-bold: 700;
+
+    /* Spacing scale */
+    --ui-sp-1: 4px;
+    --ui-sp-2: 8px;
+    --ui-sp-3: 12px;
+    --ui-sp-4: 16px;
+    --ui-sp-5: 24px;
+    --ui-sp-6: 32px;
+
+    /* Control heights */
+    --ui-h-xs: 30px;         /* buttons inside table rows                      */
+    --ui-h-sm: 34px;         /* chips, compact toolbar controls                */
+    --ui-h-md: 40px;         /* buttons, inputs, selects                       */
+    --ui-h-lg: 44px;         /* nav pills, search pills                        */
+
+    /* Shape */
+    --ui-r-field: 6px;       /* inputs, selects, textareas                     */
+    --ui-r-card: 16px;       /* cards, panels, stat boxes, modals              */
+    --ui-r-banner: 20px;
+    --ui-r-pill: 999px;      /* buttons, search pills, toggles, badges         */
+    --ui-bw: 1px;            /* containers, tables, page-level controls        */
+    --ui-bw-strong: 2px;     /* dialog fields, pill buttons, nav pills         */
+
+    /* Depth */
+    --ui-shadow-sm: 0 2px 6px rgba(0, 0, 0, .12);
+    --ui-shadow-md: 0 8px 20px rgba(0, 0, 0, .18);
+    --ui-shadow-lg: 0 16px 40px rgba(0, 0, 0, .24);
+
+    /* Motion */
+    --ui-ease: .15s ease;
+    --ui-trans: background-color .15s ease, border-color .15s ease, color .15s ease,
+                box-shadow .15s ease, opacity .15s ease, filter .15s ease, transform .15s ease;
+
+    /* Modal widths (a modal picks the smallest that fits its content) */
+    --ui-modal-sm: 400px;
+    --ui-modal-md: 520px;
+    --ui-modal-lg: 680px;
+    --ui-modal-xl: 920px;
+
+    /* App shell (these replace the three different sidebar/top bar sizes) */
+    --gm-sidebar-w: 216px;
+    --gm-sidebar-w-collapsed: 68px;
+    --gm-topbar-h: 68px;
+    --ui-gutter: 28px;       /* right edge of every page's content              */
+    --ui-gutter-left: 24px;  /* left edge of every page's content               */
+
+    /* Shared dropdown arrow so every <select> looks the same */
+    --ui-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8'%3E%3Cpath d='M4 8l8 8 8-8'/%3E%3C/svg%3E");
+}
+
+/* ---------------------------------------------------------------------------
+   2. BASE TYPOGRAPHY
+   --------------------------------------------------------------------------- */
+.gm-body {
+    font-family: var(--ui-font);
+    font-size: var(--ui-fs-md);
+    line-height: var(--ui-lh-body);
+}
+.gm-body :is(button, input, select, textarea) { font-family: inherit; }
+
+/* Inputs must be 16px on phones or iOS zooms the page when they are focused. */
+@media (max-width: 860px) {
+    .gm-body :is(input, select, textarea) { font-size: 1rem; }
+}
+
+/* ---------------------------------------------------------------------------
+   3. APP SHELL: logo, top bar, profile + bell, view toggle
+   --------------------------------------------------------------------------- */
+.gm-logo { align-items: center; padding: 0 0 0 20px; gap: var(--ui-sp-4); }
+.gm-logo img { width: 48px; }
+.gm-aboutlink {
+    margin-top: 0; padding: 4px 8px; font-size: var(--ui-fs-sm);
+    border-radius: var(--ui-r-field); transition: var(--ui-trans);
+}
+
+/* Profile avatar + bell sit in one vertically centred row inside the top bar. */
+.pf-topright {
+    top: 0; right: 16px; height: var(--gm-topbar-h); gap: var(--ui-sp-3); align-items: center;
+}
+.pf-avatar-btn { width: 44px; height: 44px; transition: var(--ui-trans); }
+.pf-avatar-btn:hover { filter: brightness(.92); }
+.pf-avatar-img { border-width: 2px; }
+.pf-bell { width: 40px; height: 40px; }
+.pf-bell .gm-icon { width: 24px; height: 24px; }
+.pf-menu { width: 280px; top: calc(100% - 8px); border-radius: var(--ui-r-card); box-shadow: var(--ui-shadow-md); }
+.pf-menu-head { padding: var(--ui-sp-3) var(--ui-sp-4); gap: var(--ui-sp-3); }
+.pf-menu-avatar { width: 40px; height: 40px; }
+.pf-menu-name { font-size: var(--ui-fs-md); font-weight: var(--ui-fw-medium); }
+.pf-menu-item { padding: 10px var(--ui-sp-4); font-size: var(--ui-fs-md); transition: var(--ui-trans); }
+
+/* Admin | Member switch (sits just left of the bell). */
+.db-view-wrap { top: calc((var(--gm-topbar-h) - 36px) / 2); right: 136px; }
+.db-view-toggle, .db-cream .db-view-toggle { padding: 3px; border-radius: var(--ui-r-pill); gap: 2px; }
+.db-view-btn, .db-cream .db-view-btn {
+    height: 30px; padding: 0 var(--ui-sp-4); border-width: var(--ui-bw); border-radius: var(--ui-r-pill);
+    font-size: var(--ui-fs-sm); line-height: 1; transition: var(--ui-trans);
+}
+.db-view-btn.is-active, .db-cream .db-view-btn.is-active { font-weight: var(--ui-fw-medium); }
+
+/* Search pill in the Group Management top bar. */
+.gm-search {
+    top: var(--gm-topbar-h); width: min(320px, calc(100% - 200px)); height: var(--ui-h-lg);
+    padding: 0 var(--ui-sp-4) 0 var(--ui-sp-3); gap: var(--ui-sp-3); border-radius: var(--ui-r-pill);
+    transition: var(--ui-trans);
+}
+.gm-search-btn .gm-icon { width: 24px; height: 24px; }
+.gm-search input { font-size: var(--ui-fs-md); }
+
+/* ---------------------------------------------------------------------------
+   4. SIDEBAR (one size for the Group Management and Group workspace layouts)
+   --------------------------------------------------------------------------- */
+.gm-sidebar { padding: 14px 12px 20px 8px; }
+.db-shell .gm-sidebar { margin: 0 0 12px 8px; }
+
+.gm-nav { gap: 6px; }
+.gm-nav-item {
+    height: var(--ui-h-lg); padding: 0 0 0 14px;
+    font-size: var(--ui-fs-md); font-weight: var(--ui-fw-normal); line-height: 1;
+    border-radius: var(--ui-r-pill);
+    transition: var(--ui-trans);
+}
+/* Cream workspace pills get a transparent border so the active pill never shifts the label. */
+.db-cream .gm-nav-item { border: var(--ui-bw-strong) solid transparent; }
+.gm-nav-item .gm-icon { width: 22px; height: 22px; }
+.gm-nav-label { padding-left: 22px; }
+.gm-nav-item.is-active { font-weight: var(--ui-fw-medium); }
+
+/* Dark disc behind the active pill (Group Management layout). */
+.gm-nav-item.is-active::after { right: -14px; top: 5px; width: 30px; height: 30px; }
+/* Active pill in the workspace layout. */
+.db-shell .gm-nav-item.is-active { box-shadow: 0 0 0 3px var(--db-active-ring); }
+.db-cream .db-shell .gm-nav-item.is-active { box-shadow: 3px 3px 0 rgba(0, 0, 0, .55); }
+.db-shell.is-collapsed .gm-nav-item.is-active { box-shadow: 0 0 0 2px var(--db-active-ring); }
+.db-cream .gm-shell.is-collapsed .gm-nav-item.is-active { box-shadow: 2px 2px 0 rgba(0, 0, 0, .55); }
+.db-shell .gm-nav-item.is-disabled { opacity: .55; }
+
+/* Hamburger: bars in the Group Management layout, icon in the workspace layout. */
+.gm-shell:not(.db-shell) .gm-hamburger {
+    width: 28px; height: 18px; margin: 2px 0 22px 18px;
+    background:
+        linear-gradient(#000, #000) top / 100% 6px no-repeat,
+        linear-gradient(#000, #000) bottom / 100% 6px no-repeat;
+}
+.gm-shell.is-collapsed:not(.db-shell) .gm-hamburger { margin-left: 10px; }
+.gm-shell.db-shell .gm-hamburger { margin: 0 0 18px 10px; padding: 4px; }
+.gm-shell.db-shell.is-collapsed .gm-hamburger { margin-left: 6px; }
+.gm-hamburger .gm-icon { width: 28px; height: 28px; }
+.gm-hamburger { transition: var(--ui-trans); }
+.gm-hamburger:hover { opacity: .7; }
+
+/* Mobile drawer */
+@media (max-width: 860px) {
+    .gm-shell:not(.is-collapsed) .gm-sidebar { width: min(240px, 85vw); }
+    .gm-logo { padding-left: 12px; gap: var(--ui-sp-2); }
+    .gm-logo img { width: 40px; }
+    .pf-topright { right: 10px; gap: var(--ui-sp-2); }
+    .pf-avatar-btn { width: 40px; height: 40px; }
+    .pf-bell { width: 36px; height: 36px; }
+    .pf-bell .gm-icon { width: 22px; height: 22px; }
+    .pf-menu { width: min(280px, calc(100vw - 20px)); }
+    .db-view-wrap { right: 100px; }
+    .db-view-btn, .db-cream .db-view-btn { padding: 0 var(--ui-sp-3); font-size: var(--ui-fs-xs); }
+    .gm-search { top: calc(var(--gm-topbar-h) + 4px); left: 8px; right: 8px; width: auto; height: var(--ui-h-md); }
+}
+@media (max-width: 520px) {
+    .db-view-wrap { right: 92px; }
+}
+
+/* ---------------------------------------------------------------------------
+   5. PAGE FRAME: content gutters, page titles, section headings, back link, banner
+   --------------------------------------------------------------------------- */
+.gm-main { padding: 0 var(--ui-gutter) var(--ui-sp-6) var(--ui-gutter-left); }
+.db-shell .gm-main { padding-top: 0; }
+.db-banner-area { padding: 0 var(--ui-gutter) var(--ui-sp-4) 8px; }
+
+/* Page title row (Group Management pages) */
+.gm-title-row {
+    margin-left: calc(var(--ui-gutter-left) * -1); margin-bottom: var(--ui-sp-5);
+    padding: var(--ui-sp-3) 0 var(--ui-sp-3) var(--ui-gutter-left);
+    border-bottom-width: var(--ui-bw-strong);
+}
+.gm-main.has-search .gm-title-row { padding-top: 58px; padding-bottom: var(--ui-sp-3); }
+.gm-title { font-size: var(--ui-fs-xl); line-height: var(--ui-lh-tight); }
+.gm-back { margin: 0 0 var(--ui-sp-3); }
+
+/* Section headings: the first heading under the banner on each workspace page, and the
+   headings inside a page. Same size, weight, rule and spacing everywhere. */
+.db-section-title, .db-cream .db-section-title,
+.dt-head, .hs-head, .sm-head, .pp-head {
+    margin: var(--ui-sp-4) 0 var(--ui-sp-3); padding: 0 0 6px 4px;
+    border-bottom-width: var(--ui-bw);
+}
+.db-cream .sr-title { margin: var(--ui-sp-4) 0 var(--ui-sp-3); padding: 0 0 6px 4px; border-bottom-width: var(--ui-bw); }
+.db-section-title, .db-cream .db-section-title, .db-cream .sr-title,
+.dt-title, .hs-title, .db-cream .hs-title, .sm-head .sm-title, .pp-heading,
+.mc-info-title, .db-cream .mc-info-title, .gm-section-title {
+    font-size: var(--ui-fs-lg); font-weight: var(--ui-fw-bold); line-height: var(--ui-lh-tight);
+}
+.dt-title, .hs-title, .sm-head .sm-title { margin: 0; padding: 0; }
+.pp-heading { padding: 0 0 6px 4px; }
+.hs-sub { font-size: var(--ui-fs-sm); }
+.hs-head { padding-bottom: 6px; align-items: flex-end; }
+
+/* Back pill + banner */
+.db-back {
+    margin: 0 0 var(--ui-sp-2) 8px; padding: 4px var(--ui-sp-4); font-size: var(--ui-fs-md);
+    border-radius: var(--ui-r-pill); transition: var(--ui-trans);
+}
+.db-banner, .db-cream .db-banner { padding: var(--ui-sp-3) 28px var(--ui-sp-4); min-height: 0; border-radius: var(--ui-r-banner); }
+.db-banner-title { font-size: var(--ui-fs-xl); line-height: var(--ui-lh-tight); }
+.db-banner-sub { margin: 2px 0 0 40px; font-size: var(--ui-fs-md); }
+.db-banner-total { margin: var(--ui-sp-3) 0 0 96px; font-size: var(--ui-fs-md); }
+.db-banner-total strong { font-weight: var(--ui-fw-medium); }
+
+@media (max-width: 860px) {
+    .gm-main { padding: 0 var(--ui-sp-3) var(--ui-sp-5) var(--ui-sp-2); }
+    .gm-title-row { margin-left: calc(var(--ui-sp-2) * -1); padding-left: var(--ui-sp-2); }
+    .gm-main.has-search .gm-title-row { padding-top: 56px; }
+    .db-banner-area { padding: 0 var(--ui-sp-3) var(--ui-sp-3) var(--ui-sp-2); }
+    .db-banner, .db-cream .db-banner { padding: var(--ui-sp-3) var(--ui-sp-4) var(--ui-sp-3); border-radius: var(--ui-r-card); }
+    .db-banner-sub { margin-left: var(--ui-sp-4); }
+    .db-banner-total { margin-left: var(--ui-sp-5); }
+}
+
+/* ---------------------------------------------------------------------------
+   6. SURFACES: group cards, workspace cards, stat boxes, panels, alerts, empty states
+   --------------------------------------------------------------------------- */
+.gm-cards { gap: var(--ui-sp-4); }
+.gm-card {
+    min-height: 0; padding: var(--ui-sp-4) var(--ui-sp-5) var(--ui-sp-4) 32px;
+    border-width: var(--ui-bw); border-radius: var(--ui-r-card);
+}
+.gm-card-name { font-size: var(--ui-fs-lg); line-height: var(--ui-lh-tight); }
+.gm-card-owner { margin: var(--ui-sp-2) 0 0 48px; font-size: var(--ui-fs-md); gap: var(--ui-sp-3); }
+.gm-badge { padding: 0 10px; font-size: var(--ui-fs-xs); line-height: 1.7; }
+
+.gm-menu-toggle { width: 48px; height: 30px; border-radius: var(--ui-r-pill); transition: var(--ui-trans); }
+.gm-menu-toggle .gm-icon { width: 22px; height: 8px; }
+.gm-menu { width: 176px; box-shadow: var(--ui-shadow-md); }
+.gm-menu-item { padding: 10px var(--ui-sp-3); font-size: var(--ui-fs-sm); transition: var(--ui-trans); }
+
+.db-cards { gap: var(--ui-sp-3); }
+.db-card, .db-cream .db-card {
+    min-height: 0; gap: var(--ui-sp-3); padding: var(--ui-sp-4) var(--ui-sp-5) var(--ui-sp-4) 28px;
+    border-radius: var(--ui-r-card); transition: var(--ui-trans);
+}
+.db-card-name { font-size: var(--ui-fs-lg); line-height: var(--ui-lh-tight); }
+.db-card-total { margin-left: 28px; font-size: var(--ui-fs-md); }
+
+/* Stat boxes: one size + type scale on every page (dashboard, subclass, member, summary). */
+.db-stat, .db-cream .db-stat, .db-stats-4 .db-stat,
+.db-cream .sr-boxes .db-stat, .mc-box, .db-cream .mc-box, .sm-stat {
+    min-height: 88px; padding: var(--ui-sp-3) var(--ui-sp-4); gap: var(--ui-sp-2);
+    border-radius: var(--ui-r-card);
+}
+.db-stat-label, .db-stats-4 .db-stat-label, .db-cream .sr-boxes .db-stat-label,
+.mc-box-label, .db-cream .mc-box-label, .sm-stat-label {
+    font-size: var(--ui-fs-sm); line-height: var(--ui-lh-tight);
+}
+.db-stat-value, .db-stats-4 .db-stat-value, .db-cream .sr-boxes .db-stat-value,
+.mc-box-value, .db-cream .mc-box-value {
+    font-size: var(--ui-fs-md); font-weight: var(--ui-fw-medium);
+}
+.sm-stat-value { font-size: var(--ui-fs-lg); }
+.sm-stat-note { font-size: var(--ui-fs-xs); }
+.db-stats { margin: var(--ui-sp-2) auto var(--ui-sp-4); }
+.db-cream .sr-boxes .db-stat, .db-cream .mc-box { width: 150px; }
+.mc-boxes, .db-cream .mc-boxes, .db-cream .sr-boxes { gap: 4px; margin-top: var(--ui-sp-3); margin-bottom: var(--ui-sp-4); }
+.mc-boxes { margin-left: 0; }
+.sm-stats { gap: var(--ui-sp-3); }
+.sm-grid { gap: var(--ui-sp-5); }
+
+.gm-panel { padding: var(--ui-sp-5); border-radius: var(--ui-r-card); margin-bottom: var(--ui-sp-4); border-width: var(--ui-bw); }
+.gm-history-panel { border-radius: var(--ui-r-card); border-width: var(--ui-bw); padding: var(--ui-sp-4); }
+.gm-code-box { border-radius: var(--ui-r-card); padding: var(--ui-sp-3) var(--ui-sp-4); }
+
+.gm-alert { padding: 10px var(--ui-sp-4); margin: 0 0 var(--ui-sp-4); border-radius: 12px; font-size: var(--ui-fs-md); }
+.db-form-error { margin: 10px 0 0; padding: var(--ui-sp-2) var(--ui-sp-3); border-radius: var(--ui-r-field); font-size: var(--ui-fs-sm); }
+
+.gm-empty, .nt-empty { padding-top: 64px; }
+.gm-empty .gm-icon { width: 96px; height: 96px; }
+.gm-empty-title { font-size: var(--ui-fs-lg); margin-bottom: var(--ui-sp-4); }
+.gm-empty-text { font-size: var(--ui-fs-md); line-height: var(--ui-lh-body); }
+.gm-empty-caption { font-size: var(--ui-fs-lg); }
+.nt-empty { margin-top: 0; font-size: var(--ui-fs-md); }
+
+/* ---------------------------------------------------------------------------
+   7. TOOLBAR CONTROLS: search pills, sort, "Add" bar, filters, chips
+   --------------------------------------------------------------------------- */
+.db-search, .hs-search {
+    height: var(--ui-h-lg); padding: 0 var(--ui-sp-4); gap: var(--ui-sp-3);
+    border-radius: var(--ui-r-pill); transition: var(--ui-trans);
+}
+.db-search .gm-search-btn .gm-icon, .hs-search .gm-search-btn .gm-icon { width: 22px; height: 22px; }
+.db-search input, .hs-search input { font-size: var(--ui-fs-md); }
+.hs-search { height: var(--ui-h-md); }
+
+.db-sort, .db-cream .db-sort {
+    gap: 6px; padding: 6px var(--ui-sp-3); margin: var(--ui-sp-3) 0 var(--ui-sp-1) 6px;
+    font-size: var(--ui-fs-sm); border-radius: var(--ui-r-pill); transition: var(--ui-trans);
+}
+.db-sort .gm-icon, .db-cream .db-sort .gm-icon { width: 18px; height: 18px; }
+
+.db-add, .db-cream .db-add {
+    height: var(--ui-h-md); gap: var(--ui-sp-2); border-radius: var(--ui-r-pill);
+    font-size: var(--ui-fs-md); font-weight: var(--ui-fw-medium); transition: var(--ui-trans);
+}
+.db-add .gm-icon, .db-cream .db-add .gm-icon { width: 20px; height: 20px; }
+.db-cream .db-add { margin: 0 0 var(--ui-sp-3); }
+
+.hs-filters { gap: var(--ui-sp-3); margin-bottom: var(--ui-sp-4); }
+.hs-custom, .sm-custom { gap: var(--ui-sp-2); margin-bottom: var(--ui-sp-3); }
+
+/* Period / filter chips (Summary) */
+.sm-filters { gap: var(--ui-sp-2); margin-bottom: var(--ui-sp-3); }
+.sm-chip {
+    height: var(--ui-h-sm); padding: 0 var(--ui-sp-4); border-radius: var(--ui-r-pill);
+    font-size: var(--ui-fs-sm); transition: var(--ui-trans);
+}
+.sm-chip.is-active { font-weight: var(--ui-fw-medium); }
+.sm-showing { margin: var(--ui-sp-2) 0 var(--ui-sp-3); font-size: var(--ui-fs-sm); }
+.sm-menu { border-radius: var(--ui-r-field); box-shadow: var(--ui-shadow-md); }
+.sm-menu-item { padding: 10px var(--ui-sp-3); font-size: var(--ui-fs-sm); transition: var(--ui-trans); }
+
+/* ---------------------------------------------------------------------------
+   8. BUTTONS
+      Pill buttons (dialog + form actions): 40px.  Page-level buttons: 40px pill.
+      Row-level buttons: 30px pill.  Chips: 34px pill.
+   --------------------------------------------------------------------------- */
+.gm-btn, .gm-modal-create .gm-btn, .gm-modal-join .gm-btn, .gm-modal-narrow .gm-btn, .gm-code-box .gm-btn,
+.db-pill, .cs-modal .db-pill, .hs-modal .db-pill, .db-confirm .db-pill,
+.dt-btn, .pf-save, .pf-upload-btn {
+    height: var(--ui-h-md); min-width: 96px; padding: 0 var(--ui-sp-5);
+    border-radius: var(--ui-r-pill); font-size: var(--ui-fs-md); font-weight: var(--ui-fw-medium); line-height: 1;
+    transition: var(--ui-trans);
+}
+.pf-save { min-width: 140px; border-width: 0; }
+.pf-upload-btn { min-width: 0; height: var(--ui-h-md); padding: 0 var(--ui-sp-5); }
+
+/* page-level actions */
+.db-action, .mc-btn, .db-cream .mc-btn, .mc-viewdetails, .db-cream .mc-viewdetails,
+.hs-btn, .aa-add, .sm-download-btn, .db-cream .sr-list-btn, .nt-markall, .sm-open, .cs-modal .sm-open {
+    height: var(--ui-h-md); padding: 0 var(--ui-sp-4); border-radius: var(--ui-r-pill);
+    font-size: var(--ui-fs-sm); font-weight: var(--ui-fw-medium); line-height: 1;
+    display: inline-flex; align-items: center; justify-content: center;
+    transition: var(--ui-trans);
+}
+.db-action-add, .db-cream .db-action-add { box-shadow: var(--ui-shadow-sm); font-size: var(--ui-fs-sm); }
+.db-action:disabled, .db-cream .db-action:disabled { box-shadow: none; }
+.sm-open, .cs-modal .sm-open { min-width: 180px; }
+.sm-download-btn { border-width: var(--ui-bw); }
+
+/* row-level buttons */
+.hs-view, .db-row-action, .db-row-view, .db-cream .db-modal-list .db-row-action, .db-cream .db-row-view, .db-mini, .sm-selectall,
+.cs-modal .sm-selectall {
+    min-height: var(--ui-h-xs); padding: 0 var(--ui-sp-3); border-radius: var(--ui-r-pill);
+    font-size: var(--ui-fs-sm); font-weight: var(--ui-fw-normal); line-height: 1;
+    display: inline-flex; align-items: center; justify-content: center;
+    transition: var(--ui-trans);
+}
+.db-row-actions { gap: var(--ui-sp-2); }
+.db-link-button { font-size: var(--ui-fs-sm); transition: var(--ui-trans); }
+.db-link-button:hover { opacity: .75; }
+
+/* icon buttons */
+.db-modal-close { width: 32px; height: 32px; border-radius: var(--ui-r-pill); transition: var(--ui-trans); }
+.db-modal-close .gm-icon { width: 20px; height: 20px; }
+.dt-edit-btn { width: 32px; height: 32px; border-radius: var(--ui-r-pill); transition: var(--ui-trans); }
+.pf-eye { width: 32px; height: 32px; transition: var(--ui-trans); }
+.pf-eye .gm-icon { width: 20px; height: 20px; }
+.pf-eye:hover { opacity: .7; }
+
+/* hover / pressed / disabled states shared by every button above */
+:is(.gm-btn, .db-pill, .dt-btn, .pf-save, .pf-upload-btn, .db-action, .mc-btn, .mc-viewdetails, .hs-btn,
+    .aa-add, .sm-download-btn, .sm-chip, .nt-markall, .sm-open, .hs-view, .db-row-action, .db-mini,
+    .sm-selectall, .db-add, .db-action-add):active:not(:disabled) { transform: translateY(1px); }
+:is(.gm-btn, .db-pill, .dt-btn, .pf-save, .db-action, .mc-btn, .mc-viewdetails, .hs-btn, .aa-add,
+    .sm-chip, .nt-markall, .hs-view, .db-mini):disabled { cursor: not-allowed; }
+.hs-btn:disabled, .mc-viewdetails:disabled, .pf-save:disabled, .dt-btn-save:disabled,
+#add-admin-submit:disabled { opacity: .55; }
+
+/* ---------------------------------------------------------------------------
+   9. FORM FIELDS: labels, inputs, selects, textareas, helper + error text
+   --------------------------------------------------------------------------- */
+.gm-field, .db-field, .dt-field, .cs-modal .db-field, .gm-modal-create .gm-field {
+    margin: 0 0 var(--ui-sp-3);
+}
+.gm-label, .db-label, .dt-label, .pf-label, .cs-modal .db-label, .hs-modal .db-label, .gm-modal-create .gm-label {
+    display: block; margin: 0 0 6px 2px; font-size: var(--ui-fs-sm); font-weight: var(--ui-fw-medium); line-height: var(--ui-lh-tight);
+}
+
+.gm-input, .gm-modal-create .gm-input, .pf-form .gm-input,
+.db-input, .cs-modal .db-input, .hs-modal .db-input,
+.dt-input, .hs-select, .hs-date, .sm-date, .db-list-status {
+    height: var(--ui-h-md); padding: 0 var(--ui-sp-3);
+    border-radius: var(--ui-r-field); font-size: var(--ui-fs-md); line-height: 1.3;
+    transition: var(--ui-trans);
+}
+/* Dialog fields have a 2px frame; fields that had no border get the app's black. */
+.gm-input, .gm-modal-create .gm-input, .gm-modal-join .gm-input,
+.db-input, .cs-modal .db-input, .hs-modal .db-input, .dt-input { border-width: var(--ui-bw-strong); border-style: solid; }
+.db-input, .hs-modal .db-input { border-color: #000; }
+.db-input.has-error, .dt-input.has-error { border-color: var(--gm-danger); outline: 0; }
+.db-input.has-error:focus, .dt-input.has-error:focus { outline: 3px solid var(--gm-danger); outline-offset: 1px; }
+.hs-select, .hs-date, .sm-date, .db-list-status { border-width: var(--ui-bw); }
+.pf-form .gm-input { border-width: var(--ui-bw-strong); }
+
+textarea.gm-input, .gm-textarea, textarea.db-input, .cs-modal textarea.db-input, .dt-textarea,
+.gm-modal-create .gm-textarea {
+    height: auto; min-height: 96px; padding: 10px var(--ui-sp-3); resize: vertical;
+}
+.gm-modal-create .gm-textarea { height: 96px; resize: none; }
+.cs-modal textarea.db-input { min-height: 80px; }
+
+/* Selects share one arrow. */
+.gm-select, .gm-modal-create .gm-select, select.db-input, .cs-modal select.db-input, .hs-modal select.db-input,
+.dt-select, .hs-select, .db-list-status {
+    appearance: none; -webkit-appearance: none; cursor: pointer;
+    padding-right: 40px; background-image: var(--ui-chevron); background-repeat: no-repeat;
+    background-position: right 12px center; background-size: 18px;
+}
+.db-list-status { height: var(--ui-h-md); }
+.hs-select { font-weight: var(--ui-fw-medium); }
+.hs-date, .sm-date { height: var(--ui-h-md); font-weight: var(--ui-fw-normal); }
+.hs-modal select#hs-fundid { text-align: left; text-align-last: left; }
+
+.gm-code-input, .gm-modal-join .gm-code-input {
+    height: var(--ui-h-md); max-width: 100%; padding: 0 var(--ui-sp-3); font-size: var(--ui-fs-lg); letter-spacing: .12em;
+}
+.gm-modal-join .gm-code-input { max-width: 100%; font-size: var(--ui-fs-md); }
+.gm-modal-join .gm-code-input:not(:placeholder-shown) { font-size: var(--ui-fs-lg); }
+
+.db-file { height: auto; min-height: var(--ui-h-md); padding: 6px var(--ui-sp-3); font-size: var(--ui-fs-sm); }
+.db-input[readonly] { cursor: default; }
+
+/* helper, required and error text */
+.gm-required, .dt-required, .hs-required, .cs-modal .cs-required, .cs-modal .db-optional, .db-optional,
+.gm-error, .db-error, .cs-modal .db-error, .hs-modal .db-error, .dt-note, .hs-warn, .hs-modal .hs-warn, .pf-help, .pf-hint {
+    font-size: var(--ui-fs-sm); line-height: var(--ui-lh-tight);
+}
+.gm-required, .dt-required, .hs-required, .cs-modal .cs-required, .gm-modal-create .gm-required { margin: 4px 0 0 2px; }
+.gm-error, .db-error, .cs-modal .db-error, .hs-modal .db-error, .field-validation-error, .gm-modal-join .gm-error { margin: 4px 0 0 2px; font-size: var(--ui-fs-sm); }
+.dt-note { margin: 4px 0 0 2px; }
+.db-optional, .cs-modal .db-optional, .db-field .db-optional { display: block; margin: 2px 0 0 2px; }
+.pf-help { margin: 6px 0 0 2px; }
+.db-pill-info { margin: var(--ui-sp-3) 0 0; padding: var(--ui-sp-3) var(--ui-sp-4); border-radius: var(--ui-r-card); font-size: var(--ui-fs-sm); }
+.db-pill-note { font-size: var(--ui-fs-xs); }
+
+/* checkboxes */
+.db-check { width: 18px; height: 18px; transition: var(--ui-trans); }
+.cs-modal .sm-table .db-check, .aa-row .db-check { width: 18px; height: 18px; }
+
+/* Edit Profile page */
+.pf-wrap { max-width: 880px; padding: var(--ui-sp-3) 0 0 var(--ui-sp-2); }
+.pf-form { gap: 0 var(--ui-sp-6); }
+.pf-col { gap: var(--ui-sp-4); }
+.pf-avatar-row { gap: var(--ui-sp-4); }
+.pf-avatar-lg { width: 80px; height: 80px; }
+.pf-actions { margin-top: var(--ui-sp-5); }
+.pf-toast { padding: 10px var(--ui-sp-4); border-radius: 12px; font-size: var(--ui-fs-sm); box-shadow: var(--ui-shadow-md); }
+@media (max-width: 860px) {
+    .pf-wrap { padding-left: 0; }
+    .pf-form { gap: var(--ui-sp-4) 0; }
+    .pf-avatar-lg { width: 72px; height: 72px; }
+}
+
+/* ---------------------------------------------------------------------------
+   10. TABLES: one cell padding + type scale for every table
+   --------------------------------------------------------------------------- */
+/* key / value tables */
+.db-info th, .db-info td, .db-cream .sr-info th, .db-cream .sr-info td,
+.mc-info th, .mc-info td, .db-cream .mc-info th, .db-cream .mc-info td, .dt-table th, .dt-table td {
+    padding: 10px var(--ui-sp-3); font-size: var(--ui-fs-md); line-height: var(--ui-lh-body);
+}
+.db-info th, .db-cream .sr-info th, .mc-info th, .db-cream .mc-info th { width: 180px; font-weight: var(--ui-fw-bold); }
+.dt-table th { width: 180px; min-width: 0; }
+.dt-code { font-size: var(--ui-fs-md); }
+.dt-copy { font-size: var(--ui-fs-sm); transition: var(--ui-trans); }
+.dt-hint, .db-action-note { font-size: var(--ui-fs-sm); }
+
+/* data grids */
+.gm-table th, .gm-table td, .db-list-table th, .db-list-table td, .hs-table th, .hs-table td,
+.db-cream .hs-table th, .db-cream .hs-table td, .db-history-table th, .db-history-table td {
+    padding: 10px var(--ui-sp-3); font-size: var(--ui-fs-sm); line-height: var(--ui-lh-body);
+}
+.db-list-table th { font-weight: var(--ui-fw-bold); }
+.db-list-table td:first-child { padding-left: var(--ui-sp-3); }
+.db-list-table th.db-check-col, .db-list-table td.db-check-col { padding: 10px 4px; }
+.db-list-table td.db-check-col + td { padding-left: var(--ui-sp-2); }
+.hs-table td:first-child { padding-left: var(--ui-sp-3); }
+.sm-table td:first-child, .sm-table th:first-child { padding-left: var(--ui-sp-3); }
+.db-history-table td:first-child { padding-left: var(--ui-sp-3); }
+.db-cream .db-modal-list .db-list-table thead th, .db-cream .db-modal-list .db-list-table tbody td {
+    padding: 10px var(--ui-sp-3); font-size: var(--ui-fs-sm);
+}
+.db-cream .db-modal-list .db-list-table tbody td:first-child { padding-left: var(--ui-sp-3); }
+.db-cream .db-modal-list .db-list-table th:first-child, .db-cream .db-modal-list .db-list-table th:nth-child(2) { font-weight: var(--ui-fw-bold); }
+.hs-table td, .db-cream .hs-table td { font-weight: var(--ui-fw-normal); }
+.db-status, .db-pending-tag, .db-muted { font-size: inherit; }
+.db-pending-tag, .db-list-table .db-pending-tag, .db-muted { font-size: var(--ui-fs-xs); }
+.db-paystatus, .db-cream .db-paystatus, .mc-paystatus, .db-cream .mc-paystatus { font-size: var(--ui-fs-lg); margin: var(--ui-sp-4) 0 var(--ui-sp-3) 4px; }
+.db-list-empty { font-size: var(--ui-fs-sm); }
+.db-cream .db-list-empty, .cs-modal .db-list-empty { font-size: var(--ui-fs-sm); }
+.hs-pager { font-size: var(--ui-fs-sm); gap: var(--ui-sp-3); }
+.hs-pager > div { gap: var(--ui-sp-3); }
+.hs-intro { font-size: var(--ui-fs-sm); }
+.db-admin-bar { gap: var(--ui-sp-3); margin: var(--ui-sp-4) 0 0 4px; }
+.db-actions { margin-left: 4px; }
+.db-actions-end { margin-top: var(--ui-sp-5); }
+.mc-member, .db-cream .mc-member { font-size: var(--ui-fs-lg); margin: var(--ui-sp-2) 0 0; }
+.mc-statusrow { gap: var(--ui-sp-4); }
+.mc-review { gap: var(--ui-sp-3); }
+.mc-detail th, .mc-detail td { padding: 10px var(--ui-sp-3); font-size: var(--ui-fs-md); }
+.mc-modal-member, .hs-detail dt { font-size: var(--ui-fs-md); }
+.hs-detail { gap: var(--ui-sp-2) var(--ui-sp-3); }
+.hs-detail dd { font-size: var(--ui-fs-md); }
+.mc-proof p { font-size: var(--ui-fs-md); }
+.sm-legend { font-size: var(--ui-fs-sm); }
+.sm-chart-total figcaption { font-size: var(--ui-fs-xs); }
+
+/* ---------------------------------------------------------------------------
+   11. MODALS
+       Width: sm 400 | md 520 | lg 680 | xl 920.  Padding 24px. 16px radius. Same shadow,
+       overlay, header/body/footer spacing, title size and field spacing everywhere.
+   --------------------------------------------------------------------------- */
+.gm-modal, .db-modal, .gm-modal.dt-modal, .cs-modal, .hs-modal {
+    max-height: calc(100vh - 24px); max-height: calc(100dvh - 24px);
+    border-radius: var(--ui-r-card); border-width: var(--ui-bw);
+    box-shadow: var(--ui-shadow-lg);
+}
+#add-admin-modal { border-radius: var(--ui-r-card); }
+
+/* widths */
+.gm-modal-narrow, .gm-modal-join, .db-modal-narrow, .hs-modal { width: min(var(--ui-modal-sm), calc(100% - 24px)); max-width: var(--ui-modal-sm); }
+.db-modal, .cs-modal { width: min(var(--ui-modal-md), calc(100% - 24px)); max-width: none; }
+.gm-modal-wide, .gm-modal-create { width: min(var(--ui-modal-lg), calc(100% - 24px)); max-width: var(--ui-modal-lg); }
+.gm-modal.dt-modal, .db-modal-list, .mc-modal, #add-admin-modal { width: min(var(--ui-modal-lg), calc(100% - 24px)); max-width: none; }
+.db-modal-wide { width: min(var(--ui-modal-xl), calc(100% - 24px)); }
+/* narrow variants must stay narrow (they also carry .db-modal) */
+.db-modal.db-modal-narrow, .db-modal.hs-modal { width: min(var(--ui-modal-sm), calc(100% - 24px)); }
+
+/* overlay */
+.gm-modal::backdrop { background: rgba(251, 235, 219, .6); }
+.db-modal::backdrop, .cs-modal::backdrop, .hs-modal::backdrop, #add-admin-modal::backdrop,
+.db-cream .db-modal-list::backdrop { background: rgba(255, 255, 255, .6); }
+
+/* Open animation: short fade + 8px rise. Disabled for reduced-motion users (see bottom). */
+@keyframes ui-pop { from { opacity: 0; transform: translateY(8px) scale(.985); } to { opacity: 1; transform: none; } }
+@keyframes ui-fade { from { opacity: 0; } to { opacity: 1; } }
+dialog.gm-modal[open], dialog.db-modal[open] { animation: ui-pop .18s ease-out; }
+dialog.gm-modal[open]::backdrop, dialog.db-modal[open]::backdrop { animation: ui-fade .18s ease-out; }
+
+/* gm-modal family (Create Group / Join Group / Confirm / Edit Group Details) */
+.gm-modal-form, .gm-modal-narrow .gm-modal-form, .gm-modal-create .gm-modal-form { padding: var(--ui-sp-5); }
+.gm-modal-join .gm-modal-form { padding: var(--ui-sp-5); }
+.gm-modal-title, .gm-modal-narrow .gm-modal-title, .gm-modal-create .gm-modal-title, .gm-modal-join .gm-modal-title,
+.dt-modal-title, .db-modal-title, .cs-modal .db-modal-title, .hs-modal .db-modal-title, .db-cream .db-modal-list .db-modal-title,
+#add-admin-modal .db-modal-title, .mc-modal-title {
+    margin: 0 0 var(--ui-sp-3); font-size: var(--ui-fs-lg); font-weight: var(--ui-fw-bold); line-height: var(--ui-lh-tight); text-align: left;
+}
+.gm-modal-create .gm-modal-title, .gm-modal-create .gm-validation-summary, .gm-modal-create .gm-field { margin-left: 0; margin-right: 0; }
+.gm-modal-create .gm-modal-title { margin-bottom: var(--ui-sp-3); }
+.gm-modal-create .gm-field:has(.gm-textarea) { margin-top: 0; }
+.gm-modal-text, .gm-modal-join .gm-modal-text {
+    margin: 0 0 var(--ui-sp-4); font-size: var(--ui-fs-md); line-height: var(--ui-lh-body); text-align: left;
+}
+.gm-modal-narrow:not(.gm-modal-join) .gm-modal-text { text-align: center; }
+.gm-modal-actions, .gm-modal-create .gm-modal-actions, .gm-modal-join .gm-modal-actions {
+    margin: var(--ui-sp-5) 0 0; gap: var(--ui-sp-3);
+}
+.gm-validation-summary { font-size: var(--ui-fs-sm); }
+
+/* Edit Group Details (dt-modal) */
+.dt-form { padding: var(--ui-sp-5); }
+.dt-field { margin: 0 0 var(--ui-sp-3); }
+.dt-required { margin-left: 2px; }
+.dt-actions { margin-top: var(--ui-sp-5); gap: var(--ui-sp-3); }
+.dt-modal-title { margin-bottom: var(--ui-sp-4); }
+.dt-form .gm-alert { margin: 0 0 var(--ui-sp-3); }
+
+/* db-modal family (head / body / foot) */
+.db-modal-head, .cs-modal .db-modal-head, .hs-modal .db-modal-head, .db-cream .db-modal-list .db-modal-head, #add-admin-modal .db-modal-head {
+    padding: var(--ui-sp-4) var(--ui-sp-5) var(--ui-sp-3);
+}
+.db-modal-head .db-modal-title { margin: 0; }
+.hs-modal .db-modal-head, .cs-modal .db-modal-head { justify-content: flex-start; }
+.db-modal-body, .cs-modal .db-modal-body, .hs-modal .db-modal-body, #add-admin-modal .db-modal-body { padding: var(--ui-sp-2) var(--ui-sp-5) var(--ui-sp-3); }
+.cs-modal .db-modal-body { min-height: 0; }
+.db-modal-list .db-modal-body, #add-admin-modal .db-modal-body { min-height: 320px; }
+.db-modal-foot, .cs-modal .db-modal-foot, .hs-modal .db-modal-foot, #add-admin-modal .db-modal-foot {
+    padding: var(--ui-sp-3) var(--ui-sp-5) var(--ui-sp-5); gap: var(--ui-sp-3);
+}
+.db-modal-form, .cs-modal .db-modal-form, .hs-modal .db-modal-form { max-height: calc(100vh - 26px); max-height: calc(100dvh - 26px); }
+.db-label { margin-top: var(--ui-sp-2); }
+.db-confirm { padding: var(--ui-sp-5); }
+.db-confirm p { font-size: var(--ui-fs-md); }
+.db-confirm-actions { gap: var(--ui-sp-3); margin-top: var(--ui-sp-4); }
+.db-field-row, .cs-modal .db-field-row { gap: 0 var(--ui-sp-4); }
+
+/* Member list / Add Admin tools */
+.db-list-tools { gap: var(--ui-sp-3); margin: var(--ui-sp-3) 0 var(--ui-sp-3); }
+.db-list-search, .db-cream .db-modal-list .db-list-search {
+    height: var(--ui-h-md); padding: 0 var(--ui-sp-3); gap: var(--ui-sp-2); border-radius: var(--ui-r-field); transition: var(--ui-trans);
+}
+.db-list-search .gm-icon { width: 20px; height: 20px; }
+.db-list-search input { font-size: var(--ui-fs-md); }
+.db-modal-list .db-list-status { min-width: 170px; }
+
+/* Create Subclass: Select Members screen */
+.cs-modal .sm-title { font-size: var(--ui-fs-md); padding: 8px 0; width: auto; min-width: 180px; border-radius: var(--ui-r-pill); }
+.sm-search, .cs-modal .sm-search { height: var(--ui-h-sm); padding: 0 var(--ui-sp-3); gap: var(--ui-sp-2); font-size: var(--ui-fs-sm); border-radius: var(--ui-r-pill); }
+.sm-search .gm-icon, .cs-modal .sm-search .gm-icon { width: 16px; height: 16px; }
+.sm-search input, .cs-modal .sm-search input { width: 180px; font-size: var(--ui-fs-sm); }
+.cs-modal .sm-table thead th, .cs-modal .sm-table tbody td { padding: 8px var(--ui-sp-3); font-size: var(--ui-fs-sm); }
+.cs-modal .gm-table-wrap { max-height: 280px; }
+.cs-modal .sm-count, .sm-count { font-size: var(--ui-fs-xs); }
+.cs-modal .db-list-empty { font-size: var(--ui-fs-sm); }
+.cs-modal .db-modal-body { padding-top: 0; }
+
+/* Add Income / Expense, View Details */
+.hs-modal .db-modal-title { text-align: left; }
+.hs-modal .hs-intro { margin: 0 0 var(--ui-sp-2); font-size: var(--ui-fs-sm); text-align: left; }
+.hs-modal .db-form-error { font-size: var(--ui-fs-sm); }
+.hs-proof-label { font-size: var(--ui-fs-md); }
+.mc-modal-title { width: auto; font-size: var(--ui-fs-lg); }
+.mc-modal-foot { padding-top: var(--ui-sp-3); }
+.mc-proof { min-height: 120px; border-radius: var(--ui-r-field); }
+
+/* small screens */
+@media (max-width: 600px) {
+    .gm-modal-form, .gm-modal-create .gm-modal-form, .gm-modal-join .gm-modal-form, .dt-form { padding: var(--ui-sp-4); }
+    .db-modal-head, .cs-modal .db-modal-head, .hs-modal .db-modal-head { padding: var(--ui-sp-3) var(--ui-sp-4) var(--ui-sp-2); }
+    .db-modal-body, .cs-modal .db-modal-body, .hs-modal .db-modal-body, #add-admin-modal .db-modal-body { padding: var(--ui-sp-2) var(--ui-sp-4); }
+    .db-modal-foot, .cs-modal .db-modal-foot, .hs-modal .db-modal-foot, #add-admin-modal .db-modal-foot { padding: var(--ui-sp-3) var(--ui-sp-4) var(--ui-sp-4); }
+    .gm-modal-create .gm-modal-title, .gm-modal-create .gm-validation-summary, .gm-modal-create .gm-field { margin-left: 0; margin-right: 0; }
+    .gm-modal-create .gm-modal-title { font-size: var(--ui-fs-lg); }
+    .gm-btn, .gm-modal-create .gm-btn, .gm-modal-join .gm-btn, .db-pill, .dt-btn { height: var(--ui-h-md); font-size: var(--ui-fs-md); min-width: 88px; padding: 0 var(--ui-sp-4); }
+}
+
+/* ---------------------------------------------------------------------------
+   12. NOTIFICATIONS, LISTS, MISC INTERACTIVE ELEMENTS
+   --------------------------------------------------------------------------- */
+.nt-item, .pf-bell-item { transition: var(--ui-trans); }
+.pf-bell, .pf-bell-link, .sm-menu-item, .gm-menu-item, .pp-sort-item, .pp-sort-btn, .pp-suggest-item { transition: var(--ui-trans); }
+.gm-card-name a, .gm-back, .gm-aboutlink { transition: var(--ui-trans); }
+.gm-nav-item:active:not(:disabled), .db-card:active { transform: none; }
+
+/* ---------------------------------------------------------------------------
+   13. REDUCED MOTION
+   --------------------------------------------------------------------------- */
+@media (prefers-reduced-motion: reduce) {
+    dialog.gm-modal[open], dialog.db-modal[open],
+    dialog.gm-modal[open]::backdrop, dialog.db-modal[open]::backdrop { animation: none; }
+    :is(.gm-btn, .db-pill, .dt-btn, .pf-save, .pf-upload-btn, .db-action, .mc-btn, .mc-viewdetails, .hs-btn,
+        .aa-add, .sm-download-btn, .sm-chip, .nt-markall, .sm-open, .hs-view, .db-row-action, .db-mini,
+        .sm-selectall, .db-add, .db-action-add):active:not(:disabled) { transform: none; }
+}
+
+/* =====================================================================================
+   14. SHARED SHELL: ONE SIDEBAR, ONE HEADER, ONE LOGO (all layouts)
+   The Group Management sidebar is the reference. The group workspace uses the same
+   component: same position (directly under the logo), width, height, pills, active
+   marker and collapse behaviour. In the workspace the banner now sits in the content
+   column beside the sidebar instead of spanning above it, so the sidebar can start in
+   the same place on every page.
+   ===================================================================================== */
+.gm-body { background: #fbebdb; }                       /* existing cream, now on every page */
+html:has(dialog[open]) { overflow: hidden; }            /* no page scroll behind any open modal */
+
+/* grid */
+.gm-shell { grid-template-columns: var(--gm-sidebar-w) minmax(0, 1fr); grid-template-rows: var(--gm-topbar-h) 1fr; }
+.gm-shell.is-collapsed { grid-template-columns: var(--gm-sidebar-w-collapsed) minmax(0, 1fr); }
+.db-shell {
+    grid-template-rows: var(--gm-topbar-h) auto 1fr;
+    grid-template-areas: "logo top" "side banner" "side main";
+}
+.db-banner-area { padding: 0 var(--ui-gutter) var(--ui-sp-4) var(--ui-gutter-left); }
+.db-back { margin: 0 0 var(--ui-sp-2) 0; }
+.db-shell .gm-main { padding-top: 0; }
+
+/* logo (the image contains the name, so nothing is written beside it) */
+.gm-logo { align-items: center; gap: var(--ui-sp-3); padding: 0 0 0 16px; min-width: 0; }
+.gm-logo > a:first-child { display: flex; align-items: center; flex: none; border-radius: var(--ui-r-field); }
+.gm-logo-img, .gm-logo img { display: block; width: auto; height: 40px; max-width: none; }
+.navbar-brand .gm-logo-img { height: 36px; }
+
+/* sidebar: identical container everywhere, never scrolls */
+.gm-sidebar, .db-shell .gm-sidebar, .db-cream .gm-sidebar {
+    position: fixed; top: var(--gm-topbar-h); left: 0; z-index: 30;
+    width: var(--gm-sidebar-w); display: flex; flex-direction: column;
+    height: calc(100vh - var(--gm-topbar-h)); height: calc(100dvh - var(--gm-topbar-h)); min-height: 0;
+    margin: 0; padding: 14px 12px 16px 8px; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain;
+    scrollbar-width: thin; transition: width .2s ease;
+    background: #fbf3ea; border: 3px solid #000; border-left: 0; border-bottom: 0; border-radius: 0 28px 0 0;
+    box-shadow: 10px 0 18px rgba(80, 55, 35, .28);
+}
+.gm-shell.is-collapsed .gm-sidebar { padding: 14px 8px 16px 6px; }
+.gm-shell.is-collapsed .gm-sidebar { width: var(--gm-sidebar-w-collapsed); }
+
+.gm-hamburger, .gm-shell.db-shell .gm-hamburger, .gm-shell:not(.db-shell) .gm-hamburger {
+    display: block; flex: none; box-sizing: content-box; width: 28px; height: 18px; padding: 8px;
+    margin: 0 0 14px 10px; border: 0; cursor: pointer; border-radius: var(--ui-r-field);
+    background:
+        linear-gradient(#000, #000) top / 100% 6px no-repeat content-box,
+        linear-gradient(#000, #000) bottom / 100% 6px no-repeat content-box;
+}
+.gm-shell.is-collapsed .gm-hamburger, .gm-shell.is-collapsed:not(.db-shell) .gm-hamburger, .gm-shell.db-shell.is-collapsed .gm-hamburger { margin-left: 6px; }
+.gm-hamburger .gm-icon { display: none; }
+.gm-hamburger:focus-visible { outline: 3px solid #000; outline-offset: 2px; }
+
+.gm-nav { flex: 0 0 auto; gap: 6px; align-content: start; grid-auto-rows: max-content; }
+.gm-nav li { position: relative; }
+.gm-nav-item, .db-cream .gm-nav-item, .db-shell .gm-nav-item {
+    height: var(--ui-h-lg); padding: 0 0 0 14px; border: var(--ui-bw-strong) solid #000; border-radius: var(--ui-r-pill);
+    background: #fff; color: #000; font-size: var(--ui-fs-md); box-shadow: none; z-index: auto;
+}
+.gm-nav-item:hover, .db-cream .gm-nav-item:hover { background: #f6e6d6; color: #000; }
+.gm-nav-item.is-active, .db-cream .gm-nav-item.is-active, .db-shell .gm-nav-item.is-active,
+.db-cream .db-shell .gm-nav-item.is-active, .db-shell.is-collapsed .gm-nav-item.is-active, .db-cream .gm-shell.is-collapsed .gm-nav-item.is-active {
+    background: #e8d5c3; color: #000; box-shadow: none; font-weight: var(--ui-fw-medium);
+}
+.gm-nav-item.is-active::after {
+    content: ""; position: absolute; z-index: -1; right: -11px; top: 7px; width: 28px; height: 28px;
+    border-radius: 50%; background: #493324;
+}
+.gm-nav-item:focus-visible { outline: 3px solid #000; outline-offset: 2px; }
+.db-nav-rail-icon, .db-shell.is-collapsed .db-nav-rail-icon { display: block; }
+.db-nav-rail-icon { line-height: 0; }
+.db-nav-plain .gm-nav-label, .gm-nav-label { padding-left: 22px; }
+.gm-shell.is-collapsed .gm-nav-label { display: none; }
+.gm-shell.is-collapsed .gm-nav-item { padding: 0; justify-content: center; }
+.gm-shell.is-collapsed .gm-nav-item.is-active::after { display: none; }
+
+/* short screens: shrink the pills so every item still fits without a scrollbar */
+@media (max-height: 640px) {
+    .gm-sidebar, .db-shell .gm-sidebar, .db-cream .gm-sidebar { padding-top: 10px; padding-bottom: 10px; }
+    .gm-hamburger, .gm-shell.db-shell .gm-hamburger, .gm-shell:not(.db-shell) .gm-hamburger { margin-bottom: 8px; padding: 6px; }
+    .gm-nav { gap: 4px; }
+    .gm-nav-item, .db-cream .gm-nav-item, .db-shell .gm-nav-item { height: 38px; font-size: var(--ui-fs-sm); }
+    .gm-nav-item.is-active::after { top: 4px; }
+}
+@media (max-height: 500px) {
+    .gm-nav { gap: 3px; }
+    .gm-nav-item, .db-cream .gm-nav-item, .db-shell .gm-nav-item { height: 34px; }
+    .gm-nav-item .gm-icon { width: 18px; height: 18px; }
+}
+
+/* header: profile + bell never overlap the toggle or the logo row */
+.pf-topright { z-index: 40; }
+.db-view-wrap { z-index: 41; }
+
+/* dropdowns / popovers open with one short, subtle motion */
+@keyframes ui-drop { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+.pf-menu:not([hidden]), .pf-bell-panel:not([hidden]), .gm-menu:not([hidden]), .sm-menu:not([hidden]),
+.pp-sort-menu:not([hidden]), .pp-suggest:not([hidden]) { animation: ui-drop .14s ease-out; }
+
+/* cards: one border, one hover */
+.nt-item { border: var(--ui-bw) solid #000; }
+.nt-item.is-unread { border-left-width: 6px; }
+.gm-card, .db-card, .db-cream .db-card { transition: var(--ui-trans); }
+.gm-card:hover, .db-card:hover, .db-cream .db-card:hover { box-shadow: var(--ui-shadow-sm); }
+
+/* toasts */
+.pf-toast { border-radius: 12px; }
+
+/* mobile: collapsed rail by default, expanded drawer overlays the page */
+@media (max-width: 860px) {
+    .gm-shell, .gm-shell.is-collapsed { grid-template-columns: var(--gm-sidebar-w-collapsed) minmax(0, 1fr); }
+    .gm-shell:not(.is-collapsed) .gm-sidebar, .gm-shell:not(.is-collapsed) .db-cream .gm-sidebar {
+        position: fixed; top: var(--gm-topbar-h); left: 0; z-index: 30; width: min(240px, 85vw);
+        height: calc(100vh - var(--gm-topbar-h)); height: calc(100dvh - var(--gm-topbar-h)); border-radius: 0 24px 0 0;
+    }
+    .gm-shell:not(.is-collapsed) .gm-nav-label { display: block; }
+    .gm-shell:not(.is-collapsed) .gm-nav-item { padding: 0 0 0 14px; justify-content: flex-start; }
+    .gm-shell:not(.is-collapsed) .gm-nav-item.is-active::after { display: block; }
+    .gm-logo { padding-left: 10px; gap: var(--ui-sp-2); }
+    .gm-logo-img, .gm-logo img { height: 30px; }
+    .gm-aboutlink { padding: 4px; }
+    .db-banner-area { padding: 0 var(--ui-sp-3) var(--ui-sp-3) var(--ui-sp-2); }
+}
+@media (max-width: 520px) {
+    .gm-logo-img, .gm-logo img { height: 26px; }
+    .gm-aboutlink { font-size: var(--ui-fs-xs); }
+}
+
+/* =====================================================================
+   15. ROUND 3 ADDITIONS
+   ===================================================================== */
+
+/* 15.1 Toasts: floating, bottom-centre, never take layout space */
+.ui-toasts {
+    position: fixed; left: 50%; bottom: max(20px, env(safe-area-inset-bottom)); transform: translateX(-50%);
+    z-index: 2000; display: flex; flex-direction: column-reverse; align-items: center; gap: 10px;
+    width: min(440px, calc(100vw - 24px)); pointer-events: none;
+}
+.ui-toast {
+    pointer-events: auto; display: flex; align-items: flex-start; gap: 10px; width: 100%;
+    padding: 12px 12px 12px 14px; border-radius: 14px; border: 2px solid #000; background: #fff; color: #000;
+    font-size: var(--ui-fs-sm); line-height: 1.4; box-shadow: 0 10px 24px rgba(60, 40, 25, .28);
+    opacity: 0; transform: translateY(14px) scale(.98);
+    transition: opacity .22s ease, transform .22s ease;
+}
+.ui-toast.is-in { opacity: 1; transform: none; }
+.ui-toast.is-out { opacity: 0; transform: translateY(10px) scale(.98); }
+.ui-toast-icon { flex: 0 0 22px; width: 22px; height: 22px; margin-top: 1px; }
+.ui-toast-icon svg { width: 22px; height: 22px; display: block; }
+.ui-toast-text { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.ui-toast-close {
+    flex: 0 0 28px; width: 28px; height: 28px; margin: -3px 0; border: 0; border-radius: 50%;
+    background: transparent; color: inherit; font-size: 20px; line-height: 1; cursor: pointer;
+}
+.ui-toast-close:hover { background: rgba(0, 0, 0, .08); }
+.ui-toast-close:focus-visible { outline: 3px solid #000; outline-offset: 1px; }
+.ui-toast-success { background: #e6f4ea; color: #14532d; border-color: #14532d; }
+.ui-toast-error { background: #fdecea; color: #7f1d1d; border-color: #7f1d1d; }
+.ui-toast-warning { background: #fff4d6; color: #7a4a00; border-color: #7a4a00; }
+@media (prefers-reduced-motion: reduce) { .ui-toast { transition: opacity .01s; transform: none; } }
+
+/* 15.2 Sidebar: no disc / square behind the active item. Clean subtle fill only. */
+.gm-nav-item.is-active::after,
+.gm-shell.is-collapsed .gm-nav-item.is-active::after,
+.gm-shell:not(.is-collapsed) .gm-nav-item.is-active::after { content: none; display: none; }
+.gm-nav-item.is-active { background: #e8d5c3; box-shadow: none; font-weight: var(--ui-fw-medium); }
+.db-shell .gm-nav-item.is-active,
+.db-cream .db-shell .gm-nav-item.is-active,
+.db-shell.is-collapsed .gm-nav-item.is-active,
+.db-cream .gm-shell.is-collapsed .gm-nav-item.is-active { box-shadow: none; }
+
+/* 15.3 Group cards: owner avatar + trash countdown */
+.gm-card-owner { margin-left: 0; flex-wrap: wrap; align-items: center; }
+.gm-owner-avatar {
+    flex: 0 0 36px; width: 36px; height: 36px; border-radius: 50%; overflow: hidden; border: 2px solid #000;
+    background: #fff; display: inline-flex; align-items: center; justify-content: center; color: #493324;
+}
+.gm-owner-avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.gm-owner-avatar .gm-icon { width: 24px; height: 24px; }
+.gm-owner-name { min-width: 0; overflow-wrap: anywhere; font-size: var(--ui-fs-md); }
+.gm-trash-meta { margin: var(--ui-sp-2) 0 0; font-size: var(--ui-fs-sm); color: #5b4636; display: flex; flex-wrap: wrap; gap: 4px 8px; }
+.gm-trash-meta.is-soon { color: #92400e; font-weight: var(--ui-fw-medium); }
+.gm-trash-meta.is-expired { color: #991b1b; font-weight: var(--ui-fw-medium); }
+
+/* 15.4 Modal close button: visible, high contrast, comfortable target */
+.db-modal-close {
+    width: 40px; height: 40px; flex: 0 0 40px; border: 2px solid #000; background: #fff; color: #000;
+    display: inline-flex; align-items: center; justify-content: center; border-radius: 50%; cursor: pointer;
+}
+.db-modal-close .gm-icon { width: 18px; height: 18px; }
+.db-modal-close:hover { background: #e8d5c3; }
+.db-modal-close:focus-visible { outline: 3px solid #000; outline-offset: 2px; }
+
+/* 15.5 Shared small bits used by the new pages */
+.ui-chip { display: inline-block; padding: 2px 10px; border: 1px solid #000; border-radius: 999px; background: #fff; font-size: var(--ui-fs-xs); }
+.ui-chip-ok { background: #e6f4ea; } .ui-chip-bad { background: #fdecea; } .ui-chip-wait { background: #fff4d6; }
+.ui-avatar { border-radius: 50%; overflow: hidden; border: 2px solid #000; background: #fff; display: inline-flex; align-items: center; justify-content: center; color: #493324; }
+.ui-avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.ui-filters { display: flex; flex-wrap: wrap; gap: var(--ui-sp-2); margin: 0 0 var(--ui-sp-4); }
+.ui-filters input, .ui-filters select { height: 40px; padding: 0 12px; border: 2px solid #000; border-radius: 10px; background: #fff; font: inherit; min-width: 0; }
+.ui-filters input[type=search] { flex: 1 1 200px; }
+.ui-filters button { height: 40px; padding: 0 16px; border: 2px solid #000; border-radius: 10px; background: #e8d5c3; font: inherit; cursor: pointer; }
+.ui-pwreq { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 2px; font-size: var(--ui-fs-xs); color: #5b4636; }
+.ui-pwreq li::before { content: "\25CB"; display: inline-block; width: 1.3em; }
+.ui-pwreq li.is-met { color: #14532d; }
+.ui-pwreq li.is-met::before { content: "\2713"; font-weight: 700; }
+
+/* 15.6 Scroll / viewport: let long pages scroll, nothing forced hidden globally */
+html, body { min-height: 100%; }
+.gm-body { min-height: 100dvh; }
+.gm-main { min-width: 0; min-height: 0; }
+img, svg, video { max-width: 100%; }
+@media (max-width: 860px) { .gm-main { overflow-x: clip; } }
+
+/* 15.7 Dynamic viewport units (mobile browser bars no longer add phantom scroll height) */
+@supports (height: 100dvh) {
+    .gm-shell { min-height: 100dvh; }
+    .gm-sidebar, .db-shell .gm-sidebar, .db-cream .gm-sidebar { min-height: 0; }
+    dialog.gm-modal, dialog.db-modal { max-height: calc(100dvh - 24px); }
+    .db-modal-form, .cs-modal .db-modal-form, .hs-modal .db-modal-form { max-height: calc(100dvh - 26px); }
+    .dt-form { max-height: calc(100dvh - 24px); }
+    #auth { min-height: 100dvh; }
+}
+dialog.gm-modal, dialog.db-modal { max-width: calc(100vw - 24px); overflow: auto; }
+
+/* 15.8 Edit Profile */
+.pf-title-row { display: flex; align-items: center; gap: var(--ui-sp-4); flex-wrap: wrap; }
+.pf-back {
+    display: inline-flex; align-items: center; gap: 6px; height: 40px; padding: 0 16px 0 10px;
+    border: 2px solid #000; border-radius: 999px; background: #fff; color: #000; text-decoration: none; font-weight: var(--ui-fw-medium);
+}
+.pf-back .gm-icon { width: 20px; height: 20px; }
+.pf-back:hover { background: #e8d5c3; }
+.pf-back:focus-visible { outline: 3px solid #000; outline-offset: 2px; }
+.pf-opt { font-weight: 400; color: #5b4636; font-size: var(--ui-fs-xs); }
+.pf-wrap { padding-left: 0; max-width: 1040px; }
+.pf-form { gap: var(--ui-sp-5) 48px; align-items: start; }
+.pf-col { background: #fbf3ea; border: 2px solid #000; border-radius: 18px; padding: var(--ui-sp-5); gap: var(--ui-sp-4); }
+.pf-wrap textarea.gm-input { min-height: 84px; resize: vertical; }
+@media (max-width: 760px) { .pf-form { grid-template-columns: minmax(0, 1fr); } .pf-col { padding: var(--ui-sp-4); } }
+
+/* 15.9 People: View button + member profile card */
+.pp-view {
+    flex: none; height: 34px; padding: 0 16px; border: 2px solid #000; border-radius: 999px; background: #fff; color: #000;
+    font: inherit; font-size: var(--ui-fs-sm); cursor: pointer;
+}
+.pp-view:hover { background: #e8d5c3; }
+.pp-view:focus-visible { outline: 3px solid #000; outline-offset: 2px; }
+.mv-head { display: flex; align-items: center; justify-content: space-between; gap: var(--ui-sp-3); }
+.mv-top { display: flex; align-items: center; gap: var(--ui-sp-4); margin: var(--ui-sp-3) 0; }
+.mv-photo { flex: 0 0 84px; width: 84px; height: 84px; }
+.mv-photo .gm-icon { width: 60px; height: 60px; }
+.mv-name { margin: 0; font-size: var(--ui-fs-lg); font-weight: 700; overflow-wrap: anywhere; }
+.mv-nick { margin: 2px 0 0; color: #5b4636; overflow-wrap: anywhere; }
+.mv-nick:not(:empty)::before { content: "\201C"; } .mv-nick:not(:empty)::after { content: "\201D"; }
+.mv-list { margin: 0 0 var(--ui-sp-4); display: grid; gap: 2px; }
+.mv-list dt { font-size: var(--ui-fs-xs); color: #5b4636; text-transform: uppercase; letter-spacing: .06em; margin-top: var(--ui-sp-2); }
+.mv-list dd { margin: 0; overflow-wrap: anywhere; }
+.mv-about { white-space: pre-wrap; }
+
+/* 15.10 Summary box, the SAME on every group page: left = identity (title, owner with picture, total funds),
+   right = key figures (dashboards only). Pages without figures simply have an empty right side. */
+.db-banner {
+    display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap;
+    gap: var(--ui-sp-3) var(--ui-sp-6, 32px); padding-top: var(--ui-sp-3); padding-bottom: var(--ui-sp-3);
+}
+.db-banner-main { min-width: 0; flex: 1 1 280px; }
+.db-banner .db-banner-sub { margin-left: 0; }
+.db-banner .db-banner-total { margin: var(--ui-sp-2) 0 0 0; }
+.db-banner-sub { display: flex; align-items: center; gap: var(--ui-sp-3); }
+.db-banner-sub-text { min-width: 0; overflow-wrap: anywhere; }
+.db-owner-avatar {
+    flex: 0 0 36px; width: 36px; height: 36px; border-radius: 50%; overflow: hidden; border: 2px solid #000;
+    background: #fff; color: #493324; display: inline-flex; align-items: center; justify-content: center;
+}
+.db-owner-avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.db-owner-avatar .gm-icon { width: 26px; height: 26px; }
+.db-banner-stats { margin: 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--ui-sp-3); flex: 0 1 auto; }
+.db-banner-stat {
+    background: #fbf3ea; border: 2px solid #000; border-radius: 14px; padding: var(--ui-sp-2) var(--ui-sp-4);
+    min-width: 128px; max-width: 200px; flex: 0 1 auto; text-align: center;
+}
+.db-banner-stat dt { font-size: var(--ui-fs-xs); color: #5b4636; line-height: 1.25; }
+.db-banner-stat dd { margin: 2px 0 0; font-size: var(--ui-fs-lg); font-weight: 700; overflow-wrap: anywhere; }
+@media (max-width: 860px) {
+    .db-banner-stats { justify-content: flex-start; width: 100%; display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); }
+    .db-banner-stat { max-width: none; }
+}
+
+/* =====================================================================
+   16. UNIFIED MODAL SYSTEM  (reference: the Create Group modal)
+   Every <dialog> in the app carries .gm-modal or .db-modal. This block is the single source of truth
+   for how they look, so a new modal only needs one of those classes (+ a width class) to match.
+   It sits last and uses `dialog[open]` + a short prefix to out-rank the older per-page rules
+   (blue-grey .gm-modal in group.css, white/peach .db-modal, .cs-modal, .hs-modal, .mc-modal, .dt-modal).
+   !important is used only for colour tokens where an older rule had higher specificity.
+   ===================================================================== */
+:root {
+    --gm-modal: #fbf3ea;   /* was blue-grey in group.css; every layout now gets the cream modal colour */
+    --fo-modal-bg: #fbf3ea;
+    --fo-modal-line: #000;
+    --fo-modal-radius: 20px;
+    --fo-field-bg: #fff;
+    --fo-field-radius: 10px;
+    --fo-table-head: #f1e3d3;
+    --fo-table-line: #d9c3ad;
+    --fo-primary: #0b1118;
+    --fo-primary-hover: #1f2933;
+    --fo-secondary-hover: #e8d5c3;
+    --fo-danger: #b42318;
+    --fo-ok: #14532d;
+}
+
+/* 16.1 container */
+body dialog[open].gm-modal, body dialog[open].db-modal {
+    background: var(--fo-modal-bg) !important; color: #000;
+    border: 2px solid var(--fo-modal-line) !important; border-radius: var(--fo-modal-radius) !important;
+    box-shadow: 0 18px 44px rgba(60, 40, 25, .3);
+    padding: 0; margin: auto;
+    max-width: calc(100vw - 24px); max-height: calc(100vh - 24px); max-height: calc(100dvh - 24px);
+    overscroll-behavior: contain;
+}
+body dialog[open].db-modal { overflow: hidden; display: flex; flex-direction: column; }
+body dialog[open].gm-modal { overflow: auto; }
+body dialog.gm-modal::backdrop, body dialog.db-modal::backdrop { background: rgba(73, 51, 36, .38) !important; backdrop-filter: blur(1.5px); }
+body dialog.cs-modal.sm-members-open { background: var(--fo-modal-bg) !important; border-color: #000 !important; }
+@media (max-width: 520px) {
+    body dialog[open].gm-modal, body dialog[open].db-modal { width: calc(100vw - 16px); max-width: calc(100vw - 16px); border-radius: 16px !important; }
+}
+
+/* 16.2 layout inside: forms scroll internally, header and footer stay reachable */
+body dialog[open] .db-modal-form {
+    display: flex; flex-direction: column; min-height: 0; flex: 1 1 auto; margin: 0;
+    max-height: calc(100vh - 28px); max-height: calc(100dvh - 28px);
+}
+body dialog[open] .db-modal-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+body dialog[open] .db-modal-head, body dialog[open] .db-modal-foot { flex: 0 0 auto; }
+body dialog[open] .db-modal-head {
+    display: flex; align-items: center; justify-content: space-between; gap: var(--ui-sp-3);
+    border-bottom: 0 !important; background: transparent !important; padding: var(--ui-sp-5) var(--ui-sp-5) var(--ui-sp-2);
+}
+body dialog[open] .db-modal-body { padding: var(--ui-sp-2) var(--ui-sp-5) var(--ui-sp-3) !important; min-height: 0 !important; }
+body dialog[open] .db-modal-foot { display: flex; justify-content: space-between; align-items: center; gap: var(--ui-sp-3); padding: var(--ui-sp-3) var(--ui-sp-5) var(--ui-sp-5); }
+body dialog[open] .gm-modal-form, body dialog[open] .dt-form { padding: var(--ui-sp-5); max-height: none; }
+body dialog[open].dt-modal { background: var(--fo-modal-bg) !important; }
+body dialog[open] .dt-form { max-height: calc(100dvh - 28px); overflow-y: auto; }
+body dialog[open] .dt-field { margin: 0 0 var(--ui-sp-3); }
+body dialog[open] .gm-modal-actions, body dialog[open] .dt-actions { display: flex; justify-content: space-between; align-items: center; gap: var(--ui-sp-3); margin-top: var(--ui-sp-5); }
+
+/* 16.3 titles and text (left aligned, one size) */
+body dialog[open] :is(.gm-modal-title, .db-modal-title, .dt-modal-title, .mc-modal-title, .hs-modal .db-modal-title) {
+    margin: 0; width: auto; text-align: left; font-size: var(--ui-fs-lg); font-weight: 700; line-height: 1.25; color: #000;
+}
+body dialog[open] .gm-modal-title, body dialog[open] .dt-modal-title { margin-bottom: var(--ui-sp-3); }
+body dialog[open] :is(.gm-modal-text, .db-confirm p, .hs-intro) { color: #000; font-size: var(--ui-fs-md); line-height: 1.5; text-align: left; }
+body dialog[open] .db-confirm { padding: var(--ui-sp-5); text-align: left; }
+body dialog[open] .db-confirm-actions { justify-content: space-between; margin-top: var(--ui-sp-5); }
+
+/* 16.4 close button (visible, 40px target) */
+body dialog[open] .db-modal-close {
+    display: inline-flex !important; align-items: center; justify-content: center; flex: 0 0 40px;
+    width: 40px; height: 40px; padding: 0; border: 2px solid #000; border-radius: 50%; background: #fff; color: #000; cursor: pointer;
+}
+body dialog[open] .db-modal-close:hover { background: var(--fo-secondary-hover); }
+body dialog[open] .db-modal-close:focus-visible { outline: 2px solid #000; outline-offset: 2px; }
+
+/* 16.5 fields */
+body dialog[open] :is(.gm-label, .db-label, .dt-label) {
+    display: block; margin: var(--ui-sp-2) 0 6px 2px; font-size: var(--ui-fs-sm); font-weight: 600; line-height: 1.25; color: #000;
+}
+body dialog[open] :is(.gm-input, .db-input, .dt-input, .hs-select, .hs-date, .db-list-status, .sm-date, .sm-search input) {
+    background-color: var(--fo-field-bg) !important; color: #000;
+    border: 2px solid #000 !important; border-radius: var(--fo-field-radius) !important;
+    box-shadow: none; font: inherit; font-size: var(--ui-fs-md); min-width: 0;
+}
+body dialog[open] :is(.gm-input, .db-input, .dt-input, .hs-select, .hs-date, .db-list-status):not(textarea) { height: var(--ui-h-md); }
+body dialog[open] :is(.gm-input, .db-input, .dt-input, .hs-select, .hs-date, .db-list-status):focus { outline: 2px solid #000; outline-offset: 2px; }
+body dialog[open] :is(.db-input, .dt-input).has-error { border-color: var(--fo-danger) !important; }
+body dialog[open] :is(.gm-input, .db-input, .dt-input)::placeholder { color: #7b7480; opacity: 1; }
+body dialog[open] :is(.gm-input, .db-input, .dt-input)[readonly] { background-color: #f3eadf !important; color: #4b3f36; }
+body dialog[open] :is(textarea.gm-input, textarea.db-input, .dt-textarea, .gm-textarea) { height: auto; min-height: 96px; }
+body dialog[open] .hs-modal select#hs-fundid, body dialog[open] select#hs-fundid { text-align: left; text-align-last: left; }
+body dialog[open] :is(.gm-required, .dt-required, .cs-required) { color: #ff4d4d; font-size: var(--ui-fs-md); margin: 4px 0 0 2px; display: block; }
+body dialog[open] :is(.gm-error, .db-error, .field-validation-error, .db-form-error, .dt-form .gm-error) { color: var(--fo-danger); font-size: var(--ui-fs-sm); margin: 4px 0 0 2px; display: block; }
+body dialog[open] :is(.gm-error, .db-error):empty { display: none; }
+body dialog[open] :is(.db-optional, .dt-note, .hs-warn, .db-hint) { color: #5b4636; font-size: var(--ui-fs-xs); margin: 4px 0 0 2px; display: block; }
+body dialog[open] .gm-alert { border-radius: 12px; margin: 0 0 var(--ui-sp-3); }
+body dialog[open] :is(.db-field-row, .cs-modal .db-field-row) { gap: 0 var(--ui-sp-4); }
+
+/* 16.6 buttons: secondary = white outline pill, primary = near-black pill, same size everywhere */
+body dialog[open] :is(.gm-btn, .db-pill, .dt-btn, .mc-btn, .db-row-view, .sm-open, .sm-selectall) {
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    height: var(--ui-h-md); min-width: 96px; padding: 0 var(--ui-sp-5);
+    border: 2px solid #000 !important; border-radius: 999px !important;
+    background: #fff !important; color: #000 !important;
+    font: inherit; font-size: var(--ui-fs-md); font-weight: var(--ui-fw-medium); line-height: 1; cursor: pointer;
+    box-shadow: none; filter: none; transition: var(--ui-trans);
+}
+body dialog[open] :is(.gm-btn, .db-pill, .dt-btn, .mc-btn, .db-row-view, .sm-open, .sm-selectall):hover { background: var(--fo-secondary-hover) !important; filter: none; }
+body dialog[open] :is(.gm-btn-primary, .db-pill-primary, .dt-btn-save, .cs-modal .db-pill-primary, .hs-modal .db-pill-primary) {
+    background: var(--fo-primary) !important; border-color: var(--fo-primary) !important; color: #fff !important;
+}
+body dialog[open] :is(.gm-btn-primary, .db-pill-primary, .dt-btn-save):hover { background: var(--fo-primary-hover) !important; border-color: var(--fo-primary-hover) !important; }
+body dialog[open] :is(.gm-btn, .db-pill, .dt-btn, .mc-btn):focus-visible { outline: 2px solid #000; outline-offset: 2px; }
+body dialog[open] :is(.gm-btn, .db-pill, .dt-btn, .mc-btn):disabled,
+body dialog[open] :is(.db-pill-primary, .dt-btn-save):disabled { opacity: .55; cursor: not-allowed; }
+body dialog[open] .mc-btn-ok { background: #e6f4ea !important; border-color: var(--fo-ok) !important; color: var(--fo-ok) !important; }
+body dialog[open] .mc-btn-no { background: #fdecea !important; border-color: var(--fo-danger) !important; color: var(--fo-danger) !important; }
+body dialog[open] :is(.db-mini, .db-row-action, .hs-view) {
+    border: 2px solid #000 !important; border-radius: 999px !important; background: #fff !important; color: #000;
+    padding: 0 var(--ui-sp-4); height: 32px; display: inline-flex; align-items: center; font: inherit; font-size: var(--ui-fs-sm);
+}
+body dialog[open] :is(.db-mini, .db-row-action, .hs-view):hover { background: var(--fo-secondary-hover) !important; }
+body dialog[open] .db-mini-ok { background: #e6f4ea !important; } body dialog[open] .db-mini-no { background: #fdecea !important; }
+@media (max-width: 520px) {
+    body dialog[open] .gm-modal-actions, body dialog[open] .db-modal-foot, body dialog[open] .dt-actions, body dialog[open] .db-confirm-actions { flex-wrap: wrap; }
+    body dialog[open] :is(.gm-btn, .db-pill, .dt-btn) { flex: 1 1 120px; }
+    body dialog[open] .db-modal-head { padding: var(--ui-sp-4) var(--ui-sp-4) var(--ui-sp-2); }
+    body dialog[open] .db-modal-body { padding-left: var(--ui-sp-4) !important; padding-right: var(--ui-sp-4) !important; }
+    body dialog[open] .gm-modal-form, body dialog[open] .dt-form { padding: var(--ui-sp-4); }
+}
+
+/* 16.7 tables and lists inside modals (cream instead of lavender/blue-grey) */
+body dialog[open] :is(.db-list-table, .mc-detail, .sm-table) { background: #fff !important; border: 2px solid #000 !important; border-collapse: collapse; border-radius: 12px; overflow: hidden; }
+body dialog[open] :is(.db-list-table, .sm-table) thead th, body dialog[open] .db-list-table th { background: var(--fo-table-head) !important; color: #000; border: 0 !important; }
+body dialog[open] :is(.db-list-table, .sm-table) td { border-top: 1px solid var(--fo-table-line) !important; background: transparent !important; }
+body dialog[open] .mc-detail th, body dialog[open] .mc-detail td { border-color: var(--fo-table-line) !important; background: transparent !important; }
+body dialog[open] .mc-detail th { background: var(--fo-table-head) !important; }
+body dialog[open] .mc-proof { background: #fff !important; border: 2px dashed #b99d83 !important; border-radius: 12px; }
+body dialog[open] :is(.db-list-search, .sm-search) { background: #fff !important; border: 2px solid #000 !important; border-radius: var(--fo-field-radius) !important; }
+body dialog[open] :is(.db-list-search, .sm-search) input { border: 0 !important; outline: 0; background: transparent !important; height: auto; }
+body dialog[open] .hs-detail dt { font-weight: 700; }
+body dialog[open] .db-list-empty { color: #5b4636; }
+body dialog[open] .db-check, body dialog[open] .sm-check { accent-color: var(--fo-primary); }
+.gm-table-wrap { overscroll-behavior: contain; }
+
+/* 16.8 widths: sm 400 / md 520 / lg 680 / xl 920, never wider than the screen */
+body dialog.db-modal-narrow, body dialog.hs-modal, body dialog.gm-modal-narrow { width: min(var(--ui-modal-sm), calc(100vw - 24px)); max-width: var(--ui-modal-sm); }
+body dialog.db-modal-wide { width: min(var(--ui-modal-xl), calc(100vw - 24px)); }
+
+/* 16.9 reduced motion */
+@media (prefers-reduced-motion: reduce) {
+    dialog.gm-modal[open], dialog.db-modal[open], dialog[open]::backdrop { animation: none !important; }
+}
+body dialog[open] .db-pill-info { background: var(--fo-table-head) !important; border: 2px solid #000; border-radius: 12px; color: #000; padding: var(--ui-sp-3) var(--ui-sp-4); }
+body dialog[open] .db-pill-note { color: #5b4636; }
+body dialog[open] a:not([class]), body dialog[open] .db-link { color: #7a3e1d; }
+@media (max-width: 520px) {
+    .db-banner-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--ui-sp-2); }
+    .db-banner-stat { min-width: 0; padding: var(--ui-sp-2) var(--ui-sp-3); }
+    .db-banner-stat dd { font-size: var(--ui-fs-md); }
+}
+
+
+/* ===================================================================================
+   17. FIXED APPLICATION SHELL (round 5)
+   Header = logo + About us (left) and Admin|Member switch + bell + profile (right).
+   It and the sidebar are position:fixed, so only the page content moves when scrolling.
+   The grid keeps its sidebar column, so the content is already offset beside the sidebar
+   and starts below the header row. The search pill stays in the (scrolling) top bar row on
+   purpose: it is part of the page, not the header, and slides under the header bar.
+   The sidebar rules themselves (fixed, own scrolling when the window is very short) are in section 14.
+   =================================================================================== */
+html { scroll-padding-top: var(--gm-topbar-h); }
+
+/* opaque header bar so scrolled content never shows through behind the fixed controls */
+.gm-shell::before, .ab-shell::before {
+    content: ""; position: fixed; top: 0; left: 0; right: 0; height: var(--gm-topbar-h);
+    background: #fbebdb; z-index: 34; pointer-events: none;
+}
+.db-cream .gm-shell::before { background: var(--cr-bg, #fbebdb); }
+.gm-logo { position: fixed; top: 0; left: 0; z-index: 36; height: var(--gm-topbar-h); max-width: calc(100vw - 200px); }
+.pf-topright, .db-view-wrap { position: fixed; z-index: 40; }
+.db-view-wrap { top: calc((var(--gm-topbar-h) - 36px) / 2); }
+/* About page has no sidebar: keep its header in place too */
+.ab-shell { position: sticky; top: 0; z-index: 36; background: #fbebdb; }
+.ab-shell .gm-logo { position: static; max-width: none; }
+.ab-shell::before { display: none; }
+
+@media (max-width: 860px) {
+    .gm-shell .gm-sidebar { width: var(--gm-sidebar-w-collapsed); }
+    .gm-shell:not(.is-collapsed) .gm-sidebar { width: min(240px, 85vw); }
+}
+
+
+/* ===================================================================================
+   18. MODAL FIXES AND SMALL ADDITIONS (round 6)
+   =================================================================================== */
+/* The unified modal rules above set display:flex on the footer / panes, which beat the browser's
+   [hidden] rule. That made Create / Edit Subclass show BOTH footers (two Create, a Cancel and a Back).
+   Anything inside an open dialog that carries [hidden] must stay hidden. */
+body dialog[open] [hidden] { display: none !important; }
+
+/* destructive menu entry ("Leave group") */
+.gm-menu-item.gm-menu-danger { color: var(--fo-danger, #b42318); }
+
+/* ===================================================================================
+   19. GROUP PAGE SURFACES (round 6)
+   Every page inside a group (.db-cream: Dashboard, People, History, Summary, Details, Subclass, member
+   contribution) draws its boxes the same way as the dashboard cards: white, 1px black border, one corner
+   radius. Page content starts at the same place (the shell and .db-banner-area already guarantee that).
+   Scoped to .db-cream so the group list, Profile, Landing, Auth and About pages are untouched.
+   =================================================================================== */
+.db-cream .db-stat, .db-cream .db-stats-4 .db-stat, .db-cream .sr-boxes .db-stat,
+.db-cream .mc-box, .db-cream .sm-stat {
+    background: #fff; border: 1px solid #000; border-radius: var(--ui-r-card);
+}
+.db-cream .db-card { background: #fff; border: 1px solid #000; }
+.db-cream .db-card:hover { background: var(--fo-table-head, #f1e3d3); }
+.db-cream .gm-table-wrap, .db-cream .sm-table-wrap { border-radius: var(--ui-r-field, 8px); }
+/* owner picture: one size and alignment wherever it appears inside a group */
+.db-banner-sub .db-owner-avatar { margin: 0; }

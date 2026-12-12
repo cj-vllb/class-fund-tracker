@@ -20,7 +20,7 @@ builder.Services.AddIdentity<ApplicationUser, IdentityRole>(options =>
     options.Password.RequireLowercase = true;
     options.Password.RequireUppercase = true;
     options.Password.RequireDigit = true;
-    options.Password.RequireNonAlphanumeric = false;
+    options.Password.RequireNonAlphanumeric = true;   // at least one special character
 
     // User requirements
     options.User.RequireUniqueEmail = true;
@@ -31,6 +31,7 @@ builder.Services.AddIdentity<ApplicationUser, IdentityRole>(options =>
     options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(10);
 })
 .AddEntityFrameworkStores<ApplicationDbContext>()
+.AddPasswordValidator<NoSpacePasswordValidator>()   // server-side: no spaces in passwords
 .AddDefaultTokenProviders();
 
 // Password reset token expiration
@@ -45,7 +46,12 @@ builder.Services.ConfigureApplicationCookie(options =>
     options.ExpireTimeSpan = TimeSpan.FromDays(14);
     options.SlidingExpiration = true;
     options.Cookie.HttpOnly = true;
-    options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
+
+    // Development: allow HTTP and HTTPS for local network testing.
+    // Production: always require HTTPS.
+    options.Cookie.SecurePolicy = builder.Environment.IsDevelopment()
+        ? CookieSecurePolicy.SameAsRequest
+        : CookieSecurePolicy.Always;
 });
 
 // Email service
@@ -57,20 +63,25 @@ builder.Services.AddScoped<IProfileImageService, ProfileImageService>();
 // Notifications: creates notification rows inside the action that causes them.
 builder.Services.AddScoped<NotificationService>();
 
+// Trash: permanently removes groups that have been in Trash for 30+ days (and hold no financial records).
+builder.Services.AddHostedService<TrashCleanupService>();
+
 var app = builder.Build();
 
 if (!app.Environment.IsDevelopment())
 {
     app.UseExceptionHandler("/Home/Error");
     app.UseHsts();
-}
 
-app.UseHttpsRedirection();
+    // HTTPS redirection remains enabled outside Development.
+    app.UseHttpsRedirection();
+}
 
 // Profile pictures are uploaded while the app is running. MapStaticAssets() below only knows
 // the files that existed at build time, so /uploads gets its own static-file middleware.
 var uploadsRoot = Path.Combine(app.Environment.WebRootPath, "uploads");
 Directory.CreateDirectory(uploadsRoot);
+
 app.UseStaticFiles(new StaticFileOptions
 {
     FileProvider = new PhysicalFileProvider(uploadsRoot),

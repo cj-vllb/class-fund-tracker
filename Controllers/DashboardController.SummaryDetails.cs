@@ -149,8 +149,11 @@ public partial class DashboardController
             Section = group.Section,
             Category = group.Category,
             Description = group.Description,
-            AcademicYear = semester?.AcademicYear,
-            SemesterName = semester?.Name,
+            // A value typed on this page wins; otherwise fall back to the current Semester record.
+            AcademicYear = string.IsNullOrWhiteSpace(group.AcademicYear) ? semester?.AcademicYear : group.AcademicYear,
+            SemesterName = string.IsNullOrWhiteSpace(group.SemesterLabel) ? semester?.Name : group.SemesterLabel,
+            ManualAcademicYear = group.AcademicYear,
+            ManualSemester = group.SemesterLabel,
             OwnerName = group.Owner.FullName,
             MemberCount = await _db.GroupMembers.CountAsync(m => m.GroupId == id && m.IsActive),
             TotalFunds = await GetGroupTotalAsync(id),
@@ -188,6 +191,8 @@ public partial class DashboardController
         var section = string.IsNullOrWhiteSpace(model.Section) ? null : model.Section.Trim();
         var category = string.IsNullOrWhiteSpace(model.Category) ? null : model.Category.Trim();
         var description = (model.Description ?? string.Empty).Trim();
+        var academicYear = string.IsNullOrWhiteSpace(model.AcademicYear) ? null : model.AcademicYear.Trim();
+        var semesterLabel = string.IsNullOrWhiteSpace(model.Semester) ? null : model.Semester.Trim();
 
         var errors = new Dictionary<string, string>();
 
@@ -202,6 +207,9 @@ public partial class DashboardController
             errors["Category"] = "Choose one of the listed categories.";
         }
 
+        if (academicYear != null && academicYear.Length > 20) errors["AcademicYear"] = "Academic year can be at most 20 characters.";
+        if (semesterLabel != null && semesterLabel.Length > 30) errors["Semester"] = "Semester can be at most 30 characters.";
+
         if (description.Length > 500) errors["Description"] = "Description can be at most 500 characters.";
 
         if (errors.Count > 0)
@@ -214,10 +222,12 @@ public partial class DashboardController
         if (group.Section != section) { group.Section = section; changed.Add("section"); }
         if (group.Category != category) { group.Category = category; changed.Add("category"); }
         if (group.Description != description) { group.Description = description; changed.Add("description"); }
+        if (group.AcademicYear != academicYear) { group.AcademicYear = academicYear; changed.Add("academic year"); }
+        if (group.SemesterLabel != semesterLabel) { group.SemesterLabel = semesterLabel; changed.Add("semester"); }
 
         if (changed.Count == 0)
         {
-            return Json(new { success = true, message = "No changes to save.", name, section, category, description });
+            return Json(new { success = true, message = "No changes to save.", name, section, category, description, academicYear, semester = semesterLabel });
         }
 
         _db.ActivityLogs.Add(new ActivityLog
@@ -241,7 +251,7 @@ public partial class DashboardController
             return BadRequest(new { success = false, error = "We couldn't save the changes. Please try again." });
         }
 
-        return Json(new { success = true, message = "Details saved.", name, section, category, description });
+        return Json(new { success = true, message = "Details saved.", name, section, category, description, academicYear, semester = semesterLabel });
     }
 
     // =====================================================================

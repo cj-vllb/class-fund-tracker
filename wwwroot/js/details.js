@@ -12,7 +12,7 @@
     var saveButton = document.getElementById('dt-save');
     var statusBox = document.getElementById('dt-status');
     var errorBox = document.getElementById('dt-error');
-    var fields = ['Name', 'Section', 'Category', 'Description'];
+    var fields = ['Name', 'Section', 'AcademicYear', 'Semester', 'Category', 'Description'];
     var saving = false;
 
     function input(name) { return document.getElementById('dt-' + name); }
@@ -96,7 +96,8 @@
             if (title && saved.Name) title.textContent = saved.Name;
 
             modal.close();
-            show(statusBox, body.message || 'Details saved.');
+            if (window.FundoToast) window.FundoToast.show('success', body.message || 'Details saved.');
+            else show(statusBox, body.message || 'Details saved.');
         }).catch(function () {
             show(errorBox, 'We couldn\u2019t save the changes. Check your connection and try again.');
         }).then(function () {

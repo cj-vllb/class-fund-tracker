@@ -8,7 +8,7 @@
     var loginInert = isSignup;
     var signupInert = !isSignup;
 
-    ViewData["Title"] = isSignup ? "ClassFund – Create an account" : "ClassFund – Log in";
+    ViewData["Title"] = isSignup ? "Fund-o – Create an account" : "Fund-o – Log in";
 }
 
 <!DOCTYPE html>
@@ -27,7 +27,7 @@
     <link rel="stylesheet" href="@Url.Content("~/css/transition.css")">
 
     <script src="@Url.Content("~/js/transition.js")"
-            data-role="auth"></script>
+            data-role="reveal"></script>
 </head>
 
 <body>
@@ -55,7 +55,7 @@
                            name="ReturnUrl"
                            value="@ViewData["ReturnUrl"]">
 
-                    <a class="brand" href="@Url.Action("Index", "Home")">ClassFund</a>
+                    <a class="brand" href="@Url.Action("Index", "Home")" aria-label="Fund-o home"><img src="@Url.Content("~/images/fund-o-logo.png")" alt="Fund-o" width="200" height="70"></a>
 
                     <h1>Welcome</h1>
 
@@ -195,6 +195,8 @@
                             <b id="sm"></b>
                         </div>
 
+                        <partial name="_PasswordRequirements" model='"sp"' />
+
                         <p class="err" id="sp-e" aria-live="polite"></p>
                     </div>
 
@@ -319,6 +321,7 @@
 
     <div id="flash" hidden>@TempData["Message"]</div>
 
+    <script src="@Url.Content("~/js/password-rules.js")"></script>
     <script src="@Url.Content("~/js/auth.js")"></script>
 
 </body>

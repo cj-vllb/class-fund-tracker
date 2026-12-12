@@ -1,3 +1,4 @@
+@using ClassFundTracker.Services
 @model GroupListViewModel
 
 <div class="gm-title-row">
@@ -48,7 +49,42 @@ else
                             <a asp-controller="Dashboard" asp-action="Index" asp-route-id="@card.GroupId">@card.Name</a>
                         }
                     </h2>
-                    <p class="gm-card-owner">@card.OwnerName <span class="gm-badge">@card.Role</span></p>
+                    <p class="gm-card-owner">
+                        <span class="gm-owner-avatar" aria-hidden="true">
+                            @if (!string.IsNullOrEmpty(card.OwnerImagePath))
+                            {
+                                <img src="@Url.Content("~/" + card.OwnerImagePath)" alt="" loading="lazy" width="36" height="36" />
+                            }
+                            else
+                            {
+                                @await Html.PartialAsync("_Icon", "user")
+                            }
+                        </span>
+                        <span class="gm-owner-name">@card.OwnerName</span>
+                        <span class="gm-badge">@card.Role</span>
+                    </p>
+                    @if (Model.Mode == "Trash" && card.DeletedAt is DateTime deletedAt)
+                    {
+                        var daysLeft = TrashPolicy.DaysRemaining(deletedAt);
+                        var daysAgo = TrashPolicy.DaysSinceDeleted(deletedAt);
+                        var expired = TrashPolicy.IsExpired(deletedAt);
+                        <p class="gm-trash-meta@(expired ? " is-expired" : daysLeft <= 7 ? " is-soon" : "")">
+                            <span>Deleted @(daysAgo == 0 ? "today" : daysAgo == 1 ? "1 day ago" : daysAgo + " days ago")</span>
+                            <span class="gm-trash-sep" aria-hidden="true">&middot;</span>
+                            @if (!expired)
+                            {
+                                <span>@(daysLeft == 1 ? "1 day remaining" : daysLeft + " days remaining")</span>
+                            }
+                            else if (card.HasFinancialRecords)
+                            {
+                                <span>Recovery period ended &ndash; kept because it has financial records</span>
+                            }
+                            else
+                            {
+                                <span>Recovery period ended &ndash; will be deleted permanently</span>
+                            }
+                        </p>
+                    }
                 </div>
 
                 <div class="gm-menu-wrap">
@@ -56,11 +92,14 @@ else
                     <ul class="gm-menu" hidden>
                         @if (Model.Mode == "Trash")
                         {
-                            <li>
-                                <form asp-controller="Group" asp-action="Restore" asp-route-id="@card.GroupId" method="post">
-                                    <button type="submit" class="gm-menu-item">Restore</button>
-                                </form>
-                            </li>
+                            @if (!(card.DeletedAt is DateTime del && TrashPolicy.IsExpired(del) && !card.HasFinancialRecords))
+                            {
+                                <li>
+                                    <form asp-controller="Group" asp-action="Restore" asp-route-id="@card.GroupId" method="post">
+                                        <button type="submit" class="gm-menu-item">Restore</button>
+                                    </form>
+                                </li>
+                            }
                             <li>
                                 <form asp-controller="Group" asp-action="DeletePermanently" asp-route-id="@card.GroupId" method="post"
                                       data-confirm="Delete &quot;@card.Name&quot; permanently? This can't be undone." data-confirm-label="Delete permanently">
@@ -89,6 +128,15 @@ else
                             <li>
                                 <a class="gm-menu-item" asp-controller="Group" asp-action="Details" asp-route-id="@card.GroupId">Details</a>
                             </li>
+                            @if (!card.IsOwner)
+                            {
+                                <li>
+                                    <form asp-controller="Group" asp-action="Leave" asp-route-id="@card.GroupId" method="post"
+                                          data-confirm="Leave &quot;@card.Name&quot;? You will lose access to it. Your contributions, payments and transactions stay in the group's records. You can rejoin later with the group code." data-confirm-label="Leave group">
+                                        <button type="submit" class="gm-menu-item gm-menu-danger">Leave group</button>
+                                    </form>
+                                </li>
+                            }
                         }
                     </ul>
                 </div>

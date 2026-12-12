@@ -139,7 +139,9 @@ public partial class DashboardController : Controller
                 JoinedAt = r.JoinedAt,
                 // Same path rule as the profile menu: the stored path is relative to wwwroot.
                 ImageUrl = string.IsNullOrEmpty(r.ProfileImagePath) ? null : Url.Content("~/" + r.ProfileImagePath),
-                IsCurrentUser = r.UserId == currentUserId
+                IsCurrentUser = r.UserId == currentUserId,
+                // Buttons only appear in Admin view, but the server decides again on every request.
+                CanRemove = admin && GroupMembershipRules.CanRemove(membership.Role, r.Role, r.UserId == currentUserId)
             })
             .ToList();
 
@@ -170,6 +172,7 @@ public partial class DashboardController : Controller
             GroupName = membership.Group.Name,
             OwnerName = membership.Group.Owner.FullName,
             IsAdmin = admin,
+            CurrentRole = membership.Role,
             JoinCode = admin ? membership.Group.JoinCode : null,
             TotalFunds = await GetGroupTotalAsync(id),
             Search = term,
@@ -1742,17 +1745,58 @@ public partial class DashboardController : Controller
 
     // The signed-in user's ACTIVE membership of a group that is not in Trash.
     // null means "not allowed", whether the group exists or not.
-    private Task<GroupMember?> GetMembershipAsync(int groupId)
+    private async Task<GroupMember?> GetMembershipAsync(int groupId)
     {
         var userId = CurrentUserId;
 
-        return _db.GroupMembers
+        var membership = await _db.GroupMembers
             .AsNoTracking()
             .Include(m => m.Group).ThenInclude(g => g.Owner)
             .FirstOrDefaultAsync(m => m.GroupId == groupId
                                       && m.UserId == userId
                                       && m.IsActive
                                       && m.Group.DeletedAt == null);
+
+        // The summary box on every group page shows the owner's picture; this is where it comes from.
+        ViewData["OwnerImagePath"] = membership?.Group.Owner.ProfileImagePath;
+
+        // ...and the same figure cards as the Dashboard. _Banner calls this loader only when the page did not
+        // bring its own cards (every page except the Dashboard), so nothing is calculated twice.
+        // It is built from THIS membership, so it can only ever return the figures of the page's own group.
+        ViewData["BannerStatsLoader"] = membership == null
+            ? null
+            : (Func<Task<DashboardBannerViewModel>>)(() => BuildBannerStatsAsync(membership));
+        return membership;
+    }
+
+    // The summary-box figure cards for a group page. Reuses BuildDashboardAsync, the code the Dashboard itself
+    // uses, so the numbers are identical: Admin view = 4 group cards, Member view = 3 personal cards.
+    private async Task<DashboardBannerViewModel> BuildBannerStatsAsync(GroupMember membership)
+    {
+        var d = await BuildDashboardAsync(membership, null, null);
+
+        return d.IsAdmin
+            ? new DashboardBannerViewModel
+            {
+                StatsLabel = "Group overview",
+                Stats = new List<KeyValuePair<string, string>>
+                {
+                    new("Total Collected", DashboardFormat.Money(d.TotalIncome)),
+                    new("Total Expenses", DashboardFormat.Money(d.TotalExpenses)),
+                    new("Subclasses", d.SubclassCount.ToString()),
+                    new("Members", d.MemberCount.ToString())
+                }
+            }
+            : new DashboardBannerViewModel
+            {
+                StatsLabel = "My contributions",
+                Stats = new List<KeyValuePair<string, string>>
+                {
+                    new("My Total Contribution", DashboardFormat.Money(d.MyTotalContribution)),
+                    new("Amount Left to Pay", DashboardFormat.Money(d.AmountLeftToPay)),
+                    new("Waiting for Approval", DashboardFormat.Money(d.WaitingForApproval))
+                }
+            };
     }
 
     // After a failed create, show the Admin dashboard again with the modal open.
@@ -2062,6 +2106,7 @@ public partial class DashboardController : Controller
             GroupId = groupId,
             GroupName = membership.Group.Name,
             OwnerName = membership.Group.Owner.FullName,
+            OwnerImagePath = membership.Group.Owner.ProfileImagePath,
             Role = membership.Role,
             IsAdmin = forceAdminView || IsAdminView(membership),
             Search = term,
@@ -2121,6 +2166,9 @@ public partial class DashboardController : Controller
         {
             // Create Subclass > Select Members: everybody is ticked at first.
             model.PickerMembers = await BuildMemberPickerAsync(groupId, null);
+
+            // Member count for the Admin summary card (Total Collected / Expenses reuse the figures above).
+            model.MemberCount = await _db.GroupMembers.CountAsync(m => m.GroupId == groupId && m.IsActive);
         }
 
         // ----- Personal overview: ONLY the signed-in user's own obligations and contributions -----

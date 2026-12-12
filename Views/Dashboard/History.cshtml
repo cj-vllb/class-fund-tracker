@@ -8,7 +8,8 @@
     var banner = new DashboardBannerViewModel
     {
         Title = Model.GroupName,
-        Subtitle = Model.OwnerName + " (creator)",
+        Subtitle = Model.OwnerName,
+        ShowOwnerAvatar = true,
         TotalFunds = Model.TotalFunds
     };
 }

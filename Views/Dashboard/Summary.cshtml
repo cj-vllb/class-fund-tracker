@@ -4,13 +4,13 @@
     ViewData["GroupId"] = Model.GroupId;
     ViewData["WorkspaceNav"] = "Summary";
     ViewData["DbTheme"] = "cream";
-    ViewData["HistoryLabel"] = "History";
     Layout = "_DashboardLayout";
 
     var banner = new DashboardBannerViewModel
     {
         Title = Model.GroupName,
-        Subtitle = Model.OwnerName + " (creator)",
+        Subtitle = Model.OwnerName,
+        ShowOwnerAvatar = true,
         TotalFunds = Model.TotalFunds
     };
 }

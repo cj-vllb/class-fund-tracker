@@ -1,14 +1,16 @@
 @model PeopleViewModel
-@* "+ Add Admin" popup: search + checkbox list of the group's Members and Admins (never the Owner).
-   A ticked box = the person IS an Admin. Ticking promotes, un-ticking an Admin removes the role. *@
+@* "Manage Administrators" popup: search + checkbox list of the group's Members and Admins (never the Owner).
+   A ticked box = the person IS an Admin. Ticking promotes; un-ticking an Admin removes the role (Owner only:
+   for an Admin those boxes are locked, and the server refuses it anyway). *@
 <dialog id="add-admin-modal" class="db-modal db-modal-list" aria-labelledby="add-admin-title">
     <form class="db-modal-form" asp-controller="Dashboard" asp-action="AddAdmins" asp-route-id="@Model.GroupId" method="post" data-submit-once id="add-admin-form">
         <div class="db-modal-head">
-            <h2 id="add-admin-title" class="db-modal-title">+ Add Admin</h2>
+            <h2 id="add-admin-title" class="db-modal-title">Manage Administrators</h2>
             <button type="button" class="db-modal-close" data-close-modal aria-label="Close">@await Html.PartialAsync("~/Views/Group/_Icon.cshtml", "close")</button>
         </div>
 
         <div class="db-modal-body">
+            <p class="aa-help">Tick a member to make them an administrator. Untick an administrator to remove the role.@(Model.CanDemoteAdmins ? "" : " Only the group owner can remove administrators.")</p>
             @if (Model.AdminCandidates.Count == 0)
             {
                 <p class="db-list-empty">There are no members to manage yet.</p>
@@ -26,17 +28,19 @@
                 </div>
 
                 <ul class="aa-list" id="add-admin-list">
-                    @foreach (var person in Model.AdminCandidates)
+                    @foreach (var person in Model.AdminCandidates.OrderByDescending(p => p.Role == GroupRoles.Admin))
                     {
                         var isAdminRole = person.Role == GroupRoles.Admin;
-                        <li class="aa-item" data-name="@person.Name.ToLowerInvariant()">
-                            @if (isAdminRole)
+                        // Locked: your own box, and (for an Admin) every other Admin's box.
+                        var locked = person.IsCurrentUser || (isAdminRole && !Model.CanDemoteAdmins);
+                        <li class="aa-item@(isAdminRole ? " is-admin" : "")" data-name="@person.Name.ToLowerInvariant()">
+                            @if (isAdminRole && !locked)
                             {
                                 <input type="hidden" name="initialAdminIds" value="@person.GroupMemberId" />
                             }
                             <label class="aa-row">
                                 @* Nobody can remove their own Admin role here, so the signed-in user's box is locked. *@
-                                <input type="checkbox" class="db-check" name="memberIds" value="@person.GroupMemberId" @(isAdminRole ? "checked" : "") @(person.IsCurrentUser ? "disabled" : "") />
+                                <input type="checkbox" class="db-check" name="memberIds" value="@person.GroupMemberId" @(isAdminRole ? "checked" : "") @(locked ? "disabled" : "") />
                                 <span class="aa-avatar">
                                     <span class="pf-avatar@(person.ImageUrl != null ? " has-image" : "")">
                                         @if (person.ImageUrl != null)
@@ -47,6 +51,7 @@
                                     </span>
                                 </span>
                                 <span class="aa-name">@(person.IsCurrentUser ? person.Name + " (You)" : person.Name)</span>
+                                <span class="aa-badge@(isAdminRole ? " is-admin" : "")">@(isAdminRole ? "Administrator" : "Member")</span>
                             </label>
                         </li>
                     }
@@ -57,7 +62,7 @@
 
         <div class="db-modal-foot">
             <button type="button" class="db-pill" data-close-modal>Cancel</button>
-            <button type="submit" class="db-pill db-pill-primary" id="add-admin-submit" @(Model.AdminCandidates.Count == 0 ? "disabled" : "")>Add</button>
+            <button type="submit" class="db-pill db-pill-primary" id="add-admin-submit" @(Model.AdminCandidates.Count == 0 ? "disabled" : "")>Save Changes</button>
         </div>
     </form>
 </dialog>

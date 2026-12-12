@@ -18,17 +18,20 @@
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>@ViewData["Title"] - ClassFund</title>
+    <title>@ViewData["Title"] - Fund-o</title>
+    <link rel="stylesheet" href="~/css/transition.css" asp-append-version="true" />
+    <script src="~/js/transition.js" data-role="reveal"></script>
     <link rel="stylesheet" href="~/css/group.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/profile.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/group-redesign.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/ui-system.css" asp-append-version="true" />
 </head>
 <body class="gm-body">
     <div class="gm-shell" id="gm-shell">
 
         <div class="gm-logo">
-            <a asp-controller="Group" asp-action="Index" aria-label="ClassFund home">
-                <img src="~/images/group-logo.png" alt="ClassFund" width="75" height="84" />
+            <a asp-controller="Group" asp-action="Index" aria-label="Fund-o home">
+                <img class="gm-logo-img" src="~/images/fund-o-logo.png" alt="Fund-o" width="120" height="42" />
             </a>
             <partial name="_AboutUsLink" />
         </div>
@@ -49,8 +52,8 @@
 
             <ul class="gm-nav">
                 <li><a class="gm-nav-item@(Active("Index", "Details"))" asp-controller="Group" asp-action="Index" aria-current="@Current("Index", "Details")">@await Html.PartialAsync("~/Views/Group/_Icon.cshtml", "home")<span class="gm-nav-label">Home</span></a></li>
-                <li><button type="button" class="gm-nav-item" data-open-modal="create-modal">@await Html.PartialAsync("~/Views/Group/_Icon.cshtml", "plus")<span class="gm-nav-label">Create Group</span></button></li>
-                <li><button type="button" class="gm-nav-item" data-open-modal="join-modal">@await Html.PartialAsync("~/Views/Group/_Icon.cshtml", "plus")<span class="gm-nav-label">Join Group</span></button></li>
+                <li><button type="button" class="gm-nav-item" data-open-modal="create-modal">@await Html.PartialAsync("~/Views/Group/_Icon.cshtml", "group-plus")<span class="gm-nav-label">Create Group</span></button></li>
+                <li><button type="button" class="gm-nav-item" data-open-modal="join-modal">@await Html.PartialAsync("~/Views/Group/_Icon.cshtml", "user-plus")<span class="gm-nav-label">Join Group</span></button></li>
                 <li><a class="gm-nav-item@(Active("History"))" asp-controller="Group" asp-action="History" aria-current="@Current("History")">@await Html.PartialAsync("~/Views/Group/_Icon.cshtml", "history")<span class="gm-nav-label">History</span></a></li>
                 <li><a class="gm-nav-item@(Active("Archived"))" asp-controller="Group" asp-action="Archived" aria-current="@Current("Archived")">@await Html.PartialAsync("~/Views/Group/_Icon.cshtml", "archive")<span class="gm-nav-label">Archived</span></a></li>
                 <li><a class="gm-nav-item@(Active("Trash"))" asp-controller="Group" asp-action="Trash" aria-current="@Current("Trash")">@await Html.PartialAsync("~/Views/Group/_Icon.cshtml", "trash")<span class="gm-nav-label">Trash</span></a></li>
@@ -58,18 +61,11 @@
         </nav>
 
         <main class="gm-main@(showSearch ? " has-search" : "")">
-            @if (TempData["Success"] is string successMessage)
-            {
-                <div class="gm-alert gm-alert-success" role="status">@successMessage</div>
-            }
-            @if (TempData["Error"] is string errorMessage)
-            {
-                <div class="gm-alert gm-alert-error" role="alert">@errorMessage</div>
-            }
-
             @RenderBody()
         </main>
     </div>
+
+    <partial name="_Toasts" />
 
     <partial name="~/Views/Group/_CreateGroupModal.cshtml" model="createForm" />
     <partial name="~/Views/Group/_JoinGroupModal.cshtml" model="joinForm" />
@@ -79,6 +75,7 @@
     <partial name="_ValidationScriptsPartial" />
     <script src="~/js/group.js" asp-append-version="true"></script>
     <script src="~/js/profile-menu.js" asp-append-version="true"></script>
+    <script src="~/js/toast.js" asp-append-version="true"></script>
     @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>

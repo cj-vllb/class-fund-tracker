@@ -3,17 +3,18 @@
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>@ViewData["Title"] - ClassFund</title>
+    <title>@ViewData["Title"] - Fund-o</title>
     <link rel="stylesheet" href="~/css/group.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/profile.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/about.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/ui-system.css" asp-append-version="true" />
 </head>
 <body class="gm-body">
     @* Same top bar as the rest of the app (logo + About us on the left, bell + profile on the right). *@
     <div class="ab-shell">
         <div class="gm-logo">
-            <a href="@(User.Identity?.IsAuthenticated == true ? Url.Action("Index", "Group") : Url.Action("Auth", "Account"))" aria-label="ClassFund home">
-                <img src="~/images/group-logo.png" alt="ClassFund" width="75" height="84" />
+            <a href="@(User.Identity?.IsAuthenticated == true ? Url.Action("Index", "Group") : Url.Action("Auth", "Account"))" aria-label="Fund-o home">
+                <img class="gm-logo-img" src="~/images/fund-o-logo.png" alt="Fund-o" width="120" height="42" />
             </a>
             <partial name="_AboutUsLink" />
         </div>

@@ -63,18 +63,18 @@ public class GroupController : Controller
 
     // GET /Group/History
     [HttpGet]
-    public async Task<IActionResult> History()
+    public async Task<IActionResult> History(string? q, string? status, int? groupId, string? kind)
     {
         var userId = CurrentUserId;
 
-        // Activity of every group the user is an active member of.
+        // The user's OWN activity in every group they are an active member of.
         var myGroupIds = _db.GroupMembers
             .Where(m => m.UserId == userId && m.IsActive)
             .Select(m => m.GroupId);
 
         var items = await _db.ActivityLogs
             .AsNoTracking()
-            .Where(l => myGroupIds.Contains(l.GroupId))
+            .Where(l => myGroupIds.Contains(l.GroupId) && l.UserId == userId)  // only my own activity
             .OrderByDescending(l => l.CreatedAt)
             .Take(100)
             .Select(l => new GroupHistoryItemViewModel
@@ -87,7 +87,81 @@ public class GroupController : Controller
             })
             .ToListAsync();
 
-        return View(new GroupHistoryViewModel { Items = items });
+        // ---- Personal transactions (real contribution records, only this user's own) ----
+        var myGroups = await _db.GroupMembers
+            .AsNoTracking()
+            .Where(m => m.UserId == userId && m.IsActive && m.Group.DeletedAt == null)
+            .Select(m => new { m.GroupId, m.Group.Name })
+            .OrderBy(g => g.Name)
+            .ToListAsync();
+        var myGroupList = myGroups.Select(g => g.GroupId).ToList();
+
+        // Payments made toward MY obligations, in groups I am still an active member of.
+        var payments = _db.Contributions.AsNoTracking()
+            .Where(c => c.Obligation.GroupMember.UserId == userId
+                        && myGroupList.Contains(c.Obligation.GroupMember.GroupId))
+            .Select(c => new MyTransactionRowViewModel
+            {
+                Kind = "Payment",
+                GroupId = c.Obligation.GroupMember.GroupId,
+                GroupName = c.Obligation.GroupMember.Group.Name,
+                FundName = c.Obligation.Fund.Name,
+                PersonName = null,
+                Amount = c.Amount,
+                Status = c.Status,
+                PaymentDate = c.PaymentDate,
+                When = c.CreatedAt
+            });
+
+        // Payments I approved or rejected myself as an Admin/Owner.
+        var reviews = _db.Contributions.AsNoTracking()
+            .Where(c => c.ReviewedById == userId && c.ReviewedAt != null
+                        && myGroupList.Contains(c.Obligation.GroupMember.GroupId))
+            .Select(c => new MyTransactionRowViewModel
+            {
+                Kind = "Review",
+                GroupId = c.Obligation.GroupMember.GroupId,
+                GroupName = c.Obligation.GroupMember.Group.Name,
+                FundName = c.Obligation.Fund.Name,
+                PersonName = c.Obligation.GroupMember.User.FullName,
+                Amount = c.Amount,
+                Status = c.Status,
+                PaymentDate = c.PaymentDate,
+                When = c.ReviewedAt!.Value
+            });
+
+        var allowedStatuses = new[] { "Waiting for Approval", "Approved", "Rejected" };
+        var term = string.IsNullOrWhiteSpace(q) ? null : q.Trim();
+        var statusFilter = status != null && allowedStatuses.Contains(status) ? status : null;
+        var kindFilter = kind == "Payment" || kind == "Review" ? kind : null;
+        var groupFilter = groupId.HasValue && myGroupList.Contains(groupId.Value) ? groupId : null;
+
+        IQueryable<MyTransactionRowViewModel> Narrow(IQueryable<MyTransactionRowViewModel> rows)
+        {
+            if (statusFilter != null) rows = rows.Where(r => r.Status == statusFilter);
+            if (groupFilter != null) rows = rows.Where(r => r.GroupId == groupFilter);
+            if (term != null)
+                rows = rows.Where(r => r.GroupName.Contains(term) || r.FundName.Contains(term) ||
+                                       (r.PersonName != null && r.PersonName.Contains(term)));
+            return rows.OrderByDescending(r => r.When).Take(300);
+        }
+
+        // Two small queries merged in memory (keeps the SQL simple).
+        var transactions = new List<MyTransactionRowViewModel>();
+        if (kindFilter != "Review") transactions.AddRange(await Narrow(payments).ToListAsync());
+        if (kindFilter != "Payment") transactions.AddRange(await Narrow(reviews).ToListAsync());
+        transactions = transactions.OrderByDescending(r => r.When).Take(300).ToList();
+
+        return View(new GroupHistoryViewModel
+        {
+            Items = items,
+            Transactions = transactions,
+            GroupChoices = myGroups.Select(g => new KeyValuePair<int, string>(g.GroupId, g.Name)).ToList(),
+            Search = term,
+            Status = statusFilter,
+            GroupId = groupFilter,
+            Kind = kindFilter
+        });
     }
 
     // =====================================================================
@@ -375,6 +449,67 @@ public class GroupController : Controller
     }
 
     // =====================================================================
+    // LEAVE GROUP  (POST /Group/Leave/{id})
+    // The signed-in user leaves THEIR OWN membership (the id is the group, the user comes from the login,
+    // never from the form). Nothing is deleted: the membership is switched off, so contributions, payment
+    // records and transactions stay in the group's history. The Owner can't leave while they own the group,
+    // and nobody can leave if that would leave the group without an Owner/Admin.
+    // =====================================================================
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Leave(int id)
+    {
+        var membership = await GetActiveMembershipAsync(id);
+        if (membership == null || membership.Group.DeletedAt != null)
+        {
+            return NotFound();
+        }
+
+        if (membership.Role == GroupRoles.Owner)
+        {
+            TempData["Error"] = "You own this group, so you can't leave it. Delete the group instead.";
+            return RedirectToAction(nameof(Index));
+        }
+
+        if (!await GroupMembershipRules.HasOtherManagerAsync(_db, id, new[] { membership.GroupMemberId }))
+        {
+            TempData["Error"] = "You can't leave because nobody else could manage this group.";
+            return RedirectToAction(nameof(Index));
+        }
+
+        var userId = CurrentUserId;
+        var leaverName = (await _userManager.GetUserAsync(User))?.FullName ?? "A member";
+        var groupName = membership.Group.Name;
+        var now = DateTime.UtcNow;
+
+        membership.IsActive = false;
+        membership.IsArchived = false;
+        membership.Role = GroupRoles.Member;
+
+        _db.ActivityLogs.Add(new ActivityLog
+        {
+            GroupId = id,
+            UserId = userId,
+            Action = "Left",
+            EntityType = "Member",
+            EntityId = membership.GroupMemberId,
+            Details = $"{leaverName} left the group.",
+            CreatedAt = now
+        });
+
+        await _notifications.AddForGroupManagersAsync(
+            id, userId, NotificationTypes.MemberLeft,
+            "A member left",
+            $"{leaverName} left \"{groupName}\".",
+            Url.Action("People", "Dashboard", new { id }));
+
+        await _db.SaveChangesAsync();
+
+        TempData["Success"] = $"You left \"{groupName}\".";
+        return RedirectToAction(nameof(Index));
+    }
+
+    // =====================================================================
     // DELETE (to Trash) / RESTORE / DELETE PERMANENTLY  (POST, Owner only)
     // =====================================================================
 
@@ -426,6 +561,25 @@ public class GroupController : Controller
         if (membership.Role != GroupRoles.Owner)
         {
             return StatusCode(StatusCodes.Status403Forbidden);
+        }
+
+        // 30-day rule (server side): after the retention period a group with no financial records is
+        // eligible for permanent deletion (TrashCleanupService) and can no longer be restored.
+        // A group that holds financial records is never purged, so it stays restorable.
+        if (TrashPolicy.IsExpired(membership.Group.DeletedAt.Value))
+        {
+            var holdsRecords =
+                await _db.Semesters.AnyAsync(s => s.GroupId == id) ||
+                await _db.Funds.AnyAsync(f => f.GroupId == id) ||
+                await _db.FinancialTransactions.AnyAsync(t => t.GroupId == id) ||
+                await _db.Obligations.AnyAsync(o => o.GroupMember.GroupId == id);
+
+            if (!holdsRecords)
+            {
+                TempData["Error"] = $"\"{membership.Group.Name}\" has been in Trash for more than {TrashPolicy.RetentionDays} days " +
+                                    "and can no longer be restored. It will be deleted permanently.";
+                return RedirectToAction(nameof(Trash));
+            }
         }
 
         membership.Group.DeletedAt = null;
@@ -556,6 +710,12 @@ public class GroupController : Controller
                 GroupId = m.GroupId,
                 Name = m.Group.Name,
                 OwnerName = m.Group.Owner.FullName,
+                OwnerImagePath = m.Group.Owner.ProfileImagePath,
+                DeletedAt = m.Group.DeletedAt,
+                HasFinancialRecords =
+                    _db.Semesters.Any(s => s.GroupId == m.GroupId) ||
+                    _db.Funds.Any(f => f.GroupId == m.GroupId) ||
+                    _db.FinancialTransactions.Any(t => t.GroupId == m.GroupId),
                 Role = m.Role
             })
             .ToListAsync();

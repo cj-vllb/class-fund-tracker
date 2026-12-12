@@ -19,7 +19,7 @@
     var referenceError = Error("Reference");
 }
 
-<dialog id="add-contribution-modal" class="db-modal" aria-labelledby="add-contribution-title" data-open-on-load="@(reopen ? "true" : "false")">
+<dialog id="add-contribution-modal" class="db-modal" data-static aria-labelledby="add-contribution-title" data-open-on-load="@(reopen ? "true" : "false")">
     <form id="add-contribution-form" class="db-modal-form" asp-controller="Dashboard" asp-action="AddContribution" method="post" enctype="multipart/form-data"
           data-submit-once data-max-proof-bytes="5242880" novalidate>
         <div class="db-modal-head">
@@ -57,7 +57,7 @@
             <div class="db-field">
                 <label class="db-label" for="contribution-date">Date</label>
                 <input id="contribution-date" name="PaymentDate" class="db-input@(dateError != null ? " has-error" : "")" type="date"
-                       max="@maxDate" value="@form.PaymentDate" required />
+                       max="@maxDate" value="@form.PaymentDate" data-default-today required />
                 <span class="db-error" data-js-error="date" role="alert">@dateError</span>
             </div>
 

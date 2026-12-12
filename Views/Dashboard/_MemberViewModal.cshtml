@@ -1,0 +1,32 @@
+@* Read-only member profile card (People page > View). Filled by wwwroot/js/member-view.js. *@
+<dialog id="member-view-modal" class="gm-modal gm-modal-narrow mv-modal" data-scroll-lock aria-labelledby="member-view-title">
+    <div class="gm-modal-form">
+        <div class="mv-head">
+            <h2 id="member-view-title" class="gm-modal-title">Member profile</h2>
+            <button type="button" class="db-modal-close" data-close-modal aria-label="Close">@await Html.PartialAsync("~/Views/Group/_Icon.cshtml", "close")</button>
+        </div>
+
+        <div class="mv-top">
+            <span class="mv-photo ui-avatar">
+                <img alt="" hidden />
+                @await Html.PartialAsync("~/Views/Group/_Icon.cshtml", "user")
+            </span>
+            <div class="mv-id">
+                <p class="mv-name" data-mv="name"></p>
+                <p class="mv-nick" data-mv="nickname"></p>
+            </div>
+        </div>
+
+        <dl class="mv-list">
+            <dt>Position / role description</dt><dd data-mv="position"></dd>
+            <dt>Section</dt><dd data-mv="section"></dd>
+            <dt>Role in this group</dt><dd data-mv="role"></dd>
+            <dt>Member since</dt><dd data-mv="joined"></dd>
+            <dt>About</dt><dd data-mv="description" class="mv-about"></dd>
+        </dl>
+
+        <div class="gm-modal-actions">
+            <button type="button" class="gm-btn gm-btn-outline" data-close-modal>Close</button>
+        </div>
+    </div>
+</dialog>

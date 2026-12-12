@@ -23,6 +23,12 @@ public class AccountController : Controller
         _email = email;
     }
 
+    // ---------- Choice page: Get Started -> Log in / Register ----------
+    // Navigation only. It is shown to everyone (also signed-in users) so the transition flow is the
+    // same every time; Auth below still redirects a signed-in user away from the login form.
+    [HttpGet, AllowAnonymous]
+    public IActionResult Start() => View();
+
     // ---------- Page ----------
     [HttpGet, AllowAnonymous]
     public IActionResult Auth(string? returnUrl = null)

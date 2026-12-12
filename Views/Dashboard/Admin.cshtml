@@ -11,7 +11,17 @@
     {
         Title = Model.GroupName,
         Subtitle = Model.OwnerName,
-        TotalFunds = Model.TotalFunds
+        ShowOwnerAvatar = true,
+        OwnerImageUrl = string.IsNullOrEmpty(Model.OwnerImagePath) ? null : Url.Content("~/" + Model.OwnerImagePath),
+        TotalFunds = Model.TotalFunds,
+        StatsLabel = "Group overview",
+        Stats = new List<KeyValuePair<string, string>>
+        {
+            new("Total Collected", DashboardFormat.Money(Model.TotalIncome)),
+            new("Total Expenses", DashboardFormat.Money(Model.TotalExpenses)),
+            new("Subclasses", Model.SubclassCount.ToString()),
+            new("Members", Model.MemberCount.ToString())
+        }
     };
 }
 

@@ -9,11 +9,7 @@
         : "Sorted A to Z. Switch to Z to A.";
 }
 
-<section class="db-stats db-stats-3" aria-label="My contributions">
-    <div class="db-stat"><span class="db-stat-label">My Total Contribution</span><span class="db-stat-value">@DashboardFormat.Money(Model.MyTotalContribution)</span></div>
-    <div class="db-stat"><span class="db-stat-label">Amount Left to pay</span><span class="db-stat-value">@DashboardFormat.Money(Model.AmountLeftToPay)</span></div>
-    <div class="db-stat"><span class="db-stat-label">Waiting for Approval</span><span class="db-stat-value">@DashboardFormat.Money(Model.WaitingForApproval)</span></div>
-</section>
+@* The three personal figures (member) and the group overview (admin) now live inside the large summary card (_Banner). *@
 
 <div class="db-toolbar">
     <form class="db-search" method="get" asp-controller="Dashboard" asp-action="Index" asp-route-id="@Model.GroupId" role="search">

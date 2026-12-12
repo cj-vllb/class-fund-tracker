@@ -16,7 +16,7 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261206135338_AddFundMembers";
+    public override string LastMigrationId => "20261212090000_AddProfileFieldsAndGroupAcademicInfo";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -102,6 +102,10 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                 b.Property<DateTimeOffset?>("LockoutEnd")
                     .HasColumnType("datetimeoffset");
 
+                b.Property<string>("Nickname")
+                    .HasMaxLength(50)
+                    .HasColumnType("nvarchar(50)");
+
                 b.Property<string>("NormalizedEmail")
                     .HasMaxLength(256)
                     .HasColumnType("nvarchar(256)");
@@ -119,6 +123,10 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                 b.Property<bool>("PhoneNumberConfirmed")
                     .HasColumnType("bit");
 
+                b.Property<string>("PositionDescription")
+                    .HasMaxLength(100)
+                    .HasColumnType("nvarchar(100)");
+
                 b.Property<string>("ProfileImagePath")
                     .HasMaxLength(260)
                     .HasColumnType("nvarchar(260)");
@@ -126,6 +134,10 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                 b.Property<string>("Section")
                     .HasMaxLength(50)
                     .HasColumnType("nvarchar(50)");
+
+                b.Property<string>("ShortDescription")
+                    .HasMaxLength(300)
+                    .HasColumnType("nvarchar(300)");
 
                 b.Property<string>("SecurityStamp")
                     .HasColumnType("nvarchar(max)");
@@ -372,6 +384,10 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
 
                 SqlServerPropertyBuilderExtensions.UseIdentityColumn(groupId);
 
+                b.Property<string>("AcademicYear")
+                    .HasMaxLength(20)
+                    .HasColumnType("nvarchar(20)");
+
                 b.Property<string>("Category")
                     .HasMaxLength(30)
                     .HasColumnType("nvarchar(30)");
@@ -404,6 +420,10 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                 b.Property<string>("Section")
                     .HasMaxLength(50)
                     .HasColumnType("nvarchar(50)");
+
+                b.Property<string>("SemesterLabel")
+                    .HasMaxLength(30)
+                    .HasColumnType("nvarchar(30)");
 
                 b.HasKey("GroupId");
 

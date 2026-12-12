@@ -10,6 +10,13 @@ namespace ClassFundTracker.ViewModels
         // The signed-in user's role in this group.
         public string Role { get; set; } = GroupRoles.Member;
 
+        // Owner's profile picture, relative to wwwroot (null = fallback avatar).
+        public string? OwnerImagePath { get; set; }
+
+        // Trash only: when the group was moved to Trash and whether it holds financial records.
+        public DateTime? DeletedAt { get; set; }
+        public bool HasFinancialRecords { get; set; }
+
         public bool IsOwner => Role == GroupRoles.Owner;
     }
 }

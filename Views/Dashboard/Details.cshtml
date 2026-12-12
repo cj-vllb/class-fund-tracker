@@ -4,13 +4,13 @@
     ViewData["GroupId"] = Model.GroupId;
     ViewData["WorkspaceNav"] = "Details";
     ViewData["DbTheme"] = "cream";
-    ViewData["HistoryLabel"] = "History";
     Layout = "_DashboardLayout";
 
     var banner = new DashboardBannerViewModel
     {
         Title = Model.Name,
-        Subtitle = Model.OwnerName + " (creator)",
+        Subtitle = Model.OwnerName,
+        ShowOwnerAvatar = true,
         TotalFunds = Model.TotalFunds
     };
 
@@ -58,11 +58,11 @@
         </tr>
         <tr>
             <th scope="row">Academic Year</th>
-            <td>@(string.IsNullOrEmpty(Model.AcademicYear) ? "\u2014" : Model.AcademicYear)</td>
+            <td data-field="AcademicYear">@(string.IsNullOrEmpty(Model.AcademicYear) ? "\u2014" : Model.AcademicYear)</td>
         </tr>
         <tr>
             <th scope="row">Semester</th>
-            <td>@(string.IsNullOrEmpty(Model.SemesterName) ? "\u2014" : Model.SemesterName)</td>
+            <td data-field="Semester">@(string.IsNullOrEmpty(Model.SemesterName) ? "\u2014" : Model.SemesterName)</td>
         </tr>
         <tr>
             <th scope="row">Category</th>
@@ -125,16 +125,17 @@
                     <span class="gm-error" data-error-for="Section"></span>
                 </div>
 
-                @* Shown for reference. They come from the current semester and are not saved from this form. *@
+                @* Optional, typed by hand (e.g. "2026-2027" and "1st Semester"). Leave empty to show the current Semester record instead. *@
                 <div class="dt-field">
-                    <label class="dt-label" for="dt-AcademicYear">Academic Year</label>
-                    <input class="dt-input" id="dt-AcademicYear" value="@Model.AcademicYear" readonly aria-readonly="true" aria-describedby="dt-semester-note" />
+                    <label class="dt-label" for="dt-AcademicYear">Academic Year <span class="dt-note">(optional)</span></label>
+                    <input class="dt-input" id="dt-AcademicYear" name="AcademicYear" value="@Model.ManualAcademicYear" maxlength="20" placeholder="e.g. 2026-2027" autocomplete="off" />
+                    <span class="gm-error" data-error-for="AcademicYear"></span>
                 </div>
 
                 <div class="dt-field">
-                    <label class="dt-label" for="dt-Semester">Semester</label>
-                    <input class="dt-input" id="dt-Semester" value="@Model.SemesterName" readonly aria-readonly="true" aria-describedby="dt-semester-note" />
-                    <span class="dt-note" id="dt-semester-note">Academic year and semester can't be edited here.</span>
+                    <label class="dt-label" for="dt-Semester">Semester <span class="dt-note">(optional)</span></label>
+                    <input class="dt-input" id="dt-Semester" name="Semester" value="@Model.ManualSemester" maxlength="30" placeholder="e.g. 1st Semester" autocomplete="off" />
+                    <span class="gm-error" data-error-for="Semester"></span>
                 </div>
 
                 <div class="dt-field">

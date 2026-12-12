@@ -7,7 +7,7 @@
 
     var MAX_IMAGE_BYTES = 2 * 1024 * 1024;
     var IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
-    var FIELD_ORDER = ['FullName', 'Section', 'ProfileImage', 'CurrentPassword', 'NewPassword', 'ConfirmPassword'];
+    var FIELD_ORDER = ['FullName', 'Nickname', 'Section', 'PositionDescription', 'ShortDescription', 'ProfileImage', 'CurrentPassword', 'NewPassword', 'ConfirmPassword'];
 
     var saveButton = document.getElementById('pf-save');
     var toast = document.getElementById('pf-toast');
@@ -26,6 +26,7 @@
 
     // ---------- Small helpers ----------
     function showToast(message, isError) {
+        if (window.FundoToast) { window.FundoToast.show(isError ? 'error' : 'success', message); return; }
         toast.textContent = message;
         toast.classList.toggle('is-bad', !!isError);
         toast.classList.add('show');
@@ -64,6 +65,8 @@
         if (!/[a-z]/.test(value)) return 'Password must include a lowercase letter.';
         if (!/[A-Z]/.test(value)) return 'Password must include an uppercase letter.';
         if (!/[0-9]/.test(value)) return 'Password must include a number.';
+        if (/\s/.test(value)) return 'Password cannot contain spaces.';
+        if (!/[^A-Za-z0-9\s]/.test(value)) return 'Password must include a special character.';
         return '';
     }
 
@@ -130,6 +133,11 @@
         var name = nameInput.value.trim();
         if (!name) errors.FullName = 'Name is required.';
         else if (name.length > 100) errors.FullName = 'Name must be 100 characters or fewer.';
+        var limits = { Nickname: 50, PositionDescription: 100, ShortDescription: 300 };
+        Object.keys(limits).forEach(function (key) {
+            var el = document.getElementById('pf-' + key);
+            if (el && el.value.trim().length > limits[key]) errors[key] = 'Must be ' + limits[key] + ' characters or fewer.';
+        });
         if (sectionInput.value.trim().length > 50) errors.Section = 'Section must be 50 characters or fewer.';
 
         if (newInput.value || confirmInput.value) {

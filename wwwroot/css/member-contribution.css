@@ -20,16 +20,16 @@
 .mc-paystatus .db-status { font-weight: 700; }
 .mc-review { display: flex; gap: 14px; margin-left: 16px; }
 .mc-review .db-inline-form { margin: 0; }
-.mc-btn { padding: 8px 22px; border: 1px solid #8b949c; font: inherit; font-size: 1.05rem; font-weight: 700; color: #000; cursor: pointer; }
+.mc-btn { padding: 8px 22px; border: 1px solid #b99d83; font: inherit; font-size: 1.05rem; font-weight: 700; color: #000; cursor: pointer; }
 .mc-btn-ok { background: #7ed957; }
 .mc-btn-no { background: #ff8c8c; }
 .mc-btn:hover { filter: brightness(.95); }
 .mc-btn:focus-visible { outline: 3px solid var(--gm-blue); outline-offset: 2px; }
 .mc-viewdetails {
-    padding: 10px 14px; border: 1px solid #aab0c8; background: #eef0fb; color: #000;
+    padding: 10px 14px; border: 1px solid #b99d83; background: #f1e3d3; color: #000;
     font: inherit; font-size: 1.1rem; font-weight: 700; cursor: pointer;
 }
-.mc-viewdetails:hover:not(:disabled) { background: #dfe3f7; }
+.mc-viewdetails:hover:not(:disabled) { background: #e8d5c3; }
 .mc-viewdetails:disabled { opacity: .5; cursor: not-allowed; }
 .mc-viewdetails:focus-visible { outline: 3px solid var(--gm-blue); outline-offset: 2px; }
 
@@ -37,13 +37,13 @@
 .mc-modal { width: min(640px, calc(100% - 24px)); }
 .mc-modal-title { width: 100%; text-align: center; font-size: 1.4rem; }
 .mc-modal-member { margin: 0 0 8px; font-size: 1.1rem; font-weight: 700; }
-.mc-detail { width: 100%; border-collapse: collapse; border: 1px solid #6c7490; background: #e7ebf5; }
-.mc-detail th, .mc-detail td { width: 50%; padding: 12px; text-align: center; border-top: 1px solid #6c7490; overflow-wrap: anywhere; }
+.mc-detail { width: 100%; border-collapse: collapse; border: 1px solid #b99d83; background: #f1e3d3; }
+.mc-detail th, .mc-detail td { width: 50%; padding: 12px; text-align: center; border-top: 1px solid #b99d83; overflow-wrap: anywhere; }
 .mc-detail tr:first-child th, .mc-detail tr:first-child td { border-top: 0; }
-.mc-detail th { border-right: 1px solid #6c7490; font-weight: 700; }
+.mc-detail th { border-right: 1px solid #b99d83; font-weight: 700; }
 .mc-proof {
     display: flex; align-items: center; justify-content: center; min-height: 140px; margin: 14px 0 6px; padding: 10px;
-    border: 2px dashed #7b8199; background: #f0f0fc;
+    border: 2px dashed #b99d83; background: #f1e3d3;
 }
 .mc-proof p { margin: 0; font-size: 1.1rem; }
 .mc-proof img { display: block; max-width: 100%; max-height: 340px; }

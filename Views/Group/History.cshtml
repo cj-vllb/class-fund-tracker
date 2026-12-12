@@ -3,19 +3,70 @@
     ViewData["Title"] = "History";
     ViewData["ShowSearch"] = false;
     Layout = "_GroupLayout";
+    string StatusClass(string s) => s == "Approved" ? "ui-chip-ok" : s == "Rejected" ? "ui-chip-bad" : "ui-chip-wait";
+    var filtered = !string.IsNullOrEmpty(Model.Search) || !string.IsNullOrEmpty(Model.Status) || Model.GroupId != null || !string.IsNullOrEmpty(Model.Kind);
 }
 
 <div class="gm-title-row">
     <h1 class="gm-title is-bold is-caps">History</h1>
 </div>
 
-<section class="gm-history-panel" aria-label="Group activity">
-    @if (Model.Items.Count == 0)
+<form class="ui-filters" method="get" asp-controller="Group" asp-action="History" role="search" aria-label="Filter transactions">
+    <input type="search" name="q" value="@Model.Search" placeholder="Search group, fund or member" aria-label="Search transactions" autocomplete="off" />
+    <select name="groupId" aria-label="Group">
+        <option value="">All groups</option>
+        @foreach (var g in Model.GroupChoices)
+        {
+            <option value="@g.Key" selected="@(Model.GroupId == g.Key)">@g.Value</option>
+        }
+    </select>
+    <select name="status" aria-label="Status">
+        <option value="">All statuses</option>
+        @foreach (var s in new[] { "Waiting for Approval", "Approved", "Rejected" })
+        {
+            <option value="@s" selected="@(Model.Status == s)">@s</option>
+        }
+    </select>
+    <select name="kind" aria-label="Type">
+        <option value="">Payments and reviews</option>
+        <option value="Payment" selected="@(Model.Kind == "Payment")">My payments</option>
+        <option value="Review" selected="@(Model.Kind == "Review")">Approvals and rejections by me</option>
+    </select>
+    <button type="submit">Filter</button>
+</form>
+
+<section class="gm-history-panel" aria-label="My transactions">
+    @if (Model.Transactions.Count == 0)
     {
-        <p class="gm-history-empty">No activity yet. Creating, joining, deleting and restoring groups will show up here.</p>
+        <p class="gm-history-empty">@(filtered ? "No transactions match your filters." : "No transactions yet. Payments you make, and payments you approve or reject, will show up here.")</p>
     }
     else
     {
+        <ul class="gm-history-list">
+            @foreach (var t in Model.Transactions)
+            {
+                <li class="gm-history-item">
+                    <div>
+                        <strong>@t.GroupName</strong>
+                        <span class="gm-history-action">@(t.Kind == "Payment" ? "Payment" : "Reviewed")</span>
+                        <span class="ui-chip @StatusClass(t.Status)">@t.Status</span>
+                        <p>
+                            @t.FundName &middot; @t.Amount.ToString("N2", System.Globalization.CultureInfo.InvariantCulture)
+                            @if (t.PersonName != null) { <text> &middot; from @t.PersonName</text> }
+                            &middot; paid on @t.PaymentDate.ToString("MMM d, yyyy")
+                        </p>
+                    </div>
+                    <time datetime="@(t.When.ToString("yyyy-MM-dd'T'HH:mm:ss'Z'"))" data-local>@t.When.ToString("MMM d, yyyy h:mm tt") UTC</time>
+                </li>
+            }
+        </ul>
+    }
+</section>
+
+@if (Model.Items.Count > 0)
+{
+    <h2 class="gm-title is-bold" style="font-size:var(--ui-fs-lg);margin:var(--ui-sp-5) 0 var(--ui-sp-2)">My group activity</h2>
+    <section class="gm-history-panel" aria-label="My group activity">
         <ul class="gm-history-list">
             @foreach (var item in Model.Items)
             {
@@ -29,5 +80,5 @@
                 </li>
             }
         </ul>
-    }
-</section>
+    </section>
+}

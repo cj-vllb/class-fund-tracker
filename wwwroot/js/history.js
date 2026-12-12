@@ -401,7 +401,7 @@
                 }
 
                 addDialog.close();
-                show(statusBox, body.message);
+                if (window.FundoToast) window.FundoToast.show('success', body.message); else show(statusBox, body.message);
 
                 balance = body.balance;
                 page.setAttribute('data-balance', String(body.balance));

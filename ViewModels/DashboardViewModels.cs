@@ -19,6 +19,14 @@ namespace ClassFundTracker.ViewModels
         public string Title { get; set; } = string.Empty;
         public string Subtitle { get; set; } = string.Empty;
         public decimal TotalFunds { get; set; }
+
+        // Extra figures shown inside the big summary card (label, already formatted value).
+        public List<KeyValuePair<string, string>> Stats { get; set; } = new List<KeyValuePair<string, string>>();
+        public string? StatsLabel { get; set; }
+
+        // Dashboard summary box only: show the owner's picture (or the default avatar) beside the owner name.
+        public bool ShowOwnerAvatar { get; set; }
+        public string? OwnerImageUrl { get; set; }
     }
 
     // One Subclass card. A "Subclass" is the existing Fund entity.
@@ -47,6 +55,9 @@ namespace ClassFundTracker.ViewModels
         public string Role { get; set; } = GroupRoles.Member;
         public bool IsAdmin { get; set; }
 
+        // Owner's profile picture path (relative to wwwroot). Null = default avatar.
+        public string? OwnerImagePath { get; set; }
+
         public string? Search { get; set; }
 
         // "name_asc" or "name_desc".
@@ -64,6 +75,9 @@ namespace ClassFundTracker.ViewModels
         public decimal MyTotalContribution { get; set; }
         public decimal AmountLeftToPay { get; set; }
         public decimal WaitingForApproval { get; set; }
+
+        // ----- Admin overview, group-wide (real records only) -----
+        public int MemberCount { get; set; }
 
         public List<SubclassCardViewModel> Subclasses { get; set; } = new List<SubclassCardViewModel>();
     }
@@ -476,6 +490,9 @@ namespace ClassFundTracker.ViewModels
 
         // True for the signed-in user, so the list can show "(You)".
         public bool IsCurrentUser { get; set; }
+
+        // True when the signed-in user may remove THIS person (shows the Remove button; the server checks again).
+        public bool CanRemove { get; set; }
     }
 
     // One block of the People page: a heading ("Owner", "Admins", "Members") and its people.
@@ -491,6 +508,15 @@ namespace ClassFundTracker.ViewModels
         public string GroupName { get; set; } = string.Empty;
         public string OwnerName { get; set; } = string.Empty;
         public bool IsAdmin { get; set; }
+
+        // The signed-in user's real role in this group (not the Admin | Member view switch).
+        public string CurrentRole { get; set; } = GroupRoles.Member;
+
+        // Anyone except the Owner can leave. The Owner can't while they still own the group.
+        public bool CanLeave => CurrentRole != GroupRoles.Owner;
+
+        // Only the Owner can remove an administrator's role (the boxes are locked for Admins).
+        public bool CanDemoteAdmins => CurrentRole == GroupRoles.Owner;
 
         // Only filled for admins. Members never see it.
         public string? JoinCode { get; set; }

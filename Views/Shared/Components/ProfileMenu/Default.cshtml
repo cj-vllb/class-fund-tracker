@@ -8,53 +8,55 @@
 <style>
     /* Top-right unit: [bell] [profile icon] in one row. profile.css still places the unit itself
        (absolute, top/right) and sizes the avatar; the row below only lines the two icons up. */
-    .pf-topright { display: flex; align-items: center; gap: 20px; }
+    .pf-topright { display: flex; align-items: center; gap: var(--ui-sp-3, 12px); }
     .pf-bell-wrap { position: relative; flex: none; }
     .pf-bell {
         display: flex; align-items: center; justify-content: center; padding: 0;
-        width: 52px; height: 52px; border: 0; border-radius: 50%;
+        width: 40px; height: 40px; border: 0; border-radius: 50%;
         background: transparent; color: #000; cursor: pointer;
+        transition: var(--ui-trans, background-color .15s ease);
     }
-    .pf-bell .gm-icon { width: 38px; height: 38px; }
-    .pf-bell:hover, .pf-bell[aria-expanded="true"] { background: #e3e8ec; }
+    .pf-bell .gm-icon { width: 24px; height: 24px; }
+    .pf-bell:hover, .pf-bell[aria-expanded="true"] { background: #e8d5c3; }
     .pf-bell:focus-visible { outline: 3px solid var(--gm-blue); }
     .pf-bell-badge {
-        position: absolute; top: 2px; right: 0; min-width: 20px; height: 20px; padding: 0 5px;
-        border-radius: 10px; background: #d92d20; color: #fff; font-size: .72rem; font-weight: 700;
-        line-height: 20px; text-align: center; pointer-events: none;
+        position: absolute; top: 0; right: -2px; min-width: 18px; height: 18px; padding: 0 5px;
+        border-radius: 9px; background: #d92d20; color: #fff; font-size: var(--ui-fs-xs, .75rem); font-weight: 700;
+        line-height: 18px; text-align: center; pointer-events: none;
     }
     .pf-bell-panel {
-        position: absolute; right: 0; top: 100%; z-index: 40; width: 360px; max-width: calc(100vw - 24px); margin-top: 6px;
-        background: #fff; border: 1px solid #aeb5bc; border-radius: 12px;
-        box-shadow: 0 14px 28px rgba(0, 0, 0, .22); overflow: hidden;
+        position: absolute; right: 0; top: 100%; z-index: 40; width: 340px; max-width: calc(100vw - 24px); margin-top: 6px;
+        background: #fff; border: 1px solid #aeb5bc; border-radius: var(--ui-r-card, 16px);
+        box-shadow: var(--ui-shadow-md, 0 8px 20px rgba(0, 0, 0, .18)); overflow: hidden;
     }
     .pf-bell-panel[hidden] { display: none; }
-    .pf-bell-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 16px; border-bottom: 1px solid #e3e8ec; }
-    .pf-bell-title { margin: 0; font-weight: 700; }
+    .pf-bell-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 16px; border-bottom: 1px solid #e8d5c3; }
+    .pf-bell-title { margin: 0; font-weight: 700; font-size: var(--ui-fs-md, .9375rem); }
     .pf-bell-form { margin: 0; }
     .pf-bell-link {
-        padding: 0; border: 0; background: none; cursor: pointer; font: inherit; font-size: .88rem;
+        padding: 0; border: 0; background: none; cursor: pointer; font: inherit; font-size: var(--ui-fs-sm, .875rem);
         color: var(--gm-navy); font-weight: 600; text-decoration: underline;
     }
-    .pf-bell-empty { margin: 0; padding: 18px 16px; color: var(--gm-muted); font-size: .95rem; }
+    .pf-bell-empty { margin: 0; padding: 18px 16px; color: var(--gm-muted); font-size: var(--ui-fs-sm, .875rem); }
     .pf-bell-list { list-style: none; margin: 0; padding: 0; max-height: 360px; overflow-y: auto; }
     .pf-bell-item {
         display: block; width: 100%; padding: 10px 16px; border: 0; border-bottom: 1px solid #eef1f4;
         background: #fff; color: #000; text-align: left; font: inherit; cursor: pointer;
+        transition: var(--ui-trans, background-color .15s ease);
     }
     .pf-bell-item:hover { background: #f1f5f8; }
     .pf-bell-item:focus-visible { outline: 3px solid var(--gm-blue); outline-offset: -3px; }
     .pf-bell-item.is-unread { background: #eaf6fd; border-left: 4px solid var(--gm-blue); padding-left: 12px; }
     .pf-bell-item.is-unread:hover { background: #dcf0fb; }
-    .pf-bell-item-title { display: block; font-weight: 700; font-size: .95rem; }
-    .pf-bell-item-text { display: block; margin-top: 2px; color: #3b4452; font-size: .88rem; }
-    .pf-bell-item-time { display: block; margin-top: 4px; color: var(--gm-muted); font-size: .78rem; }
-    .pf-bell-foot { padding: 10px 16px; border-top: 1px solid #e3e8ec; text-align: center; }
-    .pf-bell-foot a { color: var(--gm-navy); font-weight: 600; }
+    .pf-bell-item-title { display: block; font-weight: 700; font-size: var(--ui-fs-md, .9375rem); }
+    .pf-bell-item-text { display: block; margin-top: 2px; color: #3b4452; font-size: var(--ui-fs-sm, .875rem); }
+    .pf-bell-item-time { display: block; margin-top: 4px; color: var(--gm-muted); font-size: var(--ui-fs-xs, .75rem); }
+    .pf-bell-foot { padding: 10px 16px; border-top: 1px solid #e8d5c3; text-align: center; }
+    .pf-bell-foot a { color: var(--gm-navy); font-weight: 600; font-size: var(--ui-fs-sm, .875rem); }
     @@media (max-width: 860px) {
         .pf-topright { gap: 8px; }
-        .pf-bell { width: 44px; height: 44px; }
-        .pf-bell .gm-icon { width: 30px; height: 30px; }
+        .pf-bell { width: 36px; height: 36px; }
+        .pf-bell .gm-icon { width: 22px; height: 22px; }
     }
 </style>
 <div class="pf-topright">

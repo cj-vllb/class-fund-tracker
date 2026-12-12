@@ -7,29 +7,29 @@
 
 <style>
     .nt-panel { max-width: 860px; }
-    .nt-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
-    .nt-count { margin: 0; color: var(--gm-muted); }
+    .nt-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: var(--ui-sp-4, 16px); }
+    .nt-count { margin: 0; color: var(--gm-muted); font-size: var(--ui-fs-sm, .875rem); }
     .nt-markall {
-        padding: 8px 16px; border: 0; border-radius: 999px; cursor: pointer;
+        padding: 0 var(--ui-sp-4, 16px); border: 0; border-radius: var(--ui-r-pill, 999px); cursor: pointer;
         background: var(--gm-pill-active); color: #000; font-weight: 600;
     }
     .nt-markall:hover { background: var(--gm-input-border); }
-    .nt-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+    .nt-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--ui-sp-3, 12px); }
     .nt-form { margin: 0; }
     .nt-item {
         display: flex; align-items: flex-start; justify-content: space-between; gap: 16px;
-        width: 100%; padding: 14px 16px; border: 0; border-radius: 12px; text-align: left; cursor: pointer;
+        width: 100%; padding: var(--ui-sp-3, 12px) var(--ui-sp-4, 16px); border: 0; border-radius: var(--ui-r-card, 16px); text-align: left; cursor: pointer;
         background: var(--gm-card); color: #000; font: inherit;
     }
     .nt-item:hover { background: var(--gm-input-border); }
     .nt-item:focus-visible { outline: 3px solid var(--gm-blue); outline-offset: 2px; }
     .nt-item.is-unread { border-left: 6px solid var(--gm-blue); background: #fff; }
     .nt-item.is-unread:hover { background: var(--gm-modal); }
-    .nt-title { display: block; font-weight: 700; }
-    .nt-message { display: block; margin-top: 2px; color: #3b4452; font-size: .95rem; }
-    .nt-time { flex: none; font-size: .85rem; color: #3b4452; white-space: nowrap; }
-    .nt-empty { text-align: center; margin: 80px auto 0; max-width: 28rem; font-size: 1.15rem; }
-    .nt-pager { display: flex; align-items: center; justify-content: center; gap: 16px; margin-top: 18px; }
+    .nt-title { display: block; font-weight: 700; font-size: var(--ui-fs-md, .9375rem); }
+    .nt-message { display: block; margin-top: 2px; color: #3b4452; font-size: var(--ui-fs-sm, .875rem); }
+    .nt-time { flex: none; font-size: var(--ui-fs-xs, .75rem); color: #3b4452; white-space: nowrap; }
+    .nt-empty { text-align: center; margin: 64px auto 0; max-width: 28rem; font-size: var(--ui-fs-md, .9375rem); }
+    .nt-pager { display: flex; align-items: center; justify-content: center; gap: var(--ui-sp-4, 16px); margin-top: var(--ui-sp-4, 16px); font-size: var(--ui-fs-sm, .875rem); }
     .nt-pager a { color: var(--gm-navy); font-weight: 600; }
 </style>
 

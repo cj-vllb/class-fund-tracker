@@ -9,7 +9,11 @@
     const string iconPartial = "~/Views/Group/_Icon.cshtml";
 }
 
-<div class="gm-title-row">
+<div class="gm-title-row pf-title-row">
+    <a class="pf-back" href="@Model.BackUrl" aria-label="Go back">
+        <svg class="gm-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
+        <span>Back</span>
+    </a>
     <h1 class="gm-title is-bold">Edit Profile</h1>
 </div>
 
@@ -46,6 +50,27 @@
             </div>
 
             <div class="gm-field pf-field">
+                <label class="pf-label" for="pf-Nickname">Nickname <span class="pf-opt">(optional)</span></label>
+                <input class="gm-input" id="pf-Nickname" name="Nickname" type="text" maxlength="50"
+                       value="@Model.Nickname" autocomplete="nickname" />
+                <p class="gm-error pf-error" data-error-for="Nickname" role="alert"></p>
+            </div>
+
+            <div class="gm-field pf-field">
+                <label class="pf-label" for="pf-PositionDescription">Position / Role description <span class="pf-opt">(optional)</span></label>
+                <input class="gm-input" id="pf-PositionDescription" name="PositionDescription" type="text" maxlength="100"
+                       value="@Model.PositionDescription" placeholder="e.g. Class Treasurer" autocomplete="organization-title" />
+                <p class="pf-help">Shown on your profile only. It does not change what you can do in a group.</p>
+                <p class="gm-error pf-error" data-error-for="PositionDescription" role="alert"></p>
+            </div>
+
+            <div class="gm-field pf-field">
+                <label class="pf-label" for="pf-ShortDescription">Short description <span class="pf-opt">(optional)</span></label>
+                <textarea class="gm-input gm-textarea" id="pf-ShortDescription" name="ShortDescription" rows="3" maxlength="300">@Model.ShortDescription</textarea>
+                <p class="gm-error pf-error" data-error-for="ShortDescription" role="alert"></p>
+            </div>
+
+            <div class="gm-field pf-field">
                 <label class="pf-label" for="pf-Section">Section</label>
                 <input class="gm-input" id="pf-Section" name="Section" type="text" maxlength="50"
                        value="@Model.Section" placeholder="e.g. BSCS 2-1" autocomplete="off" />
@@ -57,7 +82,7 @@
             <partial name="_PasswordField" model='new PasswordFieldViewModel("CurrentPassword", "Current Password", "current-password")' />
             <div>
                 <partial name="_PasswordField" model='new PasswordFieldViewModel("NewPassword", "Change Password", "new-password")' />
-                <p class="pf-help">Use 8 or more characters with an uppercase letter, a lowercase letter and a number.</p>
+                <partial name="_PasswordRequirements" model='"pf-NewPassword"' />
             </div>
             <partial name="_PasswordField" model='new PasswordFieldViewModel("ConfirmPassword", "Confirm Password", "new-password", true)' />
         </div>
@@ -71,5 +96,6 @@
 <div class="pf-toast" id="pf-toast" role="status" aria-live="polite"></div>
 
 @section Scripts {
+    <script src="~/js/password-rules.js" asp-append-version="true"></script>
     <script src="~/js/profile.js" asp-append-version="true"></script>
 }

@@ -48,10 +48,15 @@
         });
     });
 
-    // Clicking the dimmed backdrop closes the dialog.
-    document.querySelectorAll('dialog.gm-modal').forEach(function (dialog) {
+    // Clicking the dimmed backdrop closes EVERY modal (gm-modal and db-modal families) the same way.
+    // The press must also start on the backdrop, so selecting text inside a form and releasing the
+    // mouse outside never closes it by accident. A dialog can opt out with data-static.
+    document.querySelectorAll('dialog.gm-modal, dialog.db-modal').forEach(function (dialog) {
+        var pressedOnBackdrop = false;
+        dialog.addEventListener('pointerdown', function (event) { pressedOnBackdrop = event.target === dialog; });
         dialog.addEventListener('click', function (event) {
-            if (event.target === dialog) dialog.close();
+            if (event.target === dialog && pressedOnBackdrop && !dialog.hasAttribute('data-static')) dialog.close();
+            pressedOnBackdrop = false;
         });
     });
 
