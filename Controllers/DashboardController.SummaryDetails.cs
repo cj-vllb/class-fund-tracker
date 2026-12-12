@@ -102,11 +102,12 @@ public partial class DashboardController
                           data.Expenses[i].ToString("0.00", inv));
         }
         sb.AppendLine();
-        sb.AppendLine("Fund Record,Total Expected,Collected,Left to Collect,Members Fully Paid");
+        sb.AppendLine("Fund Record,Total Expected,Total Expense,Collected,Left to Collect,Members Fully Paid");
         foreach (var f in data.Funds)
         {
             sb.AppendLine(CsvText(f.Name) + "," +
                           f.TotalExpected.ToString("0.00", inv) + "," +
+                          f.TotalExpense.ToString("0.00", inv) + "," +
                           f.Collected.ToString("0.00", inv) + "," +
                           f.LeftToCollect.ToString("0.00", inv) + "," +
                           f.MembersFullyPaid + " out of " + f.MemberCount);
@@ -352,7 +353,7 @@ public partial class DashboardController
             if (byDay)
             {
                 var d = start.AddDays(i);
-                result.Labels.Add(key == "week" ? d.ToString("ddd", inv) : d.ToString("MMM d", inv));
+                result.Labels.Add(key == "week" ? d.ToString("dddd", inv) : d.ToString("MMM d", inv));
             }
             else
             {
@@ -400,6 +401,14 @@ public partial class DashboardController
             .GroupBy(x => x.FundId)
             .ToDictionary(g => g.Key, g => g.Select(x => x.GroupMemberId).ToHashSet());
 
+        // Expenses recorded against each fund, up to the end of the period (same cut-off as Collected).
+        var expenseByFund = (await transactions
+                .Where(t => t.Type == "Expense" && t.FundId != null && t.TransactionDate <= end)
+                .GroupBy(t => t.FundId)
+                .Select(g => new { FundId = g.Key, Total = g.Sum(t => t.Amount) })
+                .ToListAsync())
+            .ToDictionary(x => x.FundId!.Value, x => x.Total);
+
         // Only APPROVED payments count as collected.
         var obligations = (await _db.Obligations
                 .AsNoTracking()
@@ -434,6 +443,7 @@ public partial class DashboardController
                 FundId = fund.FundId,
                 Name = fund.Name,
                 MemberCount = fundMemberIds.Count,
+                TotalExpense = expenseByFund.TryGetValue(fund.FundId, out var spent) ? spent : 0m,
                 // Money already collected counts even if the payer has left the group.
                 Collected = obligations[fund.FundId].Sum(o => o.ToEnd)
             };

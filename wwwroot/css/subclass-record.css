@@ -1,0 +1,61 @@
+/* Subclass record page, Member Contribution List modal and member contribution page.
+   Cream theme (body.db-cream, set via ViewData["DbTheme"]); every rule is scoped so other pages are untouched. */
+
+/* ---------- Subclass record page ---------- */
+.db-cream .sr-title { margin: 14px 0 0; padding: 0 0 4px 4px; font-size: 1.05rem; font-weight: 700; border-bottom: 1px solid #000; }
+.db-cream .sr-boxes { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; max-width: none; margin: 14px 0 18px 0; }
+.db-cream .sr-boxes .db-stat {
+    width: 122px; min-height: 64px; padding: 6px 10px 8px; gap: 14px; background: #fff; border: 1px solid #000; border-radius: 20px;
+}
+.db-cream .sr-boxes .db-stat-label { font-size: .68rem; }
+.db-cream .sr-boxes .db-stat-value { font-size: .72rem; }
+.db-cream .sr-info { background: #fff; border: 1px solid #000; }
+.db-cream .sr-info th, .db-cream .sr-info td { padding: 7px 8px; border-bottom: 1px solid #000; font-size: .85rem; }
+.db-cream .sr-info th { width: 170px; font-weight: 700; }
+.db-cream .db-paystatus { margin: 14px 0 10px 12px; font-size: 1rem; }
+.db-cream .db-status.is-unpaid { color: #ff4d4d; }
+.db-cream .db-paystatus .db-status.is-waiting, .db-cream .mc-paystatus .db-status.is-waiting,
+.db-cream .db-list-table .db-status.is-waiting { color: #c4c400; }
+.db-cream .db-action-add {
+    background: #b9e0cf; border: 1px solid #5f9f93; font-size: .95rem; padding: 7px 12px;
+    box-shadow: 0 6px 10px rgba(0, 0, 0, .25);
+}
+.db-cream .db-action:disabled { background: #e6e9ec; box-shadow: none; }
+.db-cream .sr-list-btn { background: #fff; border: 2px solid #2b6c77; font-size: .85rem; padding: 7px 10px; text-decoration: none; }
+.db-cream .sr-list-btn:hover { background: #eaf4f5; }
+.db-cream .db-action-danger { background: #fde4e1; }
+
+/* ---------- Member Contribution List modal ---------- */
+.db-cream .db-modal-list { background: #e4e9ee; border: 1px solid #8b949c; }
+.db-cream .db-modal-list::backdrop { background: rgba(255, 255, 255, .5); }
+.db-cream .db-modal-list .db-modal-head { border-bottom: 1px solid #000; }
+.db-cream .db-modal-list .db-modal-title { font-size: 1rem; }
+.db-cream .db-modal-list .db-list-search { background: #fff; }
+.db-cream .db-modal-list .db-list-status { background-color: #fff; }
+.db-cream .db-modal-list .db-list-table { background: transparent; border: 1px solid #000; }
+.db-cream .db-modal-list .db-list-table thead th { background: #eef0fb; font-size: .85rem; font-weight: 400; border: 0; }
+.db-cream .db-modal-list .db-list-table th:nth-child(2) { font-weight: 700; }
+.db-cream .db-modal-list .db-list-table tbody tr { background: #fbebdb; }
+.db-cream .db-modal-list .db-list-table tbody tr:has(.db-check:checked) { background: #e6ebf5; }
+.db-cream .db-modal-list .db-list-table tbody td { border-top: 1px solid #000; font-size: .85rem; }
+.db-cream .db-modal-list .db-check { accent-color: #000; }
+.db-cream .db-modal-list .db-row-action,
+.db-cream .db-row-view { padding: 3px 12px; border: 2px solid #000; background: #fff; font-weight: 400; }
+
+/* ---------- Member contribution page (Fund Information block + status row) ---------- */
+.db-cream .mc-member { font-size: 1.05rem; margin-bottom: 0; }
+.db-cream .mc-info-title { font-size: 1.05rem; font-weight: 700; }
+.db-cream .mc-boxes { justify-content: center; margin: 12px 0 14px 0; }
+.db-cream .mc-box { width: 122px; min-height: 64px; padding: 6px 10px 8px; gap: 14px; border-radius: 20px; }
+.db-cream .mc-box-label { font-size: .68rem; }
+.db-cream .mc-box-value { font-size: .72rem; }
+.db-cream .mc-info th, .db-cream .mc-info td { font-size: .85rem; padding: 7px 8px; }
+.db-cream .mc-info th { width: 170px; }
+.db-cream .mc-paystatus { font-size: 1rem; }
+.db-cream .mc-viewdetails { background: #f1f2f7; border: 1px solid #aab0c8; font-size: .9rem; padding: 8px 12px; }
+.db-cream .mc-btn { font-size: .9rem; padding: 6px 18px; border-radius: 0; }
+
+@media (max-width: 860px) {
+    .db-cream .sr-boxes, .db-cream .mc-boxes { margin-left: 0; }
+    .db-cream .sr-info th, .db-cream .mc-info th { width: 120px; }
+}

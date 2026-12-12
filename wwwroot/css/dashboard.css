@@ -362,3 +362,155 @@
     padding: 6px 10px; border: 0; background: var(--gm-pill-active); color: #000; font: inherit; font-size: .9rem; cursor: pointer;
 }
 .sm-selectall[aria-pressed="true"] { background: var(--gm-navy); color: #fff; }
+
+/* =====================================================================
+   Cream theme: Admin and Member dashboards (opt-in via ViewData["DbTheme"] = "cream",
+   which puts .db-cream on <body>). Everything is scoped, so other pages are untouched.
+   ===================================================================== */
+.db-cream {
+    --cr-bg: #fbebdb; --cr-side: #fbf3ea; --cr-white: #fff; --cr-tan: #e3c9b0; --cr-brown: #ba865d; --cr-line: #000;
+    background: var(--cr-bg);
+}
+.db-cream .gm-shell { background: transparent; }
+
+/* Top bar: Admin | Member switch (white pill, brown active) */
+.db-cream .db-view-toggle { background: var(--cr-white); padding: 4px; border-radius: 22px; }
+.db-cream .db-view-btn { border: 1px solid transparent; color: #000; padding: 3px 16px; }
+.db-cream .db-view-btn:hover { background: #f3e3d3; }
+.db-cream .db-view-btn.is-active, .db-cream .db-view-btn.is-active:hover {
+    background: var(--cr-brown); border-color: #000; color: #fff; font-weight: 400;
+}
+.db-cream .db-view-btn:focus-visible { outline-color: var(--cr-brown); }
+
+/* Notification bell: unread shows as a small red dot at its top-left */
+.db-cream .pf-bell:hover, .db-cream .pf-bell[aria-expanded="true"] { background: #f3e3d3; }
+.db-cream .pf-bell-badge {
+    top: 6px; right: auto; left: 2px; min-width: 0; width: 11px; height: 11px; padding: 0;
+    font-size: 0; line-height: 0; background: #ff3131;
+}
+
+/* Banner: white, thin outline */
+.db-cream .db-banner { background: var(--cr-white); border: 1px solid var(--cr-line); border-radius: 28px; }
+
+/* Sidebar: light cream panel, dark outline and offset shadow, white pills, tan active pill */
+.db-cream .gm-sidebar {
+    background: var(--cr-side); border: 2px solid var(--cr-line); border-radius: 22px;
+    box-shadow: 6px 0 0 rgba(0, 0, 0, .28);
+}
+.db-cream .gm-nav-item { background: var(--cr-white); color: #000; }
+.db-cream .gm-nav-item:hover { background: #f6e6d6; }
+.db-cream .db-shell .gm-nav-item.is-active {
+    background: var(--cr-tan); color: #000; box-shadow: 4px 4px 0 rgba(0, 0, 0, .55); border: 2px solid var(--cr-line);
+}
+.db-cream .gm-shell.is-collapsed .gm-nav-item.is-active { box-shadow: 3px 3px 0 rgba(0, 0, 0, .55); }
+.db-cream .gm-nav-item:focus-visible, .db-cream .gm-hamburger:focus-visible { outline-color: var(--cr-brown); }
+
+/* Summary cards: three joined white cards */
+.db-cream .db-stats { gap: 0; max-width: 780px; }
+.db-cream .db-stat { background: #fffdfb; border: 1px solid var(--cr-line); border-radius: 22px; }
+
+/* Search pill and Sort */
+.db-cream .db-search { background: var(--cr-white); }
+.db-cream .db-search:focus-within { outline-color: var(--cr-brown); }
+.db-cream .db-sort {
+    background: var(--cr-white); border-radius: 14px; padding: 1px 10px; margin: 14px 0 2px 6px; font-size: 1rem;
+}
+.db-cream .db-sort .gm-icon { width: 20px; height: 20px; }
+.db-cream .db-sort:hover { text-decoration: none; background: #f6e6d6; }
+.db-cream .db-sort:focus-visible { outline-color: var(--cr-brown); }
+.db-cream .db-section-title { margin: 2px 0 8px; padding-left: 0; font-size: 1.05rem; font-weight: 400; }
+
+/* Add Subclass bar (Admin view) */
+.db-cream .db-add {
+    background: var(--cr-white); border: 1px solid var(--cr-line); height: 30px; border-radius: 15px;
+    font-size: 1.05rem; gap: 8px; margin: 0 0 14px;
+}
+.db-cream .db-add .gm-icon { width: 20px; height: 20px; }
+.db-cream .db-add:hover { background: #f6e6d6; }
+.db-cream .db-add:focus-visible, .db-cream .db-card:focus-visible { outline-color: var(--cr-brown); }
+
+/* Subclass cards */
+.db-cream .db-card { background: var(--cr-white); border: 1px solid var(--cr-line); }
+.db-cream .db-card:hover { background: #f6e6d6; }
+
+/* =====================================================================
+   Create Subclass + Select Members redesign (scoped to .cs-modal so Edit Subclass is unchanged).
+   Same <dialog>: the Select Members screen swaps in via .sm-members-open (set by dashboard.js).
+   ===================================================================== */
+.cs-modal {
+    --cs-cream: #fbebdb; --cs-ink: #000;
+    width: min(440px, calc(100% - 24px)); background: #fff; border: 1px solid #000; border-radius: 20px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, .25); overflow: hidden;
+}
+.cs-modal::backdrop { background: rgba(255, 255, 255, .55); }
+.cs-modal .db-modal-form { max-height: calc(100vh - 24px); }
+.cs-modal .db-modal-head { border-bottom: 0; padding: 22px 24px 4px; }
+.cs-modal .db-modal-title { font-size: 1rem; font-weight: 700; }
+.cs-modal .db-modal-close { display: none; } /* Cancel and Esc still close the popup */
+.cs-modal .db-modal-body { padding: 0 24px; min-height: 340px; }
+.cs-modal .db-field { margin: 0 0 6px; }
+.cs-modal .db-label { margin: 8px 0 2px 2px; font-size: .8rem; font-weight: 400; }
+.cs-modal .db-input {
+    padding: 7px 10px; background: var(--cs-cream); border: 2px solid var(--cs-ink); border-radius: 0;
+    font-size: .85rem; line-height: 1.3;
+}
+.cs-modal textarea.db-input { min-height: 62px; resize: none; }
+.cs-modal .db-input:focus { outline: 2px solid #ba865d; outline-offset: 1px; }
+.cs-modal select.db-input {
+    appearance: none; -webkit-appearance: none; padding-right: 34px; cursor: pointer;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.6'%3E%3Cpath d='M3 8l9 9 9-9'/%3E%3C/svg%3E");
+    background-repeat: no-repeat; background-position: right 8px center; background-size: 20px;
+}
+.cs-modal .db-field-row { gap: 0 18px; }
+.cs-modal .db-optional, .cs-modal .cs-required { display: block; margin: 3px 0 0 12px; font-size: .68rem; line-height: 1.25; }
+.cs-modal .db-optional { color: #5b6a9a; }
+.cs-modal .cs-required { color: #ff3131; }
+.cs-modal .db-error { font-size: .75rem; margin: 2px 0 0 12px; }
+.cs-modal .sm-open-wrap { margin: 10px 0 8px; }
+.cs-modal .sm-open {
+    min-width: 170px; padding: 8px 18px; border: 2px solid #000; background: var(--cs-cream);
+    font-size: .8rem; cursor: pointer;
+}
+.cs-modal .sm-count { font-size: .72rem; color: #5b6472; }
+.cs-modal .db-modal-foot { padding: 6px 24px 18px; }
+.cs-modal .db-pill {
+    min-width: 0; height: 28px; padding: 0 16px; border: 2px solid #000; border-radius: 16px;
+    background: #fff; color: #000; font-size: .8rem;
+}
+.cs-modal .db-pill-primary { background: #000; color: #fff; }
+.cs-modal .db-pill:focus-visible { outline: 3px solid #ba865d; outline-offset: 2px; }
+
+/* ---- Select Members screen (same dialog, bluish panel) ---- */
+.cs-modal.sm-members-open { background: #e8ecf3; border-color: #e8ecf3; }
+.cs-modal.sm-members-open .db-modal-head { display: none; }
+.cs-modal .sm-pane[data-sm-pane="members"] { padding-top: 16px; }
+.cs-modal .sm-title {
+    display: block; width: 175px; margin: 0 auto 14px; padding: 7px 0; text-align: center;
+    border: 2px solid #000; background: var(--cs-cream); font-size: .8rem; font-weight: 400;
+}
+.cs-modal .sm-search { gap: 6px; margin: 0 0 12px; padding: 3px 8px; background: #fff; font-size: .72rem; }
+.cs-modal .sm-search .gm-icon { width: 14px; height: 14px; }
+.cs-modal .sm-search input { width: 130px; font-size: .72rem; }
+.cs-modal .gm-table-wrap { overflow: auto; max-height: 230px; }
+.cs-modal .sm-table { background: transparent; border: 0; border-top: 2px solid #000; border-bottom: 1px solid #000; }
+.cs-modal .sm-table thead th { background: #f0f1fa; padding: 6px 8px; font-size: .72rem; font-weight: 700; border: 0; }
+.cs-modal .sm-table tbody td {
+    background: var(--cs-cream); padding: 7px 8px; font-size: .72rem; border-top: 2px solid #000;
+    text-align: center; overflow-wrap: anywhere;
+}
+.cs-modal .sm-table th.sm-check-col, .cs-modal .sm-table td.sm-check-col { width: 76px; text-align: center; padding-left: 8px; }
+.cs-modal .sm-selectall {
+    padding: 4px 9px; background: #fff; color: #000; border: 0; font-size: .72rem;
+}
+.cs-modal .sm-selectall[aria-pressed="true"] { background: #fff; color: #000; box-shadow: inset 0 0 0 2px #000; }
+.cs-modal .sm-table .db-check {
+    appearance: none; -webkit-appearance: none; width: 16px; height: 16px; border: 2px solid #000; border-radius: 2px;
+    background: transparent center / 12px no-repeat; vertical-align: middle;
+}
+.cs-modal .sm-table .db-check:checked {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='3.5'%3E%3Cpath d='M4 12l5 5L20 6'/%3E%3C/svg%3E");
+}
+.cs-modal .sm-table .db-check:disabled { opacity: .55; }
+.cs-modal .db-modal-foot[data-sm-foot="members"] .db-pill-primary { background: #3a2a1f; border-color: #3a2a1f; }
+.cs-modal .db-list-empty { font-size: .75rem; }
+@media (max-width: 520px) { .cs-modal .db-field-row { grid-template-columns: minmax(0, 1fr); } }

@@ -334,6 +334,7 @@
         var empty = form.querySelector('[data-sm-empty]');
         var count = form.querySelector('[data-sm-count]');
         if (!mainPane || !membersPane || !openBtn || !rows) return;
+        var dialogEl = form.closest('dialog');
 
         function boxes() { return Array.prototype.slice.call(rows.querySelectorAll('input[type="checkbox"]')); }
         function pickable() { return boxes().filter(function (b) { return !b.disabled; }); }
@@ -353,6 +354,7 @@
             membersPane.hidden = !members;
             if (footMain) footMain.hidden = members;
             if (footMembers) footMembers.hidden = !members;
+            if (dialogEl) dialogEl.classList.toggle('sm-members-open', members);
             if (members && search) search.focus();
         }
 

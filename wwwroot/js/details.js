@@ -1,14 +1,14 @@
-// Class Details page: switch to edit mode, save through fetch (JSON), update the page.
-// ES5 IIFE, same style as group.js. Does nothing for members (the form has no edit controls).
+// Class Details page: the Edit Group Details popup. Saves through fetch (JSON) and updates the page.
+// ES5 IIFE, same style as group.js. group.js opens the popup ([data-open-modal]) and closes it
+// (Cancel button, backdrop click, Escape). Does nothing for members (the popup is not rendered).
 (function () {
     'use strict';
 
     var form = document.getElementById('dt-form');
-    var editButton = document.getElementById('dt-edit');
-    if (!form || !editButton) return;
+    var modal = document.getElementById('dt-modal');
+    if (!form || !modal) return;
 
-    var actions = document.getElementById('dt-edit-actions');
-    var cancelButton = document.getElementById('dt-cancel');
+    var editButton = document.getElementById('dt-edit');
     var saveButton = document.getElementById('dt-save');
     var statusBox = document.getElementById('dt-status');
     var errorBox = document.getElementById('dt-error');
@@ -17,7 +17,7 @@
 
     function input(name) { return document.getElementById('dt-' + name); }
 
-    // What the server has now. Used by Cancel.
+    // What the server has now. Used when the popup is closed without saving.
     var saved = {};
     fields.forEach(function (name) { saved[name] = input(name).value; });
 
@@ -32,28 +32,19 @@
         fields.forEach(function (name) { input(name).classList.remove('has-error'); });
     }
 
-    function setEditing(on) {
-        Array.prototype.forEach.call(form.querySelectorAll('[data-view]'), function (node) { node.hidden = on; });
-        Array.prototype.forEach.call(form.querySelectorAll('[data-edit]'), function (node) { node.hidden = !on; });
-        editButton.hidden = on;
-        actions.hidden = !on;
-        if (on) {
-            show(statusBox, '');
-            input('Name').focus();
-        }
-    }
-
     function setView(name, value) {
-        var node = form.querySelector('[data-view][data-field="' + name + '"]');
+        var node = document.querySelector('.dt-table [data-field="' + name + '"]');
         if (node) node.textContent = value ? value : '\u2014';
     }
 
-    editButton.addEventListener('click', function () { setEditing(true); });
+    if (editButton) {
+        editButton.addEventListener('click', function () { show(statusBox, ''); });
+    }
 
-    cancelButton.addEventListener('click', function () {
+    // Fires for Cancel, backdrop click, Escape and after a successful save.
+    modal.addEventListener('close', function () {
         fields.forEach(function (name) { input(name).value = saved[name]; });
         clearErrors();
-        setEditing(false);
     });
 
     form.addEventListener('submit', function (event) {
@@ -104,14 +95,14 @@
             var title = document.querySelector('.db-banner-title');
             if (title && saved.Name) title.textContent = saved.Name;
 
-            setEditing(false);
+            modal.close();
             show(statusBox, body.message || 'Details saved.');
         }).catch(function () {
             show(errorBox, 'We couldn\u2019t save the changes. Check your connection and try again.');
         }).then(function () {
             saving = false;
             saveButton.disabled = false;
-            saveButton.textContent = 'Save changes';
+            saveButton.textContent = 'Save';
         });
     });
 })();

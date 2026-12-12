@@ -9,21 +9,31 @@
         : "Sorted A to Z. Switch to Z to A.";
 }
 
+<section class="db-stats db-stats-3" aria-label="My contributions">
+    <div class="db-stat"><span class="db-stat-label">My Total Contribution</span><span class="db-stat-value">@DashboardFormat.Money(Model.MyTotalContribution)</span></div>
+    <div class="db-stat"><span class="db-stat-label">Amount Left to pay</span><span class="db-stat-value">@DashboardFormat.Money(Model.AmountLeftToPay)</span></div>
+    <div class="db-stat"><span class="db-stat-label">Waiting for Approval</span><span class="db-stat-value">@DashboardFormat.Money(Model.WaitingForApproval)</span></div>
+</section>
+
 <div class="db-toolbar">
     <form class="db-search" method="get" asp-controller="Dashboard" asp-action="Index" asp-route-id="@Model.GroupId" role="search">
         <button type="submit" class="gm-search-btn" aria-label="Search subclasses">@await Html.PartialAsync("~/Views/Group/_Icon.cshtml", "search")</button>
-        <input type="search" name="q" value="@Model.Search" placeholder="Search" aria-label="Search subclass by name" autocomplete="off" />
+        <input type="search" name="q" value="@Model.Search" placeholder="Search Subclass..." aria-label="Search subclass by name" autocomplete="off" />
         <input type="hidden" name="sort" value="@Model.Sort" />
     </form>
 
     <a class="db-sort" asp-controller="Dashboard" asp-action="Index" asp-route-id="@Model.GroupId" asp-route-q="@Model.Search" asp-route-sort="@nextSort" aria-label="@sortHint" title="@sortHint">
-        <span>Sort</span>@await Html.PartialAsync("~/Views/Group/_Icon.cshtml", "sort")
+        <span>Sort : @(Model.Sort == "name_desc" ? "Z-A" : "A-Z")</span>@await Html.PartialAsync("~/Views/Group/_Icon.cshtml", "sort")
     </a>
 </div>
 
-@if (!Model.IsAdmin)
+<h2 class="db-section-title">Group Contributions</h2>
+
+@if (Model.IsAdmin)
 {
-    <h2 class="db-section-title">Group Contributions</h2>
+    <button type="button" class="db-add" data-open-modal="create-subclass-modal" aria-label="Add subclass">
+        @await Html.PartialAsync("~/Views/Group/_Icon.cshtml", "dashboard")<span>Add Subclass</span>
+    </button>
 }
 
 @if (Model.Subclasses.Count == 0)
@@ -56,11 +66,4 @@ else
             </li>
         }
     </ul>
-}
-
-@if (Model.IsAdmin)
-{
-    <button type="button" class="db-add" data-open-modal="create-subclass-modal" aria-label="Add subclass">
-        @await Html.PartialAsync("~/Views/Group/_Icon.cshtml", "plus")<span>Add</span>
-    </button>
 }

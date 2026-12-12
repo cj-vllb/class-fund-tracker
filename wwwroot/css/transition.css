@@ -1,0 +1,36 @@
+/* Landing -> Auth transition (shared by Home/Index and Account/Auth).
+   Ripple rings radiate from the clicked button, then a brown circular wipe fills the
+   screen. Auth reverses the wipe from the same point. Pure CSS animation; the veil never
+   captures pointer events, so it can never block the page. */
+.cft-veil{position:fixed;inset:0;z-index:2147483000;pointer-events:none;overflow:hidden;
+  --x:50%;--y:50%;--r:150vmax;--d:300vmax}
+.cft-fill{position:absolute;inset:0;background:#915a44}
+.cft-ring{position:absolute;left:var(--x);top:var(--y);width:var(--d);height:var(--d);margin:calc(var(--d)/-2) 0 0 calc(var(--d)/-2);
+  border-radius:50%;border:4px solid #fbebdb;opacity:0;transform:scale(0);will-change:transform,opacity}
+
+/* leaving the landing page */
+.cft-out .cft-fill{clip-path:circle(0 at var(--x) var(--y));animation:cft-grow .55s cubic-bezier(.65,0,.35,1) .14s forwards}
+.cft-out .cft-ring{animation:cft-ring .62s cubic-bezier(.2,.6,.3,1) forwards}
+.cft-out .cft-ring:nth-child(2){animation-delay:.07s}
+.cft-out .cft-ring:nth-child(3){animation-delay:.14s}
+@keyframes cft-grow{to{clip-path:circle(var(--r) at var(--x) var(--y))}}
+@keyframes cft-ring{0%{transform:scale(0);opacity:.9}100%{transform:scale(.5);opacity:0}}
+
+/* arriving on the auth page */
+.cft-in .cft-fill{clip-path:circle(var(--r) at var(--x) var(--y))}
+.cft-in.cft-go .cft-fill{animation:cft-shrink .6s cubic-bezier(.65,0,.35,1) forwards}
+@keyframes cft-shrink{to{clip-path:circle(0 at var(--x) var(--y))}}
+
+/* landing content eases back while the wipe starts */
+.lp.cft-leaving .lp-copy,.lp.cft-leaving .lp-art{transition:transform .4s ease,opacity .4s ease;transform:scale(.97);opacity:.85}
+
+/* reduced motion: no movement, just a quick cross-fade */
+@media (prefers-reduced-motion:reduce){
+  .cft-ring{display:none}
+  .cft-out .cft-fill{clip-path:none;opacity:0;animation:cft-fade-in .15s linear forwards}
+  .cft-in .cft-fill{clip-path:none;opacity:1}
+  .cft-in.cft-go .cft-fill{animation:cft-fade-out .15s linear forwards}
+  .lp.cft-leaving .lp-copy,.lp.cft-leaving .lp-art{transform:none;opacity:1}
+  @keyframes cft-fade-in{to{opacity:1}}
+  @keyframes cft-fade-out{to{opacity:0}}
+}

@@ -3,6 +3,7 @@
     ViewData["Title"] = Model.GroupName + " - Dashboard";
     ViewData["GroupId"] = Model.GroupId;
     Layout = "_DashboardLayout";
+    ViewData["DbTheme"] = "cream";
 
     var banner = new DashboardBannerViewModel
     {
@@ -15,11 +16,5 @@
 @section Banner {
     <partial name="_Banner" model="banner" />
 }
-
-<section class="db-stats db-stats-3" aria-label="My contributions">
-    <div class="db-stat"><span class="db-stat-label">My Total Contribution</span><span class="db-stat-value">@DashboardFormat.Money(Model.MyTotalContribution)</span></div>
-    <div class="db-stat"><span class="db-stat-label">Amount Left to pay</span><span class="db-stat-value">@DashboardFormat.Money(Model.AmountLeftToPay)</span></div>
-    <div class="db-stat"><span class="db-stat-label">Waiting for Approval</span><span class="db-stat-value">@DashboardFormat.Money(Model.WaitingForApproval)</span></div>
-</section>
 
 <partial name="_SubclassList" model="Model" />

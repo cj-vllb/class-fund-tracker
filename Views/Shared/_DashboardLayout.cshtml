@@ -7,6 +7,8 @@
 
     // Which sidebar item is highlighted. The Dashboard and its Subclass pages are "Dashboard".
     var activeNav = ViewData["WorkspaceNav"] as string ?? "Dashboard";
+    // Opt-in look (Admin / Member dashboards): a page sets ViewData["DbTheme"] = "cream".
+    var cream = ViewData["DbTheme"] as string == "cream";
     string Active(string name) => activeNav == name ? " is-active" : string.Empty;
     string Current(string name) => activeNav == name ? "page" : "false";
 }
@@ -21,7 +23,7 @@
     @await RenderSectionAsync("Styles", required: false)
     <link rel="stylesheet" href="~/css/profile.css" asp-append-version="true" />
 </head>
-<body class="gm-body">
+<body class="gm-body@(cream ? " db-cream" : "")">
     <div class="gm-shell db-shell" id="gm-shell">
 
         <div class="gm-logo">
@@ -61,7 +63,7 @@
                 </li>
                 <li>
                     <a class="gm-nav-item db-nav-plain@(Active("History"))" asp-controller="Dashboard" asp-action="MyHistory" asp-route-id="@groupId" aria-current="@Current("History")">
-                        @await Html.PartialAsync("~/Views/Group/_Icon.cshtml", "cabinet")<span class="gm-nav-label">History</span>
+                        @await Html.PartialAsync("~/Views/Group/_Icon.cshtml", "cabinet")<span class="gm-nav-label">@(ViewData["HistoryLabel"] as string ?? (cream ? "My history" : "History"))</span>
                     </a>
                 </li>
                 <li>

@@ -3,6 +3,7 @@
     ViewData["Title"] = Model.GroupName + " - Admin Dashboard";
     ViewData["GroupId"] = Model.GroupId;
     Layout = "_DashboardLayout";
+    ViewData["DbTheme"] = "cream";
 
     var createForm = ViewData["CreateForm"] as CreateSubclassViewModel
                      ?? new CreateSubclassViewModel { GroupId = Model.GroupId };

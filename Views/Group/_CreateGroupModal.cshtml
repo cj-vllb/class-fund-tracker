@@ -1,6 +1,6 @@
 @model CreateGroupViewModel
 
-<dialog id="create-modal" class="gm-modal gm-modal-wide" aria-labelledby="create-modal-title" data-open-on-load="@((ViewData["OpenModal"] as string) == "create" ? "true" : "false")">
+<dialog id="create-modal" class="gm-modal gm-modal-wide gm-modal-create" data-scroll-lock aria-labelledby="create-modal-title" data-open-on-load="@((ViewData["OpenModal"] as string) == "create" ? "true" : "false")">
     <form asp-controller="Group" asp-action="Create" method="post" class="gm-modal-form">
         <h2 id="create-modal-title" class="gm-modal-title">Create Group</h2>
 

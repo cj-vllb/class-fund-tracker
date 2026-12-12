@@ -218,6 +218,15 @@
                 if (!result) return;
                 var data = result.data || {};
 
+                if (result.ok && data.success && data.passwordChanged) {
+                    // The server signed the user out after the password change: go to the Login page,
+                    // which shows the "password changed, sign in again" message. Keep the button
+                    // disabled so nothing is submitted twice while the page changes.
+                    showToast(data.message || 'Password changed. Redirecting to the login page…');
+                    window.location.href = data.redirectUrl || '/';
+                    return 'redirecting';
+                }
+
                 if (result.ok && data.success) {
                     applySaved(data);
                     showToast(data.message || 'Profile updated.');
@@ -234,6 +243,6 @@
             .catch(function () {
                 showToast('Could not reach the server. Check your connection and try again.', true);
             })
-            .then(function () { setSaving(false); });
+            .then(function (state) { if (state !== 'redirecting') setSaving(false); });
     });
 })();

@@ -3,6 +3,8 @@
     ViewData["Title"] = Model.GroupName + " - Summary";
     ViewData["GroupId"] = Model.GroupId;
     ViewData["WorkspaceNav"] = "Summary";
+    ViewData["DbTheme"] = "cream";
+    ViewData["HistoryLabel"] = "History";
     Layout = "_DashboardLayout";
 
     var banner = new DashboardBannerViewModel
@@ -85,6 +87,7 @@
                 <tr>
                     <th scope="col">Fund Record</th>
                     <th scope="col">Total Expected</th>
+                    <th scope="col">Total Expense</th>
                     <th scope="col">Collected</th>
                     <th scope="col">Left to Collect</th>
                     <th scope="col">Members Fully Paid</th>

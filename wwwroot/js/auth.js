@@ -44,7 +44,7 @@ async function busy(btn, formId, fn) {
 $$('.eye').forEach(b => b.onclick = () => {
   const i = b.previousElementSibling, s = i.type === 'password';
   i.type = s ? 'text' : 'password'; b.setAttribute('aria-pressed', s);
-  b.setAttribute('aria-label', s ? 'Hide password' : 'Show password'); b.textContent = s ? '🙈' : '👁';
+  b.setAttribute('aria-label', s ? 'Hide password' : 'Show password');   // icon is drawn by auth.css from aria-pressed
 });
 $$('.chk').forEach(c => c.onkeydown = e => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); c.previousElementSibling.click(); } });
 
@@ -126,11 +126,32 @@ $('#fpForm').onsubmit = async e => {
   });
 };
 
-/* mobile tab toggle */
-$$('.tabs button').forEach(b => b.onclick = () => {
-  $('.page').dataset.view = b.dataset.v;
-  $$('.tabs button').forEach(x => x.setAttribute('aria-selected', x === b));
-});
+/* Log in <-> Register switch: one card, one form visible at a time.
+   The initial form comes from the server (?mode=register); switching keeps ?mode in the URL in sync. */
+const shell = $('#shell');
+const TITLES = { login: 'ClassFund – Log in', signup: 'ClassFund – Create an account' };
+function setView(view, focusFirst) {
+  if (!shell || shell.dataset.view === view) return;
+  const reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const h0 = shell.getBoundingClientRect().height;
+  shell.style.transition = 'none'; shell.style.height = '';          // measure the new form's natural height
+  shell.dataset.view = view;
+  $('#loginCard').inert = view !== 'login';
+  $('#signCard').inert = view !== 'signup';
+  const h1 = shell.getBoundingClientRect().height;
+  if (!reduce && Math.abs(h0 - h1) > 1) {                             // glide the card to its new height
+    shell.style.height = h0 + 'px'; void shell.offsetHeight;
+    shell.style.transition = ''; shell.style.height = h1 + 'px';
+    clearTimeout(setView.t); setView.t = setTimeout(() => { shell.style.height = ''; }, 450);
+  } else { shell.style.transition = ''; }
+  document.title = TITLES[view];
+  try {
+    const u = new URL(location.href); u.searchParams.set('mode', view === 'signup' ? 'register' : 'login');
+    history.replaceState(history.state, '', u);
+  } catch { /* URL sync is cosmetic */ }
+  if (focusFirst) { const f = $(view === 'signup' ? '#sn' : '#le'); if (f) f.focus({ preventScroll: true }); }
+}
+$$('[data-v]').forEach(b => b.onclick = e => setView(b.dataset.v, e.detail === 0));   // focus the form only for keyboard use
 
 /* message passed from the server (e.g. after a password reset) */
 const flash = $('#flash'); if (flash && flash.textContent.trim()) toast(flash.textContent.trim());

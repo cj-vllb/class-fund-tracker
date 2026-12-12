@@ -1,10 +1,20 @@
 @model PeopleSectionViewModel
 @* One People block: heading + one compact row (avatar, name) per person. Avatars reuse the profile
    avatar classes (pf-avatar), so an uploaded picture or the default user icon is drawn the same way everywhere. *@
-@if (Model.People.Count > 0)
+@{
+    // The Admin block always shows (even when a search matches nobody there) so "+ Add Admin" stays reachable.
+    var showAddAdmin = ViewData["ShowAddAdmin"] is true;
+}
+@if (Model.People.Count > 0 || showAddAdmin)
 {
     <section class="pp-section" aria-label="@Model.Title">
-        <h2 class="pp-heading">@Model.Title</h2>
+        <div class="pp-head">
+            <h2 class="pp-heading">@Model.Title</h2>
+            @if (showAddAdmin)
+            {
+                <button type="button" class="aa-add" data-open-modal="add-admin-modal">+ Add Admin</button>
+            }
+        </div>
         <ul class="pp-list">
             @foreach (var person in Model.People)
             {
@@ -18,7 +28,7 @@
                             @await Html.PartialAsync("~/Views/Group/_Icon.cshtml", "user")
                         </span>
                     </span>
-                    <span class="pp-name">@(person.IsCurrentUser ? person.Name + " (You)" : person.Name)</span>
+                    <span class="pp-name">@(person.Name + (person.IsCurrentUser ? " (You)" : "") + (person.Role == GroupRoles.Owner ? " (Owner)" : ""))</span>
                 </li>
             }
         </ul>

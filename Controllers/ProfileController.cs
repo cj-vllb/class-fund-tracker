@@ -191,8 +191,19 @@ public class ProfileController : Controller
                 });
             }
 
-            // ChangePasswordAsync renews the security stamp; refresh the cookie so the user stays logged in.
-            await _signIn.RefreshSignInAsync(user);
+            // The password was changed successfully: sign the user out (this only runs after
+            // ChangePasswordAsync succeeded) and send them to the Login page, where the message
+            // below is shown. They must log in again with the new password.
+            await _signIn.SignOutAsync();
+            TempData["Message"] = "Your password was changed successfully. Please sign in again with your new password.";
+
+            return Ok(new
+            {
+                success = true,
+                passwordChanged = true,
+                message = "Password changed. Redirecting to the login page…",
+                redirectUrl = Url.Action("Auth", "Account")
+            });
         }
 
         return Ok(new

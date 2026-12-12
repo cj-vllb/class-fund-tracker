@@ -1,74 +1,325 @@
 @{
     Layout = null;
-    ViewData["Title"] = "Hanover and Tyke – Sign in";
+
+    // Which form to show first: /Account/Auth?mode=register opens Registration,
+    // anything else (including no query string) opens Login.
+    var mode = (Context.Request.Query["mode"].ToString() ?? "").Trim().ToLowerInvariant();
+    var isSignup = mode == "register" || mode == "signup";
+    var loginInert = isSignup;
+    var signupInert = !isSignup;
+
+    ViewData["Title"] = isSignup ? "ClassFund – Create an account" : "ClassFund – Log in";
 }
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>@ViewData["Title"]</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@500;700&family=Open+Sans:wght@300;400&display=swap">
-<link rel="stylesheet" href="~/css/auth.css" asp-append-version="true">
-</head>
-<body>
-<div id="auth">
-<div class="tabs" role="tablist" aria-label="Choose form">
- <button role="tab" id="t-login" aria-selected="true" data-v="login">Log in</button>
- <button role="tab" id="t-signup" aria-selected="false" data-v="signup">Sign up</button>
-</div>
-<main class="page" data-view="login">
- <section class="left" aria-label="Log in">
-  <form class="card" id="loginCard" method="post" action="@Url.Action("Login", "Account")" novalidate>
-   @Html.AntiForgeryToken()
-   <input type="hidden" name="ReturnUrl" value="@ViewData["ReturnUrl"]">
-   <p class="hint">Already registered? Log in</p>
-   <div class="field"><label for="le">Email</label>
-    <input id="le" name="Email" type="email" autocomplete="email" aria-describedby="le-e"><p class="err" id="le-e" aria-live="polite"></p></div>
-   <div class="field"><label for="lp">Password</label>
-    <div class="wrap"><input id="lp" name="Password" type="password" autocomplete="current-password" aria-describedby="lp-e"><button type="button" class="eye" aria-label="Show password" aria-pressed="false">👁</button></div>
-    <p class="err" id="lp-e" aria-live="polite"></p></div>
-   <div class="rowbetween">
-    <label class="remember"><input type="checkbox" name="RememberMe" value="true"> Remember me</label>
-    <button type="button" class="link" id="forgot">Forgot password?</button>
-   </div>
-   <button class="btn" id="loginBtn" type="submit" disabled>LOG IN</button>
-   <div class="or">OR</div>
-   <button class="btn ghost" type="button" disabled title="Single sign-on isn’t set up yet">SIGN IN WITH SSO</button>
-   <p class="terms" style="margin-top:20px"><span>By registering, you agree to the <a href="#terms">Terms, Conditions and Policies</a> of Hanover and Tyke &amp; <a href="#privacy">Privacy Policy</a></span></p>
-  </form>
- </section>
- <section class="right" aria-label="Create account">
-  <form class="card wide" id="signCard" method="post" action="@Url.Action("Register", "Account")" novalidate>
-   @Html.AntiForgeryToken()
-   <input type="hidden" name="ReturnUrl" value="@ViewData["ReturnUrl"]">
-   <h1>Create new Account</h1>
-   <div class="field"><label for="sn">Name</label><input id="sn" name="Name" type="text" autocomplete="name" aria-describedby="sn-e"><p class="err" id="sn-e" aria-live="polite"></p></div>
-   <div class="field"><label for="se">Email</label><input id="se" name="Email" type="email" autocomplete="email" aria-describedby="se-e"><p class="err" id="se-e" aria-live="polite"></p></div>
-   <div class="field"><label for="sp">Password</label>
-    <div class="wrap"><input id="sp" name="Password" type="password" autocomplete="new-password" aria-describedby="sp-e"><button type="button" class="eye" aria-label="Show password" aria-pressed="false">👁</button></div>
-    <div class="meter" aria-live="polite"><i></i><i></i><i></i><b id="sm"></b></div><p class="err" id="sp-e" aria-live="polite"></p></div>
-   <div class="field"><label for="sc">Confirm password</label>
-    <div class="wrap"><input id="sc" name="ConfirmPassword" type="password" autocomplete="new-password" aria-describedby="sc-e"><button type="button" class="eye" aria-label="Show password" aria-pressed="false">👁</button></div>
-    <p class="err" id="sc-e" aria-live="polite"></p></div>
-   <label class="terms" id="sTerms" style="margin-top:8px"><input type="checkbox" id="st" name="AcceptTerms" value="true"><span class="chk" tabindex="0" role="presentation">✓</span><span>I agree to the Terms, Conditions and Policies of Hanover and Tyke.</span></label>
-   <button class="btn small" id="signBtn" type="submit" disabled>sign up</button>
-   <p class="err form" id="sform-e" aria-live="polite"></p>
-  </form>
- </section>
-</main>
-</div>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 
-<div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="mh">
- <form class="card" id="fpForm" method="post" action="@Url.Action("ForgotPassword", "Account")" novalidate>
-  @Html.AntiForgeryToken()
-  <h2 id="mh">Reset your password</h2><p>Enter your email and we’ll send a reset link.</p>
-  <div class="field"><label for="fe">Email</label><input id="fe" name="Email" type="email" autocomplete="email"><p class="err" id="fe-e" aria-live="polite"></p></div>
-  <div class="row"><button class="btn" id="fpBtn" type="submit">Send reset link</button><button class="btn ghost" type="button" id="fpCancel">Cancel</button></div>
- </form>
-</div>
-<div class="toast" id="toast" role="status" aria-live="polite"></div>
-<div id="flash" hidden>@TempData["Message"]</div>
-<script src="~/js/auth.js" asp-append-version="true"></script>
+    <title>@ViewData["Title"]</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="stylesheet"
+          href="https://fonts.googleapis.com/css2?family=Livvic:wght@700&family=Montserrat:wght@400;500;700&family=Open+Sans:wght@400;700;800&family=Poppins:wght@700&display=swap">
+
+    <link rel="stylesheet" href="@Url.Content("~/css/auth.css")">
+    <link rel="stylesheet" href="@Url.Content("~/css/transition.css")">
+
+    <script src="@Url.Content("~/js/transition.js")"
+            data-role="auth"></script>
+</head>
+
+<body>
+
+    <div id="auth">
+
+        <div class="bar" aria-hidden="true"><i></i><i></i><i></i></div>
+
+        <main class="stage">
+
+            <div class="shell" id="shell" data-view="@(isSignup ? "signup" : "login")">
+
+                <!-- ============ LOG IN ============ -->
+                <form class="panel panel-login"
+                      id="loginCard"
+                      method="post"
+                      action="@Url.Action("Login", "Account")"
+                      aria-label="Log in"
+                      inert="@loginInert"
+                      novalidate>
+
+                    @Html.AntiForgeryToken()
+
+                    <input type="hidden"
+                           name="ReturnUrl"
+                           value="@ViewData["ReturnUrl"]">
+
+                    <a class="brand" href="@Url.Action("Index", "Home")">ClassFund</a>
+
+                    <h1>Welcome</h1>
+
+                    <p class="sub">Log in to manage your class funds.</p>
+
+                    <div class="field">
+                        <label class="sr" for="le">Email</label>
+
+                        <input id="le"
+                               name="Email"
+                               type="email"
+                               placeholder="Email"
+                               autocomplete="email"
+                               aria-describedby="le-e">
+
+                        <p class="err" id="le-e" aria-live="polite"></p>
+                    </div>
+
+                    <div class="field">
+                        <label class="sr" for="lp">Password</label>
+
+                        <div class="wrap">
+
+                            <input id="lp"
+                                   name="Password"
+                                   type="password"
+                                   placeholder="Password"
+                                   autocomplete="current-password"
+                                   aria-describedby="lp-e">
+
+                            <button type="button"
+                                    class="eye"
+                                    aria-label="Show password"
+                                    aria-pressed="false"></button>
+
+                        </div>
+
+                        <p class="err" id="lp-e" aria-live="polite"></p>
+                    </div>
+
+                    <div class="rowbetween">
+
+                        <label class="remember">
+                            <input type="checkbox"
+                                   name="RememberMe"
+                                   value="true">
+                            <span>Remember me</span>
+                        </label>
+
+                        <button type="button"
+                                class="link gold"
+                                id="forgot">
+                            Forgot password?
+                        </button>
+
+                    </div>
+
+                    <button class="btn"
+                            id="loginBtn"
+                            type="submit"
+                            disabled>
+                        LOG IN
+                    </button>
+
+                    <p class="switch">
+                        No account yet?
+                        <button type="button" class="link" data-v="signup">Register</button>
+                    </p>
+
+                </form>
+
+                <!-- ============ REGISTER ============ -->
+                <form class="panel panel-signup"
+                      id="signCard"
+                      method="post"
+                      action="@Url.Action("Register", "Account")"
+                      aria-label="Create an account"
+                      inert="@signupInert"
+                      novalidate>
+
+                    @Html.AntiForgeryToken()
+
+                    <input type="hidden"
+                           name="ReturnUrl"
+                           value="@ViewData["ReturnUrl"]">
+
+                    <h1>Create an account</h1>
+
+                    <p class="sub">Track class funds with your group.</p>
+
+                    <div class="field">
+                        <label for="sn">Full name</label>
+
+                        <input id="sn"
+                               name="Name"
+                               type="text"
+                               autocomplete="name"
+                               aria-describedby="sn-e">
+
+                        <p class="err" id="sn-e" aria-live="polite"></p>
+                    </div>
+
+                    <div class="field">
+                        <label for="se">Email address</label>
+
+                        <input id="se"
+                               name="Email"
+                               type="email"
+                               autocomplete="email"
+                               aria-describedby="se-e">
+
+                        <p class="err" id="se-e" aria-live="polite"></p>
+                    </div>
+
+                    <div class="field">
+                        <label for="sp">Password</label>
+
+                        <div class="wrap">
+
+                            <input id="sp"
+                                   name="Password"
+                                   type="password"
+                                   autocomplete="new-password"
+                                   aria-describedby="sp-e">
+
+                            <button type="button"
+                                    class="eye"
+                                    aria-label="Show password"
+                                    aria-pressed="false"></button>
+
+                        </div>
+
+                        <div class="meter" aria-live="polite">
+                            <i></i>
+                            <i></i>
+                            <i></i>
+                            <b id="sm"></b>
+                        </div>
+
+                        <p class="err" id="sp-e" aria-live="polite"></p>
+                    </div>
+
+                    <div class="field">
+                        <label for="sc">Confirm password</label>
+
+                        <div class="wrap">
+
+                            <input id="sc"
+                                   name="ConfirmPassword"
+                                   type="password"
+                                   autocomplete="new-password"
+                                   aria-describedby="sc-e">
+
+                            <button type="button"
+                                    class="eye"
+                                    aria-label="Show password"
+                                    aria-pressed="false"></button>
+
+                        </div>
+
+                        <p class="err" id="sc-e" aria-live="polite"></p>
+                    </div>
+
+                    <label class="terms" id="sTerms">
+
+                        <input type="checkbox"
+                               id="st"
+                               name="AcceptTerms"
+                               value="true">
+
+                        <span class="chk"
+                              tabindex="0"
+                              role="presentation">✓</span>
+
+                        <span>
+                            I agree to the Terms, Conditions and Policies of Hanover and Tyke.
+                        </span>
+
+                    </label>
+
+                    <button class="btn small"
+                            id="signBtn"
+                            type="submit"
+                            disabled>
+                        Register
+                    </button>
+
+                    <p class="err form"
+                       id="sform-e"
+                       aria-live="polite"></p>
+
+                    <p class="switch">
+                        Already registered?
+                        <button type="button" class="link" data-v="login">Log in</button>
+                    </p>
+
+                </form>
+
+            </div>
+
+        </main>
+
+    </div>
+
+    <!-- ============ FORGOT PASSWORD ============ -->
+    <div class="modal"
+         id="modal"
+         role="dialog"
+         aria-modal="true"
+         aria-labelledby="mh">
+
+        <form class="dialog"
+              id="fpForm"
+              method="post"
+              action="@Url.Action("ForgotPassword", "Account")"
+              novalidate>
+
+            @Html.AntiForgeryToken()
+
+            <h2 id="mh">Reset password</h2>
+
+            <p>Enter your email and we will send a reset link.</p>
+
+            <div class="field">
+                <label class="sr" for="fe">Email</label>
+
+                <input id="fe"
+                       name="Email"
+                       type="email"
+                       autocomplete="email"
+                       aria-describedby="fe-e">
+
+                <p class="err" id="fe-e" aria-live="polite"></p>
+            </div>
+
+            <div class="row">
+
+                <button class="btn ghost"
+                        type="button"
+                        id="fpCancel">
+                    Cancel
+                </button>
+
+                <button class="btn"
+                        id="fpBtn"
+                        type="submit">
+                    Send link
+                </button>
+
+            </div>
+
+        </form>
+
+    </div>
+
+    <div class="toast"
+         id="toast"
+         role="status"
+         aria-live="polite">
+    </div>
+
+    <div id="flash" hidden>@TempData["Message"]</div>
+
+    <script src="@Url.Content("~/js/auth.js")"></script>
+
 </body>
 </html>

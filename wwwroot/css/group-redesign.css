@@ -1,0 +1,188 @@
+/* UI redesign: Group Management (design page 7) and Edit Profile (design page 9).
+
+   Loaded ONLY by Views/Shared/_GroupLayout.cshtml, after group.css and profile.css, so the
+   Dashboard, About and Auth pages keep their current look. It re-skins the existing markup
+   (same class names) instead of replacing it. Because this file comes later, the responsive
+   block at the bottom repeats the small-screen rules that this file would otherwise override. */
+
+:root {
+    --gm-sidebar-w: 240px;
+    --gm-sidebar-w-collapsed: 84px;
+    --gm-topbar-h: 82px;
+
+    --gm-page: #fbebdb;          /* page background (sampled from the design) */
+    --gm-sidebar: #fbf3ea;       /* sidebar panel */
+    --gm-pill: #fff;             /* nav pills */
+    --gm-pill-active: #e8d5c3;   /* active nav pill / search */
+    --gm-card: #e8d5c3;
+    --gm-modal: #fbf3ea;
+    --gm-input: #fff;
+    --gm-input-border: #000;
+    --gm-blue: #000;             /* focus rings + outline buttons become black */
+    --gm-navy: #010111;
+    --gm-danger: #ff5a5a;
+    --gm-danger-text: #b42318;
+}
+
+.gm-body { background: var(--gm-page); }
+.gm-body, .gm-input, .gm-btn, .pf-upload-btn, .pf-save { font-family: "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif; }
+
+/* ---------- Header: logo, About us, bell, avatar ---------- */
+.gm-logo { padding: 5px 0 0 20px; gap: 20px; align-items: flex-start; }
+.gm-logo img { width: 60px; }
+.gm-aboutlink { font-size: .8rem; align-self: center; padding: 0; margin-top: -8px; }
+
+.pf-topright { top: 8px; right: 14px; gap: 14px; }
+.pf-avatar-btn { width: 66px; height: 66px; }
+.pf-bell { width: 44px; height: 44px; }
+.pf-bell .gm-icon { width: 34px; height: 34px; }
+.pf-bell:hover, .pf-bell[aria-expanded="true"] { background: rgba(0, 0, 0, .08); }
+
+/* ---------- Search pill ---------- */
+.gm-search {
+    top: 82px; left: calc(50% - 20px);
+    width: min(272px, calc(100% - 220px)); height: 52px;
+    padding: 0 22px 0 18px; gap: 18px;
+    background: #fff; border-radius: 26px;
+}
+.gm-search-btn .gm-icon { width: 32px; height: 32px; }
+.gm-search input { font-size: 1.15rem; text-align: left; }
+
+/* ---------- Sidebar ---------- */
+.gm-sidebar {
+    background: var(--gm-sidebar);
+    border: 3px solid #000; border-left: 0; border-bottom: 0;
+    border-radius: 0 28px 0 0;
+    margin: 0; padding: 16px 11px 24px 5px;
+    min-height: calc(100vh - var(--gm-topbar-h));
+    box-shadow: 10px 0 18px rgba(80, 55, 35, .28);
+    overflow: visible;
+}
+/* Two thick bars, drawn with gradients so the shared icon partial stays untouched. */
+.gm-hamburger {
+    width: 36px; height: 21px; padding: 0; margin: 0 0 40px 27px;
+    background:
+        linear-gradient(#000, #000) top / 100% 8px no-repeat,
+        linear-gradient(#000, #000) bottom / 100% 8px no-repeat;
+}
+.gm-hamburger .gm-icon { display: none; }
+
+.gm-nav { gap: 3px; }
+.gm-nav-item {
+    height: 48px; padding: 0 0 0 16px;
+    background: var(--gm-pill); color: #000;
+    border: 2px solid #000; border-radius: 24px;
+    font-size: 1.1rem;
+}
+.gm-nav-item .gm-icon { width: 28px; height: 28px; }
+.gm-nav-label { padding-left: 24px; }
+.gm-nav-item:hover { background: #f6e6d6; color: #000; }
+.gm-nav-item.is-active { background: var(--gm-pill-active); color: #000; }
+/* Dark disc peeking out behind the active pill, as in the design. */
+.gm-nav li { position: relative; }
+.gm-nav-item.is-active::after {
+    content: ""; position: absolute; z-index: -1; right: -17px; top: 5px;
+    width: 38px; height: 38px; border-radius: 50%; background: #493324;
+}
+.gm-nav-item:focus-visible { outline: 3px solid #000; outline-offset: 2px; }
+
+.gm-shell.is-collapsed .gm-nav-item { padding: 0; }
+.gm-shell.is-collapsed .gm-nav-item.is-active::after { display: none; }
+.gm-shell.is-collapsed .gm-hamburger { margin-left: 22px; }
+
+/* ---------- Main + title line ---------- */
+.gm-main { padding: 0 44px 48px 38px; }
+.gm-title-row { margin-left: -38px; padding: 14px 0 12px 38px; margin-bottom: 22px; border-bottom: 3px solid #000; }
+.gm-main.has-search .gm-title-row { padding-top: 72px; padding-bottom: 12px; }
+.gm-title { font-size: 1.3rem; font-weight: 700; }
+.gm-back { margin-left: 0; color: #000; text-decoration: underline; }
+
+/* ---------- Empty state ---------- */
+.gm-empty { padding-top: 96px; }
+.gm-empty-title { font-size: 1.25rem; margin-bottom: 28px; }
+.gm-empty-text { font-size: 1.05rem; line-height: 1.5; }
+.gm-empty-caption { font-size: 1.25rem; }
+
+/* ---------- Group cards, "..." menu, badges ---------- */
+.gm-card { background: var(--gm-sidebar); border: 2px solid #000; border-radius: 18px; }
+.gm-badge { background: var(--gm-pill-active); border: 1px solid #000; color: #000; }
+.gm-menu-toggle:hover, .gm-menu-toggle[aria-expanded="true"] { background: var(--gm-pill-active); }
+.gm-menu { background: var(--gm-sidebar); border: 2px solid #000; border-radius: 12px; overflow: hidden; box-shadow: 0 10px 22px rgba(80, 55, 35, .3); }
+.gm-menu li + li { border-top-color: #000; }
+.gm-menu-item:hover, .gm-menu-item:focus-visible { background: var(--gm-pill-active); }
+.gm-panel { background: var(--gm-sidebar); border: 2px solid #000; }
+.gm-code-box, .gm-table { background: #fff; }
+.gm-table th, .gm-table td { border-bottom-color: #e3cdb8; }
+.gm-history-panel { background: var(--gm-sidebar); border: 2px solid #000; }
+.gm-history-item { background: #fff; }
+
+/* ---------- Modals (Create / Join / Confirm) ---------- */
+.gm-modal { background: var(--gm-modal); border: 2px solid #000; }
+.gm-modal::backdrop { background: rgba(251, 235, 219, .7); }
+.gm-modal-text { color: #000; }
+.gm-input { border: 1.5px solid #000; border-radius: 0; }
+.gm-input:focus { outline: 3px solid #000; outline-offset: 2px; }
+.gm-code-input::placeholder { color: #6b6b6b; }
+.gm-btn-primary { background: var(--gm-navy); border-color: var(--gm-navy); color: #fff; }
+.gm-btn-primary:hover { filter: none; background: #1f2933; }
+.gm-btn-outline { background: #fff; border-color: #000; color: #000; }
+.gm-btn-outline:hover { background: var(--gm-pill-active); }
+.gm-btn:focus-visible { outline: 3px solid #000; }
+.gm-alert-success { background: #e3f1e0; }
+.gm-alert-error { background: #fde0dc; }
+
+/* ---------- Edit Profile (design page 9) ---------- */
+.pf-wrap { max-width: 880px; padding: 14px 0 0 24px; }
+.pf-form { gap: 0 56px; }
+.pf-col { gap: 14px; }
+.pf-label { font-size: 1rem; font-weight: 700; margin-bottom: 6px; }
+
+.pf-avatar-row { gap: 26px; margin-bottom: 4px; }
+.pf-avatar-lg { width: 80px; height: 80px; }
+.pf-upload-btn { background: #fff; padding: 9px 34px; font-size: .95rem; }
+.pf-upload-btn:hover { background: var(--gm-pill-active); filter: none; }
+.pf-upload-btn:focus-visible { outline-color: #000; }
+
+.pf-form .gm-input { height: 46px; padding: 0 16px; font-size: 1rem; }
+.pf-form .pf-readonly, .pf-form #pf-FullName { text-align: center; }
+.pf-readonly { color: #7b7b8c; font-style: italic; background: #fff; }
+.gm-input[aria-invalid="true"] { border-color: var(--gm-danger); }
+
+.pf-pw .gm-input { padding-right: 52px; }
+.pf-eye { color: #000; }
+/* Eye is grey while its field is empty and black once something is typed (as in the design). */
+.pf-pw .gm-input:placeholder-shown + .pf-eye { color: #8a8a8a; }
+
+.pf-hint, .gm-required { color: var(--gm-danger); font-size: .85rem; }
+.gm-required { margin: 6px 0 0 20px; }
+.pf-hint { margin-left: 20px; }
+.pf-help { color: #5b5b5b; }
+
+.pf-actions { margin-top: 28px; }
+.pf-save { background: var(--gm-navy); min-width: 160px; height: 46px; border-radius: 23px; font-size: 1rem; }
+.pf-save:hover:not(:disabled) { background: #1f1f3a; }
+.pf-save:focus-visible { outline-color: #000; }
+.pf-toast { background: var(--gm-navy); }
+
+.pf-menu { background: var(--gm-sidebar); border: 2px solid #000; border-radius: 16px; }
+.pf-menu-head { border-bottom: 1px solid #000; }
+.pf-menu-item { border-top-color: #000; }
+.pf-menu-item:hover, .pf-menu-item:focus-visible { background: var(--gm-pill-active); }
+
+/* ---------- Small screens: same breakpoints as group.css, repeated because this file loads later ---------- */
+@media (max-width: 860px) {
+    .gm-shell { grid-template-columns: var(--gm-sidebar-w-collapsed) minmax(0, 1fr); }
+    .gm-shell:not(.is-collapsed) .gm-sidebar { margin: 0; border-radius: 0 28px 28px 0; }
+    .gm-logo { padding-left: 10px; gap: 8px; }
+    .pf-topright { top: 10px; right: 12px; gap: 8px; }
+    .pf-avatar-btn { width: 52px; height: 52px; }
+    .pf-bell { width: 40px; height: 40px; }
+    .pf-bell .gm-icon { width: 28px; height: 28px; }
+    .gm-search { top: 90px; left: 8px; right: 8px; transform: none; width: auto; height: 48px; }
+    .gm-main { padding: 0 12px 40px 8px; }
+    .gm-title-row { margin-left: -8px; padding-left: 8px; }
+    .gm-main.has-search .gm-title-row { padding-top: 72px; }
+    .gm-sidebar { padding-right: 8px; }
+    .pf-wrap { padding-left: 0; }
+    .pf-avatar-lg { width: 72px; height: 72px; }
+}

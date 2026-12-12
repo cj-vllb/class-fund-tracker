@@ -3,6 +3,8 @@
     ViewData["Title"] = Model.Name + " - Details";
     ViewData["GroupId"] = Model.GroupId;
     ViewData["WorkspaceNav"] = "Details";
+    ViewData["DbTheme"] = "cream";
+    ViewData["HistoryLabel"] = "History";
     Layout = "_DashboardLayout";
 
     var banner = new DashboardBannerViewModel
@@ -28,123 +30,139 @@
     <partial name="_Banner" model="banner" />
 }
 
-<h2 class="db-section-title">Group Details</h2>
-
-<div class="gm-alert gm-alert-success" id="dt-status" role="status" hidden></div>
-<div class="gm-alert gm-alert-error" id="dt-error" role="alert" hidden></div>
-
-<form id="dt-form" asp-controller="Dashboard" asp-action="UpdateDetails" method="post" novalidate>
-    <input type="hidden" name="GroupId" value="@Model.GroupId" />
-
-    <table class="db-info dt-table">
-        <tbody>
-            <tr>
-                <th scope="row">Group Name</th>
-                <td>
-                    <span data-view data-field="Name">@Model.Name</span>
-                    @if (Model.CanEdit)
-                    {
-                        <span data-edit hidden>
-                            <input class="dt-input" id="dt-Name" name="Name" value="@Model.Name" maxlength="100" autocomplete="off" aria-label="Group name" />
-                            <span class="gm-error" data-error-for="Name"></span>
-                        </span>
-                    }
-                </td>
-            </tr>
-            <tr>
-                <th scope="row">Section</th>
-                <td>
-                    <span data-view data-field="Section">@(string.IsNullOrEmpty(Model.Section) ? "\u2014" : Model.Section)</span>
-                    @if (Model.CanEdit)
-                    {
-                        <span data-edit hidden>
-                            <input class="dt-input" id="dt-Section" name="Section" value="@Model.Section" maxlength="50" autocomplete="off" aria-label="Section" />
-                            <span class="gm-error" data-error-for="Section"></span>
-                        </span>
-                    }
-                </td>
-            </tr>
-            <tr>
-                <th scope="row">Academic Year</th>
-                <td>@(string.IsNullOrEmpty(Model.AcademicYear) ? "\u2014" : Model.AcademicYear)</td>
-            </tr>
-            <tr>
-                <th scope="row">Semester</th>
-                <td>@(string.IsNullOrEmpty(Model.SemesterName) ? "\u2014" : Model.SemesterName)</td>
-            </tr>
-            <tr>
-                <th scope="row">Category</th>
-                <td>
-                    <span data-view data-field="Category">@(string.IsNullOrEmpty(Model.Category) ? "\u2014" : Model.Category)</span>
-                    @if (Model.CanEdit)
-                    {
-                        <span data-edit hidden>
-                            <select class="dt-input" id="dt-Category" name="Category" aria-label="Category">
-                                <option value="">(No category)</option>
-                                @foreach (var category in categories)
-                                {
-                                    <option value="@category" selected="@(category == Model.Category)">@category</option>
-                                }
-                            </select>
-                            <span class="gm-error" data-error-for="Category"></span>
-                        </span>
-                    }
-                </td>
-            </tr>
-            <tr>
-                <th scope="row">Description</th>
-                <td>
-                    <span data-view data-field="Description">@(string.IsNullOrWhiteSpace(Model.Description) ? "\u2014" : Model.Description)</span>
-                    @if (Model.CanEdit)
-                    {
-                        <span data-edit hidden>
-                            <textarea class="dt-input dt-textarea" id="dt-Description" name="Description" rows="4" maxlength="500" aria-label="Description">@Model.Description</textarea>
-                            <span class="gm-error" data-error-for="Description"></span>
-                        </span>
-                    }
-                </td>
-            </tr>
-            <tr>
-                <th scope="row">Owner</th>
-                <td>@Model.OwnerName</td>
-            </tr>
-            <tr>
-                <th scope="row">Group invitation code</th>
-                <td>
-                    @if (!string.IsNullOrEmpty(Model.JoinCode))
-                    {
-                        <code class="dt-code" id="gm-join-code">@Model.JoinCode</code>
-                        <button type="button" class="dt-copy" data-copy-target="gm-join-code">Copy</button>
-                    }
-                    else
-                    {
-                        <span class="dt-muted">Only the owner and admins can see the code.</span>
-                    }
-                </td>
-            </tr>
-            <tr>
-                <th scope="row">Number of members</th>
-                <td>@Model.MemberCount</td>
-            </tr>
-        </tbody>
-    </table>
-
+<div class="dt-head">
+    <h2 class="dt-title">Group Details</h2>
     @if (Model.CanEdit)
     {
-        <div class="dt-actions">
-            <button type="button" class="db-action" id="dt-edit">Edit details</button>
-            <div class="dt-edit-actions" id="dt-edit-actions" hidden>
-                <button type="button" class="db-pill" id="dt-cancel">Cancel</button>
-                <button type="submit" class="db-pill db-pill-primary" id="dt-save" data-busy-text="Saving...">Save changes</button>
-            </div>
-        </div>
-        <p class="dt-hint">The invitation code, owner, semester and number of members can't be edited here.</p>
+        @* Top-right edit control (Screenshot 2): a square with a pen. Opens the Edit Group Details popup. *@
+        <button type="button" class="dt-edit-btn" id="dt-edit" data-open-modal="dt-modal" aria-haspopup="dialog" aria-label="Edit group details" title="Edit group details">
+            <svg class="dt-edit-icon" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                <path d="M12 3H6a3 3 0 0 0-3 3v12a3 3 0 0 0 3 3h12a3 3 0 0 0 3-3v-6" />
+                <path d="M17.4 3.6a2.1 2.1 0 0 1 3 3L11.5 15.5 8 16.5l1-3.5z" />
+            </svg>
+        </button>
     }
-    else
+</div>
+
+<div class="gm-alert gm-alert-success" id="dt-status" role="status" hidden></div>
+
+<table class="db-info dt-table">
+    <tbody>
+        <tr>
+            <th scope="row">Group Name</th>
+            <td data-field="Name">@Model.Name</td>
+        </tr>
+        <tr>
+            <th scope="row">Section</th>
+            <td data-field="Section">@(string.IsNullOrEmpty(Model.Section) ? "\u2014" : Model.Section)</td>
+        </tr>
+        <tr>
+            <th scope="row">Academic Year</th>
+            <td>@(string.IsNullOrEmpty(Model.AcademicYear) ? "\u2014" : Model.AcademicYear)</td>
+        </tr>
+        <tr>
+            <th scope="row">Semester</th>
+            <td>@(string.IsNullOrEmpty(Model.SemesterName) ? "\u2014" : Model.SemesterName)</td>
+        </tr>
+        <tr>
+            <th scope="row">Category</th>
+            <td data-field="Category">@(string.IsNullOrEmpty(Model.Category) ? "\u2014" : Model.Category)</td>
+        </tr>
+        <tr>
+            <th scope="row">Description</th>
+            <td data-field="Description">@(string.IsNullOrWhiteSpace(Model.Description) ? "\u2014" : Model.Description)</td>
+        </tr>
+        <tr>
+            <th scope="row">Owner</th>
+            <td>@Model.OwnerName</td>
+        </tr>
+        <tr>
+            <th scope="row">Group invitation code</th>
+            <td>
+                @if (!string.IsNullOrEmpty(Model.JoinCode))
+                {
+                    <code class="dt-code" id="gm-join-code">@Model.JoinCode</code>
+                    <button type="button" class="dt-copy" data-copy-target="gm-join-code">Copy</button>
+                }
+                else
+                {
+                    <span class="dt-muted">Only the owner and admins can see the code.</span>
+                }
+            </td>
+        </tr>
+        <tr>
+            <th scope="row">Number of members</th>
+            <td>@Model.MemberCount</td>
+        </tr>
+    </tbody>
+</table>
+
+@if (!Model.CanEdit)
+{
+    <p class="dt-hint">Only the owner and admins can edit these details.</p>
+}
+
+@section Modals {
+    @if (Model.CanEdit)
     {
-        <p class="dt-hint">Only the owner and admins can edit these details.</p>
+        <dialog id="dt-modal" class="gm-modal dt-modal" aria-labelledby="dt-modal-title">
+            <form id="dt-form" class="dt-form" asp-controller="Dashboard" asp-action="UpdateDetails" method="post" novalidate>
+                <input type="hidden" name="GroupId" value="@Model.GroupId" />
+
+                <h2 id="dt-modal-title" class="dt-modal-title">Group Details</h2>
+                <div class="gm-alert gm-alert-error" id="dt-error" role="alert" hidden></div>
+
+                <div class="dt-field">
+                    <label class="dt-label" for="dt-Name">Group Name</label>
+                    <input class="dt-input" id="dt-Name" name="Name" value="@Model.Name" maxlength="100" autocomplete="off" />
+                    <span class="dt-required">*Required</span>
+                    <span class="gm-error" data-error-for="Name"></span>
+                </div>
+
+                <div class="dt-field">
+                    <label class="dt-label" for="dt-Section">Section</label>
+                    <input class="dt-input" id="dt-Section" name="Section" value="@Model.Section" maxlength="50" autocomplete="off" />
+                    <span class="gm-error" data-error-for="Section"></span>
+                </div>
+
+                @* Shown for reference. They come from the current semester and are not saved from this form. *@
+                <div class="dt-field">
+                    <label class="dt-label" for="dt-AcademicYear">Academic Year</label>
+                    <input class="dt-input" id="dt-AcademicYear" value="@Model.AcademicYear" readonly aria-readonly="true" aria-describedby="dt-semester-note" />
+                </div>
+
+                <div class="dt-field">
+                    <label class="dt-label" for="dt-Semester">Semester</label>
+                    <input class="dt-input" id="dt-Semester" value="@Model.SemesterName" readonly aria-readonly="true" aria-describedby="dt-semester-note" />
+                    <span class="dt-note" id="dt-semester-note">Academic year and semester can't be edited here.</span>
+                </div>
+
+                <div class="dt-field">
+                    <label class="dt-label" for="dt-Category">Category</label>
+                    <select class="dt-input dt-select" id="dt-Category" name="Category">
+                        <option value="">(No category)</option>
+                        @foreach (var category in categories)
+                        {
+                            <option value="@category" selected="@(category == Model.Category)">@category</option>
+                        }
+                    </select>
+                    <span class="gm-error" data-error-for="Category"></span>
+                </div>
+
+                <div class="dt-field">
+                    <label class="dt-label" for="dt-Description">Description</label>
+                    <textarea class="dt-input dt-textarea" id="dt-Description" name="Description" rows="4" maxlength="500">@Model.Description</textarea>
+                    <span class="gm-error" data-error-for="Description"></span>
+                </div>
+
+                <div class="dt-actions">
+                    <button type="button" class="dt-btn dt-btn-cancel" data-close-modal>Cancel</button>
+                    <button type="submit" class="dt-btn dt-btn-save" id="dt-save" data-busy-text="Saving...">Save</button>
+                </div>
+            </form>
+        </dialog>
     }
-</form>
+}
 
 @section Scripts {
     <script src="~/js/details.js" asp-append-version="true"></script>

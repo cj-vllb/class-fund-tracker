@@ -21,8 +21,19 @@
     function openModal(dialog) {
         if (dialog && typeof dialog.showModal === 'function' && !dialog.open) {
             dialog.showModal();
+            // Create/Join modals: stop the page behind them from scrolling.
+            if (dialog.hasAttribute('data-scroll-lock')) {
+                document.documentElement.classList.add('gm-modal-open');
+            }
         }
     }
+
+    document.querySelectorAll('dialog[data-scroll-lock]').forEach(function (dialog) {
+        // 'close' fires for Cancel/Back, backdrop click and the Escape key.
+        dialog.addEventListener('close', function () {
+            document.documentElement.classList.remove('gm-modal-open');
+        });
+    });
 
     document.querySelectorAll('[data-open-modal]').forEach(function (button) {
         button.addEventListener('click', function () {

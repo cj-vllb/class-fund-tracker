@@ -1,10 +1,13 @@
-/* Summary page. Loaded after group.css and dashboard.css, so it reuses --gm-* and --db-* variables. */
+/* Summary page (cream theme, see Screenshot 1). Loaded after group.css and dashboard.css, so it reuses --gm-*, --db-* and --cr-* variables. */
 
 :root {
-    --sm-in: #1fbf4a;
+    --sm-in: #00bf63;
     --sm-out: #ff3131;
-    --sm-chip-active: #85dc4f;
+    --sm-chip-active: #7ed957;
     --sm-teal: #0e7c86;
+    --sm-ink: #171614;
+    --sm-hover: #f6e6d6;
+    --sm-focus: #ba865d;
 }
 
 .sm-page { max-width: 1100px; }
@@ -12,46 +15,47 @@
 /* ---------- Title row + download ---------- */
 .sm-head {
     display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
-    margin: 14px 0 10px; padding: 0 0 4px 4px; border-bottom: 1px solid var(--db-line);
+    margin: 14px 0 12px; padding: 0 0 6px 4px; border-bottom: 1px solid var(--sm-ink);
 }
-.sm-title { margin: 0; font-size: 1.2rem; font-weight: 700; }
+/* dashboard.css also defines .sm-title (the boxed "Select Members" heading); reset it for this plain heading. */
+.sm-head .sm-title { margin: 0; width: auto; padding: 0; border: 0; background: transparent; font-size: 1.05rem; font-weight: 700; }
 
 .sm-download { position: relative; }
 .sm-download-btn {
-    padding: 4px 14px; border: 0; background: var(--gm-card); color: #000;
-    font: inherit; font-size: .95rem; cursor: pointer;
+    padding: 5px 14px; border: 0; background: #fff; color: #000;
+    font: inherit; font-size: .9rem; cursor: pointer;
 }
-.sm-download-btn:hover { background: #bcc6cf; }
-.sm-download-btn:focus-visible { outline: 3px solid var(--gm-blue); outline-offset: 2px; }
+.sm-download-btn:hover { background: var(--sm-hover); }
+.sm-download-btn:focus-visible { outline: 3px solid var(--sm-focus); outline-offset: 2px; }
 .sm-menu {
     list-style: none; margin: 4px 0 0; padding: 0; position: absolute; right: 0; top: 100%; z-index: 20;
-    min-width: 210px; background: #d5dce3; border: 1px solid #aeb5bc; box-shadow: 0 14px 28px rgba(0, 0, 0, .28);
+    min-width: 210px; background: #fff; border: 1px solid var(--sm-ink); box-shadow: 0 14px 28px rgba(0, 0, 0, .22);
 }
 .sm-menu[hidden] { display: none; }
-.sm-menu li + li { border-top: 1px solid #aeb5bc; }
+.sm-menu li + li { border-top: 1px solid #d9cfc4; }
 .sm-menu-item {
     display: block; width: 100%; padding: 10px 14px; border: 0; background: transparent; color: #000;
     font: inherit; font-size: .95rem; text-align: left; text-decoration: none; cursor: pointer;
 }
-.sm-menu-item:hover, .sm-menu-item:focus-visible { background: #c3ccd5; outline: 0; }
+.sm-menu-item:hover, .sm-menu-item:focus-visible { background: var(--sm-hover); outline: 0; }
 
 /* ---------- Period buttons ---------- */
 .sm-filters { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 8px; }
 .sm-chip {
-    padding: 4px 20px; border: 0; background: var(--gm-card); color: #000;
+    padding: 5px 20px; border: 0; background: #fff; color: #000;
     font: inherit; font-size: .95rem; cursor: pointer;
 }
-.sm-chip:hover { background: #bcc6cf; }
-.sm-chip.is-active { background: var(--sm-chip-active); }
-.sm-chip:focus-visible { outline: 3px solid var(--gm-blue); outline-offset: 2px; }
+.sm-chip:hover { background: var(--sm-hover); }
+.sm-chip.is-active, .sm-chip.is-active:hover { background: var(--sm-chip-active); }
+.sm-chip:focus-visible { outline: 3px solid var(--sm-focus); outline-offset: 2px; }
 
 .sm-custom { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 0 0 8px; }
 .sm-custom[hidden] { display: none; }
 .sm-date {
-    padding: 4px 8px; border: 1px solid var(--gm-input-border); background: var(--gm-input);
+    padding: 4px 8px; border: 1px solid var(--sm-ink); background: #fff;
     font: inherit; font-size: .95rem; color: #000;
 }
-.sm-date:focus-visible { outline: 3px solid var(--gm-blue); }
+.sm-date:focus-visible { outline: 3px solid var(--sm-focus); }
 
 .sm-showing { margin: 6px 0 10px; font-size: .95rem; }
 .sm-showing strong { font-weight: 700; }
@@ -68,8 +72,8 @@
 .sm-svg { display: block; width: 100%; height: auto; overflow: visible; }
 
 .sm-axis, .sm-tick { font-size: 10px; fill: #3b4452; }
-.sm-grid-line { stroke: #d5dce3; stroke-width: 1; }
-.sm-axis-line { stroke: #6b7280; stroke-width: 1; }
+.sm-grid-line { stroke: #d8cdc2; stroke-width: 1; }
+.sm-axis-line { stroke: #7e766e; stroke-width: 1; }
 .sm-bar-in { fill: var(--sm-in); }
 .sm-bar-out { fill: var(--sm-out); }
 
@@ -80,22 +84,30 @@
 
 .sm-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .sm-stat {
-    display: flex; flex-direction: column; gap: 2px; min-height: 96px; padding: 10px 14px 12px;
-    background: #fff; border: 1px solid var(--db-line); border-radius: 18px;
+    display: flex; flex-direction: column; gap: 2px; min-height: 100px; padding: 10px 14px 10px;
+    background: transparent; border: 1px solid var(--sm-ink); border-radius: 12px;
 }
 .sm-stat-label { font-size: .9rem; font-weight: 700; }
-.sm-stat-value { margin-top: auto; font-size: 1.25rem; font-weight: 700; text-align: center; color: var(--sm-teal); overflow-wrap: anywhere; }
-.sm-stat-value.is-negative { color: var(--db-unpaid); }
+.sm-stat-value { margin-top: auto; padding: 4px 0; font-size: 1.25rem; font-weight: 700; text-align: center; color: var(--sm-teal); overflow-wrap: anywhere; }
+.sm-stat-value.is-negative { color: var(--sm-teal); }
 .sm-stat-value.is-in { color: var(--sm-teal); }
 .sm-stat-value.is-out { color: var(--db-unpaid); }
 .sm-stat-value.is-left { color: var(--db-partial); }
-.sm-stat-note { font-size: .75rem; color: #3b4452; }
+.sm-stat-note { font-size: .75rem; color: #000; }
 
 /* ---------- Fund Record table ---------- */
 .sm-table-wrap { margin: 0 0 24px; }
-.sm-table tfoot td { font-weight: 700; background: var(--gm-modal); }
+.sm-table { background: transparent; border: 1px solid #000; }
+.sm-table th { background: #f2f2fd; border: 0; font-weight: 400; color: #000; }
+.sm-table th:first-child { font-weight: 700; text-align: left; padding-left: 6px; }
+.sm-table td { background: transparent; border-top: 1px solid #000; font-weight: 400; }
+/* dashboard.css also has .sm-table rules for the Select Members list; keep the first column left-aligned here. */
+.sm-table td:first-child { text-align: left; padding-left: 6px; min-width: 11rem; }
+.sm-table th, .sm-table td { overflow-wrap: normal; }
+.sm-table td:first-child { overflow-wrap: anywhere; }
+.sm-table tfoot td { font-weight: 700; background: rgba(255, 255, 255, .5); }
 
-@media (max-width: 1100px) {
+@media (max-width: 900px) {
     .sm-grid { grid-template-columns: minmax(0, 1fr); }
     .sm-stats { max-width: 520px; }
 }
@@ -113,5 +125,5 @@
     .gm-main { padding: 0 !important; }
     .db-banner-area { padding: 0 0 8px !important; }
     .sm-grid { opacity: 1 !important; grid-template-columns: minmax(0, 1fr) 280px; }
-    .sm-bar-in, .sm-bar-out, .sm-swatch, .db-banner { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .sm-bar-in, .sm-bar-out, .sm-swatch, .sm-table th, .db-banner { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }

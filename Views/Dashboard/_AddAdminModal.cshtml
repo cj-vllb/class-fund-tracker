@@ -1,5 +1,6 @@
 @model PeopleViewModel
-@* "+ Add Admin" popup: search + checkbox list of the group's plain Members, Cancel / Add. *@
+@* "+ Add Admin" popup: search + checkbox list of the group's Members and Admins (never the Owner).
+   A ticked box = the person IS an Admin. Ticking promotes, un-ticking an Admin removes the role. *@
 <dialog id="add-admin-modal" class="db-modal db-modal-list" aria-labelledby="add-admin-title">
     <form class="db-modal-form" asp-controller="Dashboard" asp-action="AddAdmins" asp-route-id="@Model.GroupId" method="post" data-submit-once id="add-admin-form">
         <div class="db-modal-head">
@@ -10,7 +11,7 @@
         <div class="db-modal-body">
             @if (Model.AdminCandidates.Count == 0)
             {
-                <p class="db-list-empty">Everyone in this group is already an Admin or the Owner.</p>
+                <p class="db-list-empty">There are no members to manage yet.</p>
             }
             else
             {
@@ -27,9 +28,15 @@
                 <ul class="aa-list" id="add-admin-list">
                     @foreach (var person in Model.AdminCandidates)
                     {
+                        var isAdminRole = person.Role == GroupRoles.Admin;
                         <li class="aa-item" data-name="@person.Name.ToLowerInvariant()">
+                            @if (isAdminRole)
+                            {
+                                <input type="hidden" name="initialAdminIds" value="@person.GroupMemberId" />
+                            }
                             <label class="aa-row">
-                                <input type="checkbox" class="db-check" name="memberIds" value="@person.GroupMemberId" />
+                                @* Nobody can remove their own Admin role here, so the signed-in user's box is locked. *@
+                                <input type="checkbox" class="db-check" name="memberIds" value="@person.GroupMemberId" @(isAdminRole ? "checked" : "") @(person.IsCurrentUser ? "disabled" : "") />
                                 <span class="aa-avatar">
                                     <span class="pf-avatar@(person.ImageUrl != null ? " has-image" : "")">
                                         @if (person.ImageUrl != null)
@@ -39,7 +46,7 @@
                                         @await Html.PartialAsync("~/Views/Group/_Icon.cshtml", "user")
                                     </span>
                                 </span>
-                                <span class="aa-name">@person.Name</span>
+                                <span class="aa-name">@(person.IsCurrentUser ? person.Name + " (You)" : person.Name)</span>
                             </label>
                         </li>
                     }

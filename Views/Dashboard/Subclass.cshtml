@@ -3,6 +3,7 @@
     ViewData["Title"] = Model.Name;
     ViewData["GroupId"] = Model.GroupId;
     Layout = "_DashboardLayout";
+    ViewData["DbTheme"] = "cream";
 
     var banner = new DashboardBannerViewModel
     {
@@ -15,14 +16,18 @@
     var reopenContribution = (ViewData["OpenModal"] as string) == "contribution";
 }
 
+@section Styles {
+    <link rel="stylesheet" href="~/css/subclass-record.css" asp-append-version="true" />
+}
+
 @section Banner {
     <a class="db-back" asp-controller="Dashboard" asp-action="Index" asp-route-id="@Model.GroupId">&larr; @Model.GroupName</a>
     <partial name="_Banner" model="banner" />
 }
 
-<h2 class="db-section-title">Subclass Information</h2>
+<h2 class="db-section-title sr-title">Fund Information</h2>
 
-<section class="db-stats db-stats-4" aria-label="Amounts">
+<section class="db-stats db-stats-4 sr-boxes" aria-label="Amounts">
     <div class="db-stat"><span class="db-stat-label">Target amount</span><span class="db-stat-value">@DashboardFormat.MoneyOrDash(Model.TargetAmount)</span></div>
     <div class="db-stat"><span class="db-stat-label">Amount per Member</span><span class="db-stat-value">@DashboardFormat.MoneyOrDash(Model.AmountPerMember)</span></div>
     <div class="db-stat"><span class="db-stat-label">Collected</span><span class="db-stat-value">@DashboardFormat.Money(Model.Collected)</span></div>
@@ -30,11 +35,11 @@
 </section>
 
 <div class="gm-table-wrap">
-    <table class="db-info">
+    <table class="db-info sr-info">
         <tbody>
-            <tr><th scope="row">Subclass name</th><td>@Model.Name</td></tr>
+            <tr><th scope="row">Fund name</th><td>@Model.Name</td></tr>
             <tr><th scope="row">Description</th><td>@(string.IsNullOrWhiteSpace(Model.Description) ? "\u2014" : Model.Description)</td></tr>
-            <tr><th scope="row">Contribution Frequency</th><td>@Model.FrequencyLabel</td></tr>
+            <tr><th scope="row">Contribution Type</th><td>@Model.ContributionTypeLabel</td></tr>
             <tr><th scope="row">Due Date</th><td>@(Model.EndDate.HasValue ? Model.EndDate.Value.ToString("MMM d, yyyy") : "\u2014")</td></tr>
             @if (!string.IsNullOrEmpty(Model.SemesterName))
             {
@@ -80,7 +85,7 @@ else
 }
 
 <div class="db-actions-end">
-    <button type="button" class="db-action db-action-list" data-open-modal="member-list-modal">View Member Contribution List</button>
+    <button type="button" class="db-action db-action-list sr-list-btn" data-open-modal="member-list-modal">View Member Contribution List</button>
 </div>
 
 @section Modals {

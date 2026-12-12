@@ -3,6 +3,7 @@
     ViewData["Title"] = Model.MemberName + " - " + Model.SubclassName;
     ViewData["GroupId"] = Model.GroupId;
     Layout = "_DashboardLayout";
+    ViewData["DbTheme"] = "cream";
 
     var banner = new DashboardBannerViewModel
     {
@@ -191,7 +192,7 @@ else
 }
 
 <div class="db-actions-end">
-    <a class="db-action db-action-list" asp-controller="Dashboard" asp-action="Subclass" asp-route-id="@Model.FundId" asp-route-list="1">View Member Contribution List</a>
+    <a class="db-action db-action-list sr-list-btn" asp-controller="Dashboard" asp-action="Subclass" asp-route-id="@Model.FundId" asp-route-list="1">View Member Contribution List</a>
 </div>
 
 @section Modals {

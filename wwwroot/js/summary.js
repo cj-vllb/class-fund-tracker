@@ -140,18 +140,20 @@
         rowsEmpty.hidden = funds.length !== 0;
         table.hidden = funds.length === 0;
 
-        var totals = { expected: 0, collected: 0, left: 0 };
+        var totals = { expected: 0, expense: 0, collected: 0, left: 0 };
 
         funds.forEach(function (f) {
             var tr = document.createElement('tr');
             cell(tr, f.name);
             cell(tr, money(f.totalExpected));
+            cell(tr, money(f.totalExpense || 0));
             cell(tr, money(f.collected));
             cell(tr, money(f.leftToCollect));
             cell(tr, f.membersFullyPaid + ' out of ' + f.memberCount);
             rowsBody.appendChild(tr);
 
             totals.expected += f.totalExpected;
+            totals.expense += (f.totalExpense || 0);
             totals.collected += f.collected;
             totals.left += f.leftToCollect;
         });
@@ -161,6 +163,7 @@
             var tr2 = document.createElement('tr');
             cell(tr2, 'All funds');
             cell(tr2, money(totals.expected));
+            cell(tr2, money(totals.expense));
             cell(tr2, money(totals.collected));
             cell(tr2, money(totals.left));
             cell(tr2, '');

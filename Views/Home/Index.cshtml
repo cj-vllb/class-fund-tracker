@@ -1,8 +1,104 @@
-﻿@{
-    ViewData["Title"] = "Home Page";
+@{
+    Layout = null;
+    ViewData["Title"] = "FundTrack";
 }
 
-<div class="text-center">
-    <h1 class="display-4">Welcome</h1>
-    <p>Learn about <a href="https://learn.microsoft.com/aspnet/core">building Web apps with ASP.NET Core</a>.</p>
-</div>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+
+    <title>@ViewData["Title"] - ClassFundTracker</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+
+    <link rel="stylesheet"
+          href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600&family=Livvic:wght@700;900&family=Nunito:wght@700&display=swap">
+
+    <link rel="stylesheet" href="@Url.Content("~/css/landing.css")">
+    <link rel="stylesheet" href="@Url.Content("~/css/transition.css")">
+
+    <script src="@Url.Content("~/js/transition.js")"
+            data-role="landing"></script>
+</head>
+
+<body class="lp">
+
+    <header class="lp-bar">
+        <nav class="lp-nav" aria-label="Main">
+
+            <a href="@Url.Action("Index", "Home")">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <circle cx="12" cy="12" r="12" />
+                    <path d="M12 5.5 5.5 11v7h4.2v-4.6h4.6V18h4.2v-7z"
+                          fill="#915a44" />
+                </svg>
+                <span>Home</span>
+            </a>
+
+            <a href="@Url.Action("About", "Home")">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <circle cx="12" cy="12" r="12" />
+                    <circle cx="12" cy="9.5" r="3.4" fill="#915a44" />
+                    <path d="M5.6 19c.7-3.4 3.2-5 6.4-5s5.7 1.6 6.4 5z"
+                          fill="#915a44" />
+                </svg>
+                <span>About us</span>
+            </a>
+
+            <a href="@Url.Action("Privacy", "Home")">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <circle cx="12" cy="12" r="12" />
+                    <circle cx="12" cy="12" r="5.2"
+                            fill="none"
+                            stroke="#915a44"
+                            stroke-width="2.6"
+                            stroke-dasharray="3.1 1.7" />
+                    <circle cx="12" cy="12" r="2" fill="#915a44" />
+                </svg>
+                <span>Privacy</span>
+            </a>
+
+        </nav>
+    </header>
+
+    <main class="lp-hero">
+
+        <span class="lp-dots lp-dots-a" aria-hidden="true"></span>
+        <span class="lp-dots lp-dots-b" aria-hidden="true"></span>
+
+        <img class="lp-art"
+             src="@Url.Content("~/images/landing/hero.png")"
+             alt="Laptop and cash on a desk"
+             width="873"
+             height="1100">
+
+        <div class="lp-copy">
+
+            <h1>FundTrack</h1>
+
+            <p class="lp-quote">
+                “Every contribution counts, every peso matters.”
+            </p>
+
+            <div class="lp-actions">
+
+                <a class="lp-btn"
+                   href="@Url.Action("Auth", "Account", new { mode = "register" })">
+                    Register
+                </a>
+
+                <a class="lp-btn"
+                   href="@Url.Action("Auth", "Account", new { mode = "login" })">
+                    Log In
+                </a>
+
+            </div>
+
+        </div>
+
+    </main>
+
+</body>
+</html>

@@ -179,7 +179,7 @@ public partial class DashboardController : Controller
             Members = Section(GroupRoles.Member),
             CanAddAdmin = IsAdmin(membership),
             AdminCandidates = IsAdmin(membership)
-                ? everyone.Where(p => p.Role == GroupRoles.Member)
+                ? everyone.Where(p => p.Role == GroupRoles.Member || p.Role == GroupRoles.Admin)
                     .OrderBy(p => p.Name, StringComparer.CurrentCultureIgnoreCase).ToList()
                 : new List<PersonRowViewModel>(),
             AllNames = everyone
@@ -2123,8 +2123,8 @@ public partial class DashboardController : Controller
             model.PickerMembers = await BuildMemberPickerAsync(groupId, null);
         }
 
-        // ----- Member overview: ONLY this member's own obligations and contributions -----
-        if (!model.IsAdmin)
+        // ----- Personal overview: ONLY the signed-in user's own obligations and contributions -----
+        // Shown in both views (the Admin dashboard has the same three cards). Never group-wide data.
         {
             var mine = await _db.Obligations
                 .AsNoTracking()

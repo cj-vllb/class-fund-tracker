@@ -282,6 +282,8 @@
         var dateInput = document.getElementById('hs-date');
         var warn = document.getElementById('hs-warn');
         var saveButton = document.getElementById('hs-save');
+        var payerLabel = document.getElementById('hs-payer-label');
+        var addLabel = 'Add Income';
         var saving = false;
         var inputsByName = {
             Amount: amountInput, Payer: payerSelect, PaidByName: otherInput,
@@ -319,7 +321,10 @@
             form.reset();
             clearErrors();
             typeInput.value = type;
-            title.textContent = type === 'Income' ? 'Add income' : 'Add expense';
+            addLabel = type === 'Income' ? 'Add Income' : 'Add Expense';
+            title.textContent = addLabel;
+            saveButton.textContent = addLabel;
+            payerLabel.textContent = type === 'Income' ? 'Name (person who paid it)' : 'Name (person who paid)';
             intro.hidden = type !== 'Income';
             updateOther();
             updateWarning();
@@ -410,7 +415,7 @@
             }).then(function () {
                 saving = false;
                 saveButton.disabled = false;
-                saveButton.textContent = 'Save';
+                saveButton.textContent = addLabel;
             });
         });
     }

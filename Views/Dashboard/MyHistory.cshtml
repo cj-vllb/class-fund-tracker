@@ -4,6 +4,8 @@
     ViewData["Title"] = Model.GroupName + " - History";
     ViewData["GroupId"] = Model.GroupId;
     ViewData["WorkspaceNav"] = "History";
+    ViewData["DbTheme"] = "cream";
+    ViewData["HistoryNavLabel"] = Model.IsAdmin ? "History" : "My history";
     Layout = "_DashboardLayout";
 
     var banner = new DashboardBannerViewModel
@@ -138,13 +140,13 @@
 
     @if (Model.IsAdmin)
     {
-        <dialog id="hs-add-modal" class="db-modal" aria-labelledby="hs-add-title">
+        <dialog id="hs-add-modal" class="db-modal hs-modal" aria-labelledby="hs-add-title">
             <form id="hs-add-form" class="db-modal-form" asp-controller="Dashboard" asp-action="AddTransaction" method="post" novalidate>
                 <input type="hidden" name="GroupId" value="@Model.GroupId" />
                 <input type="hidden" name="Type" id="hs-add-type" value="Income" />
 
                 <div class="db-modal-head">
-                    <h2 class="db-modal-title" id="hs-add-title">Add income</h2>
+                    <h2 class="db-modal-title" id="hs-add-title">Add Income</h2>
                     <button type="button" class="db-modal-close hs-close" data-hs-close aria-label="Close">&times;</button>
                 </div>
 
@@ -155,12 +157,13 @@
                     <div class="db-field">
                         <label class="db-label" for="hs-amount">Amount (P)</label>
                         <input class="db-input" id="hs-amount" name="Amount" inputmode="decimal" autocomplete="off" />
+                        <span class="hs-required">*Required</span>
                         <span class="db-error" data-error-for="Amount"></span>
                         <span class="hs-warn" id="hs-warn" hidden></span>
                     </div>
 
                     <div class="db-field">
-                        <label class="db-label" for="hs-payer">Name (person who paid)</label>
+                        <label class="db-label" for="hs-payer" id="hs-payer-label">Name (person who paid it)</label>
                         <select class="db-input" id="hs-payer" name="Payer">
                             <option value="">(Choose a name)</option>
                             @foreach (var member in Model.Members)
@@ -191,9 +194,9 @@
                     </div>
 
                     <div class="db-field">
-                        <label class="db-label" for="hs-fundid">Subclass (optional)</label>
+                        <label class="db-label" for="hs-fundid">Fund Record</label>
                         <select class="db-input" id="hs-fundid" name="FundId">
-                            <option value="">None</option>
+                            <option value="">(None)</option>
                             @foreach (var fund in Model.ActiveSubclasses)
                             {
                                 <option value="@fund.Value">@fund.Label</option>
@@ -205,7 +208,7 @@
 
                 <div class="db-modal-foot">
                     <button type="button" class="db-pill" data-hs-close>Cancel</button>
-                    <button type="submit" class="db-pill db-pill-primary" id="hs-save" data-busy-text="Saving...">Save</button>
+                    <button type="submit" class="db-pill db-pill-primary" id="hs-save" data-busy-text="Saving...">Add Income</button>
                 </div>
             </form>
         </dialog>

@@ -514,7 +514,8 @@ namespace ClassFundTracker.ViewModels
         // Add Admin: true when the signed-in user's REAL role is Owner/Admin (not just the Admin view).
         public bool CanAddAdmin { get; set; }
 
-        // Active plain Members who could be promoted (ignores the search box). Only filled when CanAddAdmin.
+        // Active Members and Admins (never the Owner), ignoring the search box. Role == Admin means the box is checked.
+        // Only filled when CanAddAdmin.
         public List<PersonRowViewModel> AdminCandidates { get; set; } = new List<PersonRowViewModel>();
     }
 

@@ -17,6 +17,7 @@ namespace ClassFundTracker.Services
         public const string MemberJoined = "MemberJoined";
         public const string AddedToGroup = "AddedToGroup";
         public const string PromotedToAdmin = "PromotedToAdmin";
+        public const string RemovedAsAdmin = "RemovedAsAdmin";
     }
 
     // Creates and reads notifications.

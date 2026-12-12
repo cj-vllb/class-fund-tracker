@@ -323,3 +323,101 @@
 @media (prefers-reduced-motion: reduce) {
     .gm-shell { transition: none; }
 }
+
+/* ---------- Create Group / Join Group modals (redesign) ----------
+   Scoped to .gm-modal-create / .gm-modal-join so the confirm dialog and other pages are untouched. */
+html.gm-modal-open { overflow: hidden; }
+
+.gm-modal-create,
+.gm-modal-join {
+    --gmx-ink: #000;
+    --gmx-btn: #05050f;
+    --gmx-outline: #4a2f22;
+    --gmx-muted: #7b7b8a;
+    border: 1px solid #1b1b1b;
+    max-height: calc(100vh - 24px);
+    max-height: calc(100dvh - 24px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, .18);
+}
+
+/* shared controls */
+.gm-modal-create .gm-input,
+.gm-modal-join .gm-input {
+    background-color: #fff;
+    border: 2px solid #000;
+    border-radius: 0;
+    color: #000;
+}
+.gm-modal-create .gm-input:focus,
+.gm-modal-join .gm-input:focus { outline: 3px solid var(--gm-blue); outline-offset: 1px; }
+.gm-modal-create .gm-input.input-validation-error,
+.gm-modal-join .gm-input.input-validation-error { border-color: var(--gm-danger); }
+.gm-modal-create .gm-input::placeholder,
+.gm-modal-join .gm-input::placeholder { color: var(--gmx-muted); opacity: 1; }
+
+.gm-modal-create .gm-btn,
+.gm-modal-join .gm-btn {
+    min-width: 0; padding: 0 26px; border-radius: 999px; font-weight: 400;
+}
+.gm-modal-create .gm-btn-outline,
+.gm-modal-join .gm-btn-outline {
+    background: transparent; color: #000; border: 1.5px solid var(--gmx-outline);
+}
+.gm-modal-create .gm-btn-outline:hover,
+.gm-modal-join .gm-btn-outline:hover { background: rgba(74, 47, 34, .08); }
+.gm-modal-create .gm-btn-primary,
+.gm-modal-join .gm-btn-primary {
+    background: var(--gmx-btn); color: #fff; border: 1.5px solid var(--gmx-btn);
+}
+.gm-modal-create .gm-btn-primary:hover,
+.gm-modal-join .gm-btn-primary:hover { filter: none; background: #1d1d2b; }
+.gm-modal-create .gm-btn:focus-visible,
+.gm-modal-join .gm-btn:focus-visible { outline: 3px solid var(--gm-blue); outline-offset: 2px; }
+
+/* Create Group: white card, left-aligned fields */
+.gm-modal-create { background: #fff; max-width: 830px; border-radius: 18px; }
+.gm-modal-create .gm-modal-form { padding: 34px 40px 20px; }
+.gm-modal-create .gm-modal-title,
+.gm-modal-create .gm-validation-summary,
+.gm-modal-create .gm-field { margin-left: 50px; margin-right: 50px; }
+.gm-modal-create .gm-modal-title { margin-top: 0; margin-bottom: 4px; margin-left: 38px; font-size: 1.4rem; font-weight: 400; }
+.gm-modal-create .gm-field { margin-bottom: 4px; }
+.gm-modal-create .gm-label { margin: 0 0 3px 6px; font-size: 1.2rem; font-weight: 400; }
+.gm-modal-create .gm-input { padding: 10px 20px; height: 46px; font-size: 1.1rem; }
+.gm-modal-create .gm-select { height: 50px; padding-right: 56px; background-position: right 22px center; background-size: 30px; }
+.gm-modal-create .gm-select:invalid,
+.gm-modal-create .gm-select:has(option[value=""]:checked) { color: var(--gmx-muted); }
+.gm-modal-create .gm-select option { color: #000; }
+.gm-modal-create .gm-textarea { height: 108px; min-height: 108px; padding: 12px 20px; resize: none; }
+.gm-modal-create .gm-required { margin: 6px 0 4px 24px; font-size: 1.05rem; }
+.gm-modal-create .gm-field:has(.gm-textarea) { margin-top: 12px; }
+.gm-modal-create .gm-modal-actions { margin: 16px 0 0; }
+.gm-modal-create .gm-btn { height: 48px; min-width: 98px; font-size: 1.2rem; }
+
+/* Join Group: small tan card, centred copy */
+.gm-modal-join { background: #e8d5c4; max-width: 340px; border-radius: 16px; }
+.gm-modal-join .gm-modal-form { padding: 14px 16px 14px; }
+.gm-modal-join .gm-modal-title { margin: 0 0 12px 4px; font-size: 1.25rem; font-weight: 400; text-align: left; }
+.gm-modal-join .gm-modal-text { margin: 0 0 12px; color: #000; font-size: .8rem; line-height: 1.35; text-align: center; }
+.gm-modal-join .gm-field { margin: 0; }
+.gm-modal-join .gm-code-input {
+    display: block; width: 100%; max-width: 220px; margin: 0 auto;
+    height: 28px; padding: 2px 8px; font-size: 1rem; letter-spacing: .02em; text-transform: none;
+}
+.gm-modal-join .gm-code-input:not(:placeholder-shown) { text-transform: uppercase; letter-spacing: .12em; }
+.gm-modal-join .gm-error { margin-top: 4px; font-size: .85rem; text-align: center; }
+.gm-modal-join .gm-modal-actions { margin: 14px 0 0; }
+.gm-modal-join .gm-btn { height: 40px; min-width: 82px; padding: 0 20px; font-size: 1.05rem; }
+
+@media (max-width: 600px) {
+    .gm-modal-create .gm-modal-form { padding: 22px 14px 18px; }
+    .gm-modal-create .gm-modal-title,
+    .gm-modal-create .gm-validation-summary,
+    .gm-modal-create .gm-field { margin-left: 4px; margin-right: 4px; }
+    .gm-modal-create .gm-modal-title { font-size: 1.25rem; }
+    .gm-modal-create .gm-btn { height: 44px; font-size: 1.05rem; }
+    .gm-modal-join { max-width: 340px; }
+    .gm-modal-join .gm-btn { height: 40px; font-size: 1.05rem; }
+}

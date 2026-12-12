@@ -4,10 +4,10 @@
     var pickerMembers = ViewData["PickerMembers"] as List<MemberPickRowViewModel> ?? new List<MemberPickRowViewModel>();
 }
 
-<dialog id="create-subclass-modal" class="db-modal" aria-labelledby="create-subclass-title" data-open-on-load="@(reopen ? "true" : "false")">
+<dialog id="create-subclass-modal" class="db-modal cs-modal" aria-labelledby="create-subclass-title" data-open-on-load="@(reopen ? "true" : "false")">
     <form class="db-modal-form" asp-controller="Dashboard" asp-action="CreateSubclass" method="post" data-submit-once data-sm-root>
         <div class="db-modal-head">
-            <h2 id="create-subclass-title" class="db-modal-title">Create Subclass</h2>
+            <h2 id="create-subclass-title" class="db-modal-title">Create Subclass:</h2>
             <button type="button" class="db-modal-close" data-close-modal aria-label="Close">@await Html.PartialAsync("~/Views/Group/_Icon.cshtml", "close")</button>
         </div>
 
@@ -20,6 +20,7 @@
             <div class="db-field">
                 <label asp-for="Name" class="db-label">Fund Name</label>
                 <input asp-for="Name" class="db-input" maxlength="100" autocomplete="off" required />
+                <span class="cs-required">*Required</span>
                 <span asp-validation-for="Name" class="db-error"></span>
             </div>
 
@@ -32,7 +33,7 @@
 
             <div class="db-field-row">
                 <div class="db-field">
-                    <label asp-for="Frequency" class="db-label"></label>
+                    <label asp-for="Frequency" class="db-label">Contribution Type</label>
                     <select asp-for="Frequency" class="db-input">
                         @foreach (var option in SubclassFrequency.Options)
                         {

@@ -18,6 +18,7 @@ public class SummaryFundRowViewModel
     public int FundId { get; set; }
     public string Name { get; set; } = string.Empty;
     public decimal TotalExpected { get; set; }
+    public decimal TotalExpense { get; set; }   // expenses recorded against this fund, up to the end of the period
     public decimal Collected { get; set; }
     public decimal LeftToCollect { get; set; }
     public int MembersFullyPaid { get; set; }
