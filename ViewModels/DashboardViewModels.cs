@@ -3,11 +3,11 @@ using System.Globalization;
 
 namespace ClassFundTracker.ViewModels
 {
-    // Small helpers so every page shows money the same way ("P 1,200.00").
+    // Small helpers so every page shows money the same way ("₱1,200.00").
     public static class DashboardFormat
     {
         public static string Money(decimal amount) =>
-            "P " + amount.ToString("N2", CultureInfo.InvariantCulture);
+            "\u20B1" + amount.ToString("N2", CultureInfo.InvariantCulture);
 
         public static string MoneyOrDash(decimal? amount) =>
             amount.HasValue ? Money(amount.Value) : "\u2014";
@@ -259,10 +259,10 @@ namespace ClassFundTracker.ViewModels
         public string? Frequency { get; set; } = SubclassFrequency.OneTime;
 
         // Money and date arrive as text and are parsed with the invariant culture on the server.
-        [Display(Name = "Amount per Member (P)")]
+        [Display(Name = "Amount per Member (₱)")]
         public string? AmountPerMember { get; set; }
 
-        [Display(Name = "Target Amount (P)")]
+        [Display(Name = "Target Amount (₱)")]
         public string? TargetAmount { get; set; }
 
         // Fund.EndDate, shown as "Due Date".

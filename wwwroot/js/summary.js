@@ -38,7 +38,7 @@
     function money(n) {
         var negative = n < 0;
         var text = Math.abs(n).toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
-        return 'P ' + (negative ? '-' : '') + text;
+        return (negative ? '-' : '') + '\u20B1' + text;
     }
 
     function tickText(n) {
@@ -74,13 +74,16 @@
         clear(svg);
         svg.setAttribute('viewBox', '0 0 ' + width + ' ' + height);
 
-        var margin = { top: 12, right: 8, bottom: 30, left: 52 };
-        var plotW = width - margin.left - margin.right;
-        var plotH = height - margin.top - margin.bottom;
-
         var max = 0;
         groups.forEach(function (g) { max = Math.max(max, g.a, g.b); });
         var top = niceMax(max);
+
+        // Wide charts keep the fixed 52px axis gutter. Narrow ones size the gutter to the widest tick label so the bars get the rest.
+        var narrow = width < 240 && window.innerWidth <= 640;   // desktop keeps the original gutter
+        var longest = tickText(top).length;
+        var margin = { top: 12, right: narrow ? 4 : 8, bottom: 30, left: narrow ? Math.max(26, Math.round(longest * 5.8) + 8) : 52 };
+        var plotW = width - margin.left - margin.right;
+        var plotH = height - margin.top - margin.bottom;
 
         var i;
         for (i = 0; i <= 4; i++) {
@@ -96,7 +99,7 @@
 
         var groupW = plotW / groups.length;
         var barW = Math.max(2, Math.min(22, groupW * 0.36));
-        var step = labelEvery || Math.max(1, Math.ceil(groups.length / Math.max(1, Math.floor(plotW / 44))));
+        var step = labelEvery || Math.max(1, Math.ceil(groups.length / Math.max(1, Math.floor(plotW / (narrow ? 30 : 44)))));
 
         groups.forEach(function (g, index) {
             var center = margin.left + groupW * (index + 0.5);
@@ -125,9 +128,14 @@
     }
 
     // ---------- Fund Record table ----------
+    // Column names for the phone layout, where each row is drawn as a card and the name comes from data-label.
+    var LABELS = ['Fund Record', 'Total Expected', 'Total Expense', 'Collected', 'Left to Collect', 'Members Fully Paid'];
+
     function cell(row, text) {
         var td = document.createElement('td');
         td.textContent = text;
+        td.setAttribute('data-label', LABELS[row.children.length] || '');
+        if (row.children.length === 0) td.className = 'fo-stack-title';
         row.appendChild(td);
         return td;
     }
@@ -172,6 +180,45 @@
         }
     }
 
+    // ---------- Charts ----------
+    // The charts are drawn at the width they actually have on screen (1 SVG unit = 1 CSS pixel), so on a phone the
+    // axis text stays readable and the bars are not just a shrunken copy of the desktop picture. Same chart, same data.
+    var lastData = null;
+    var lastWidths = '';
+
+    function widthOf(node, fallback) {
+        var w = node && node.parentNode ? node.parentNode.clientWidth : 0;
+        return w > 0 ? Math.round(w) : fallback;
+    }
+
+    function paintCharts(data) {
+        var groups = data.labels.map(function (label, i) {
+            return { label: label, a: data.contributions[i], b: data.expenses[i] };
+        });
+
+        var mainW = Math.max(110, Math.min(900, widthOf(chart, 640)));
+        var mainH = mainW < 420 ? 220 : 260;   // one height for both charts so their baselines line up
+        drawBars(chart, groups, mainW, mainH, 0);
+        chart.setAttribute('aria-label', 'Contributions and expenses for ' + data.rangeLabel +
+            '. Total contribution ' + money(data.totalContribution) + ', total expense ' + money(data.totalExpense) + '.');
+
+        var totalW = Math.max(64, Math.min(170, widthOf(totalChart, 170)));
+        drawBars(totalChart, [{ label: '', a: data.totalContribution, b: data.totalExpense }], totalW, mainH, 1);
+        totalCaption.textContent = captions[data.period] || 'Summary';
+        lastWidths = mainW + 'x' + totalW;
+    }
+
+    var resizeTimer = 0;
+    window.addEventListener('resize', function () {
+        if (!lastData) return;
+        window.cancelAnimationFrame(resizeTimer);
+        resizeTimer = window.requestAnimationFrame(function () {
+            var mainW = Math.max(110, Math.min(900, widthOf(chart, 640)));
+            var totalW = Math.max(64, Math.min(170, widthOf(totalChart, 170)));
+            if (lastWidths !== mainW + 'x' + totalW) paintCharts(lastData);
+        });
+    });
+
     // ---------- Render one response ----------
     function render(data) {
         showError('');
@@ -182,15 +229,8 @@
         strong.textContent = data.rangeLabel;
         showing.appendChild(strong);
 
-        var groups = data.labels.map(function (label, i) {
-            return { label: label, a: data.contributions[i], b: data.expenses[i] };
-        });
-        drawBars(chart, groups, 640, 260, 0);
-        chart.setAttribute('aria-label', 'Contributions and expenses for ' + data.rangeLabel +
-            '. Total contribution ' + money(data.totalContribution) + ', total expense ' + money(data.totalExpense) + '.');
-
-        drawBars(totalChart, [{ label: '', a: data.totalContribution, b: data.totalExpense }], 170, 260, 1);
-        totalCaption.textContent = captions[data.period] || 'Summary';
+        lastData = data;
+        paintCharts(data);
 
         var balance = document.getElementById('sm-balance');
         balance.textContent = money(data.currentBalance);

@@ -31,6 +31,7 @@
     --ui-fs-lg: 1.0625rem;   /* 17px  section headings, card + modal titles    */
     --ui-fs-xl: 1.375rem;    /* 22px  page titles                              */
     --ui-fs-2xl: 1.625rem;   /* 26px  hero / banner numbers                    */
+    --ui-fs-label: .8125rem; /* 13px  labels / metadata: the smallest size used for anything a person has to read */
     --ui-lh-body: 1.45;
     --ui-lh-tight: 1.25;
     --ui-fw-normal: 400;
@@ -77,7 +78,7 @@
 
     /* App shell (these replace the three different sidebar/top bar sizes) */
     --gm-sidebar-w: 216px;
-    --gm-sidebar-w-collapsed: 68px;
+    --gm-sidebar-w-collapsed: 68px;   /* phones use 60px, see section 21 */
     --gm-topbar-h: 68px;
     --ui-gutter: 28px;       /* right edge of every page's content              */
     --ui-gutter-left: 24px;  /* left edge of every page's content               */
@@ -1127,7 +1128,9 @@ body dialog[open] :is(.db-list-search, .sm-search) input { border: 0 !important;
 body dialog[open] .hs-detail dt { font-weight: 700; }
 body dialog[open] .db-list-empty { color: #5b4636; }
 body dialog[open] .db-check, body dialog[open] .sm-check { accent-color: var(--fo-primary); }
-.gm-table-wrap { overscroll-behavior: contain; }
+/* Only keep horizontal scrolling inside the table wrapper. Vertical gestures must chain to the page or popup behind it
+   (overscroll-behavior: contain on both axes made a finger on a table unable to scroll the popup). */
+.gm-table-wrap { overscroll-behavior-x: contain; overscroll-behavior-y: auto; }
 
 /* 16.8 widths: sm 400 / md 520 / lg 680 / xl 920, never wider than the screen */
 body dialog.db-modal-narrow, body dialog.hs-modal, body dialog.gm-modal-narrow { width: min(var(--ui-modal-sm), calc(100vw - 24px)); max-width: var(--ui-modal-sm); }
@@ -1205,3 +1208,348 @@ body dialog[open] [hidden] { display: none !important; }
 .db-cream .gm-table-wrap, .db-cream .sm-table-wrap { border-radius: var(--ui-r-field, 8px); }
 /* owner picture: one size and alignment wherever it appears inside a group */
 .db-banner-sub .db-owner-avatar { margin: 0; }
+
+
+/* ===================================================================================
+   20. MOBILE / RESPONSIVE FIXES (round 7)
+   Root causes fixed here, not hidden:
+   - dashboard.css gave every table cell overflow-wrap:anywhere, which lets a column shrink to one letter before the
+     wrapper ever scrolls. Cells now break at spaces (break-word) and only split a single over-long word.
+   - Wide tables are drawn as stacked cards on phones (class .fo-stack, labels come from each cell's data-label),
+     so no information is dropped and nothing needs sideways scrolling.
+   - Fund Information boxes were fixed-width flex items; they are a 2 x 2 grid on phones.
+   Several selectors repeat a class (.fo-stack.fo-stack) only to out-rank older .db-cream / .hs-table rules without !important.
+   =================================================================================== */
+.db-list-table th, .db-list-table td,
+.db-list-table td:first-child { overflow-wrap: break-word; }
+.db-list-table th { overflow-wrap: normal; }
+.mc-info th, .mc-info td, .db-info td, .sm-table td:first-child { overflow-wrap: break-word; }
+
+/* 20.1 History (activity list) entries */
+.gm-history-item > div { min-width: 0; flex: 1 1 auto; }
+.gm-history-item p { overflow-wrap: break-word; }
+@media (max-width: 640px) {
+    .gm-history-panel { min-height: 0; padding: var(--ui-sp-3); }
+    .gm-history-item { flex-direction: column; gap: 6px; padding: var(--ui-sp-3); }
+    .gm-history-action { display: block; margin: 0 0 2px; }
+    .gm-history-item time { white-space: normal; }
+}
+
+/* 20.2 Fund Information boxes: a 2 x 2 grid on phones (Subclass page and Member Contribution page) */
+@media (max-width: 640px) {
+    .db-cream .sr-boxes, .db-cream .mc-boxes, .mc-boxes {
+        display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--ui-sp-2, 8px);
+        max-width: none; margin: 12px 0 14px;
+    }
+    .db-cream .sr-boxes .db-stat, .db-cream .mc-box, .mc-box {
+        width: auto; min-width: 0; min-height: 76px; gap: 10px; padding: 8px 10px;
+    }
+    .db-cream .sr-boxes .db-stat-label, .db-cream .mc-box-label { font-size: var(--ui-fs-label); line-height: 1.25; overflow-wrap: break-word; }
+    .db-cream .sr-boxes .db-stat-value, .db-cream .mc-box-value { font-size: var(--ui-fs-md); overflow-wrap: anywhere; }
+}
+@media (max-width: 360px) {
+    .db-cream .sr-boxes, .db-cream .mc-boxes { gap: 6px; }
+    .db-cream .sr-boxes .db-stat, .db-cream .mc-box { padding: 6px 8px; border-radius: 16px; }
+    .db-cream .sr-boxes .db-stat-value, .db-cream .mc-box-value { font-size: .875rem; }
+}
+
+/* 20.3 Label / value tables (Details, Fund info, Member info): label above value on phones */
+@media (max-width: 520px) {
+    .db-cream .sr-info, .db-cream .mc-info, .dt-table, .db-info { display: block; }
+    .db-cream .sr-info tbody, .db-cream .mc-info tbody, .dt-table tbody, .db-info tbody { display: block; }
+    .db-cream .sr-info tr, .db-cream .mc-info tr, .dt-table tr, .db-info tr { display: block; padding: 6px 0; border-bottom: 1px solid var(--db-line, #b4c6d3); }
+    .db-cream .sr-info tr:last-child, .db-cream .mc-info tr:last-child, .dt-table tr:last-child, .db-info tr:last-child { border-bottom: 0; }
+    .db-cream .sr-info th, .db-cream .sr-info td, .db-cream .mc-info th, .db-cream .mc-info td,
+    .dt-table th, .dt-table td, .db-info th, .db-info td {
+        display: block; width: auto; min-width: 0; padding: 2px 8px; border: 0; text-align: left;
+    }
+    .db-cream .sr-info th, .db-cream .mc-info th, .dt-table th, .db-info th { font-size: var(--ui-fs-sm); }
+}
+
+/* 20.4 Tables drawn as cards on phones */
+@media (max-width: 640px) {
+    .fo-stack.fo-stack.fo-stack.fo-stack, .fo-stack.fo-stack.fo-stack.fo-stack tbody, .fo-stack.fo-stack.fo-stack.fo-stack tfoot,
+    .fo-stack.fo-stack.fo-stack.fo-stack tr, .fo-stack.fo-stack.fo-stack.fo-stack td { display: block; width: auto; min-width: 0; }
+    .fo-stack.fo-stack.fo-stack.fo-stack { border: 0; background: transparent; }
+    /* the header row stays for screen readers but is not drawn */
+    .fo-stack.fo-stack.fo-stack.fo-stack thead {
+        position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+    }
+    .fo-stack.fo-stack.fo-stack.fo-stack tr {
+        margin: 0 0 var(--ui-sp-3, 12px); padding: var(--ui-sp-2, 8px) var(--ui-sp-3, 12px);
+        border: 1px solid #000; border-radius: var(--ui-r-card, 16px); background: #fff;
+    }
+    .fo-stack.fo-stack.fo-stack.fo-stack tr[hidden] { display: none; }
+    .fo-stack.fo-stack.fo-stack.fo-stack tfoot tr { background: var(--fo-table-head, #f1e3d3); }
+    .fo-stack.fo-stack.fo-stack.fo-stack td {
+        display: grid; grid-template-columns: minmax(6.5rem, 42%) minmax(0, 1fr); align-items: center; gap: 2px 12px;
+        padding: 6px 0; border: 0; border-top: 1px solid #e3d6c8; background: transparent;
+        text-align: left; white-space: normal; font-size: var(--ui-fs-sm, .875rem); font-weight: 400; overflow-wrap: break-word;
+    }
+    .fo-stack.fo-stack.fo-stack.fo-stack td:first-child { padding-left: 0; border-top: 0; text-align: left; font-weight: 400; white-space: normal; }
+    .fo-stack.fo-stack.fo-stack.fo-stack td::before {
+        content: attr(data-label); font-size: var(--ui-fs-xs, .75rem); font-weight: 700; color: #3b4452; text-align: left;
+    }
+    .fo-stack.fo-stack.fo-stack.fo-stack td:not([data-label])::before, .fo-stack.fo-stack.fo-stack.fo-stack td[data-label=""]::before { content: none; }
+    /* first cell is the card heading */
+    .fo-stack.fo-stack.fo-stack.fo-stack td.fo-stack-title { display: block; padding: 4px 0 8px; border-top: 0; font-size: var(--ui-fs-md, .9375rem); font-weight: 700; }
+    .fo-stack.fo-stack.fo-stack.fo-stack td.fo-stack-title::before { content: none; }
+    .fo-stack.fo-stack.fo-stack.fo-stack td.is-amount { white-space: normal; }
+    .fo-stack.fo-stack.fo-stack.fo-stack td.hs-type { white-space: normal; }
+    .fo-stack.fo-stack.fo-stack.fo-stack td .db-pending-tag { margin-top: 2px; }
+    .fo-stack.fo-stack.fo-stack.fo-stack .db-row-actions { justify-content: flex-start; }
+    .fo-stack.fo-stack.fo-stack.fo-stack td .hs-view, .fo-stack.fo-stack.fo-stack.fo-stack td .db-row-view, .fo-stack.fo-stack.fo-stack.fo-stack td .db-row-action { justify-self: start; min-height: 40px; }
+    .fo-stack.fo-stack.fo-stack.fo-stack td .db-mini { min-height: 40px; padding: 6px 12px; }
+    /* mark-as-paid checkbox cell */
+    .fo-stack.fo-stack.fo-stack.fo-stack td.db-check-col { width: auto; padding: 6px 0; text-align: left; }
+    .fo-stack.fo-stack.fo-stack.fo-stack td.db-check-col + td { padding-left: 0; text-align: left; }
+    .fo-stack.fo-stack.fo-stack.fo-stack td.db-check-col { grid-template-columns: minmax(6.5rem, 42%) auto; }
+
+    /* the card list owns the width; no sideways scroller needed around it */
+    .gm-table-wrap:has(> .fo-stack) { overflow-x: visible; }
+    .db-modal-list .db-modal-body { min-height: 0; }
+    .db-list-tools { flex-wrap: wrap; }
+    .db-modal-list .db-list-search, .db-modal-list .db-list-status { flex: 1 1 100%; min-width: 0; }
+}
+
+/* 20.4b Eight-column tables (payment history) turn into cards earlier, up to tablet width: .fo-stack-wide */
+@media (max-width: 860px) {
+    .fo-stack-wide.fo-stack-wide.fo-stack-wide.fo-stack-wide, .fo-stack-wide.fo-stack-wide.fo-stack-wide.fo-stack-wide tbody, .fo-stack-wide.fo-stack-wide.fo-stack-wide.fo-stack-wide tfoot,
+    .fo-stack-wide.fo-stack-wide.fo-stack-wide.fo-stack-wide tr, .fo-stack-wide.fo-stack-wide.fo-stack-wide.fo-stack-wide td { display: block; width: auto; min-width: 0; }
+    .fo-stack-wide.fo-stack-wide.fo-stack-wide.fo-stack-wide { border: 0; background: transparent; }
+    /* the header row stays for screen readers but is not drawn */
+    .fo-stack-wide.fo-stack-wide.fo-stack-wide.fo-stack-wide thead {
+        position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+    }
+    .fo-stack-wide.fo-stack-wide.fo-stack-wide.fo-stack-wide tr {
+        margin: 0 0 var(--ui-sp-3, 12px); padding: var(--ui-sp-2, 8px) var(--ui-sp-3, 12px);
+        border: 1px solid #000; border-radius: var(--ui-r-card, 16px); background: #fff;
+    }
+    .fo-stack-wide.fo-stack-wide.fo-stack-wide.fo-stack-wide tr[hidden] { display: none; }
+    .fo-stack-wide.fo-stack-wide.fo-stack-wide.fo-stack-wide tfoot tr { background: var(--fo-table-head, #f1e3d3); }
+    .fo-stack-wide.fo-stack-wide.fo-stack-wide.fo-stack-wide td {
+        display: grid; grid-template-columns: minmax(6.5rem, 42%) minmax(0, 1fr); align-items: center; gap: 2px 12px;
+        padding: 6px 0; border: 0; border-top: 1px solid #e3d6c8; background: transparent;
+        text-align: left; white-space: normal; font-size: var(--ui-fs-sm, .875rem); font-weight: 400; overflow-wrap: break-word;
+    }
+    .fo-stack-wide.fo-stack-wide.fo-stack-wide.fo-stack-wide td:first-child { padding-left: 0; border-top: 0; text-align: left; font-weight: 400; white-space: normal; }
+    .fo-stack-wide.fo-stack-wide.fo-stack-wide.fo-stack-wide td::before {
+        content: attr(data-label); font-size: var(--ui-fs-xs, .75rem); font-weight: 700; color: #3b4452; text-align: left;
+    }
+    .fo-stack-wide.fo-stack-wide.fo-stack-wide.fo-stack-wide td:not([data-label])::before, .fo-stack-wide.fo-stack-wide.fo-stack-wide.fo-stack-wide td[data-label=""]::before { content: none; }
+    /* first cell is the card heading */
+    .fo-stack-wide.fo-stack-wide.fo-stack-wide.fo-stack-wide td.fo-stack-title { display: block; padding: 4px 0 8px; border-top: 0; font-size: var(--ui-fs-md, .9375rem); font-weight: 700; }
+    .fo-stack-wide.fo-stack-wide.fo-stack-wide.fo-stack-wide td.fo-stack-title::before { content: none; }
+    .fo-stack-wide.fo-stack-wide.fo-stack-wide.fo-stack-wide td.is-amount { white-space: normal; }
+    .fo-stack-wide.fo-stack-wide.fo-stack-wide.fo-stack-wide td.hs-type { white-space: normal; }
+    .fo-stack-wide.fo-stack-wide.fo-stack-wide.fo-stack-wide td .db-pending-tag { margin-top: 2px; }
+    .fo-stack-wide.fo-stack-wide.fo-stack-wide.fo-stack-wide .db-row-actions { justify-content: flex-start; }
+    .fo-stack-wide.fo-stack-wide.fo-stack-wide.fo-stack-wide td .hs-view, .fo-stack-wide.fo-stack-wide.fo-stack-wide.fo-stack-wide td .db-row-view, .fo-stack-wide.fo-stack-wide.fo-stack-wide.fo-stack-wide td .db-row-action { justify-self: start; min-height: 40px; }
+    .fo-stack-wide.fo-stack-wide.fo-stack-wide.fo-stack-wide td .db-mini { min-height: 40px; padding: 6px 12px; }
+    /* mark-as-paid checkbox cell */
+    .fo-stack-wide.fo-stack-wide.fo-stack-wide.fo-stack-wide td.db-check-col { width: auto; padding: 6px 0; text-align: left; }
+    .fo-stack-wide.fo-stack-wide.fo-stack-wide.fo-stack-wide td.db-check-col + td { padding-left: 0; text-align: left; }
+    .fo-stack-wide.fo-stack-wide.fo-stack-wide.fo-stack-wide td.db-check-col { grid-template-columns: minmax(6.5rem, 42%) auto; }
+
+    .gm-table-wrap:has(> .fo-stack-wide) { overflow-x: visible; }
+}
+
+/* 20.5 Create Subclass: member picker (name + tick) keeps a readable name column */
+@media (max-width: 520px) {
+    .sm-table th.sm-check-col, .sm-table td.sm-check-col { width: 64px; padding-left: 4px; padding-right: 4px; }
+}
+
+/* 20.6 Summary page */
+@media (max-width: 640px) {
+    .sm-tick, .sm-axis { font-size: 11px; }
+    .sm-charts { grid-template-columns: minmax(0, 1fr) clamp(76px, 24vw, 110px); gap: 8px 10px; }
+    .sm-legend { flex-wrap: wrap; gap: 6px 16px; margin-left: 0; }
+    .sm-head { gap: 8px; }
+    .sm-download { max-width: 100%; }
+    .sm-menu { right: auto; left: 0; max-width: calc(100vw - 32px); }
+    .sm-filters { gap: 6px; }
+    .sm-chip { padding: 8px 14px; }
+    .sm-date { min-width: 0; flex: 1 1 8rem; }
+    .sm-stat-value { font-size: 1.1rem; }
+    .sm-table-wrap { overflow-x: visible; }
+}
+@media (max-width: 520px) {
+    .sm-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: none; gap: 8px; }
+    .sm-stat { min-height: 88px; padding: 8px 10px; }
+    .sm-stat-label { font-size: var(--ui-fs-sm); }
+    .sm-stat-value { font-size: 1rem; padding: 2px 0; }
+}
+
+/* 20.7 Transaction History (hs-) on phones */
+@media (max-width: 640px) {
+    .hs-head { align-items: flex-start; }
+    .hs-add { width: 100%; }
+    .hs-add .hs-btn { flex: 1 1 8rem; min-height: 44px; }
+    .hs-select, .hs-date { min-height: 44px; max-width: 100%; }
+    .hs-filters > * { min-width: 0; }
+    .hs-pager > div { flex-wrap: wrap; }
+}
+@media (max-width: 520px) {
+    /* history.css stacks the filters in a wrapping column; a wrapping column sizes its items by their content
+       (the search pill came out wider than the screen and collapsed to a sliver), so it must not wrap. */
+    .hs-filters { flex-wrap: nowrap; }
+    .hs-filters .hs-search { flex: 0 0 auto; min-width: 0; }
+}
+
+/* 20.8 Top bar on narrow phones: the logo and "About us" stack, so the Admin | Member switch never overlaps them */
+@media (max-width: 420px) {
+    .gm-logo { flex-direction: column; align-items: flex-start; justify-content: center; gap: 0; }
+    .gm-logo .gm-aboutlink { margin-top: 0; padding: 0 4px; line-height: 1.2; }
+    .db-view-wrap { right: 98px; }
+    .db-view-btn, .db-cream .db-view-btn { padding: 0 var(--ui-sp-2, 8px); }
+}
+
+/* 20.9 Card rows inside popups: section 16.x draws popup tables with !important borders and fills, so the card
+   version needs !important too (limited to .fo-stack tables inside an open dialog, phones only). */
+@media (max-width: 640px) {
+    body dialog[open] table.fo-stack { border: 0 !important; background: transparent !important; border-radius: 0; overflow: visible; }
+    body dialog[open] table.fo-stack td { border-top: 1px solid #e3d6c8 !important; background: transparent !important; }
+    body dialog[open] table.fo-stack td:first-child, body dialog[open] table.fo-stack td.fo-stack-title { border-top: 0 !important; }
+    body dialog[open] table.fo-stack tr { background: #fff; }
+}
+
+/* 20.10 Dashboard figure cards: keep amounts whole on the narrowest phones */
+@media (max-width: 360px) {
+    .db-banner { padding-left: var(--ui-sp-3, 12px); padding-right: var(--ui-sp-3, 12px); }
+    .db-banner-stat { padding: 6px; }
+    .db-banner-stat dt { font-size: var(--ui-fs-xs); }
+    .db-banner-stat dd { font-size: .85rem; overflow-wrap: break-word; }
+    .sm-stat-value { font-size: .9rem; }
+}
+
+
+/* ===================================================================================
+   21. ROUND 8: names, owner row, contribution checkboxes, collapsed rail, type floor
+   =================================================================================== */
+
+/* 21.1 Names. One rule set, used wherever a name sits next to an icon, badge or button:
+   .fo-name       a name that may be shortened with an ellipsis (the full name is in the element's title tooltip)
+   .fo-name-line  a row holding a .fo-name plus fixed labels such as (You) / (Owner), which are never shortened
+   Names in layouts with room (card headings, popups, notifications) keep normal wrapping and only break a single over-long word. */
+.fo-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fo-name-line { display: flex; align-items: baseline; gap: .3em; min-width: 0; }
+.fo-name-line > .fo-name { flex: 0 1 auto; }
+.fo-tag { flex: none; white-space: nowrap; }
+.pf-menu-name, .mv-name, .mc-member, .db-banner-title, .gm-card-name { overflow-wrap: break-word; }
+
+/* 21.2 Owner row (group card + group banner): picture and name on one line, centred on each other */
+.gm-card-owner { display: flex; flex-wrap: nowrap; align-items: center; gap: var(--ui-sp-2); min-width: 0; }
+.gm-card-owner .gm-owner-name { flex: 0 1 auto; overflow-wrap: normal; }
+.gm-card-owner .gm-badge { flex: none; }
+.db-banner-sub { min-width: 0; }
+.db-banner-sub .db-banner-sub-text { flex: 0 1 auto; overflow-wrap: normal; }
+@media (max-width: 640px) {
+    /* name first; (You) / (Owner) drop under it instead of squeezing the name down to two letters */
+    .fo-name-line { flex-wrap: wrap; row-gap: 0; }
+    .fo-name-line > .fo-name { max-width: 100%; }
+    .gm-owner-avatar, .db-owner-avatar { flex: 0 0 28px; width: 28px; height: 28px; border-width: 2px; }
+    .gm-owner-avatar .gm-icon, .db-owner-avatar .gm-icon { width: 18px; height: 18px; }
+    .gm-card-owner, .db-banner-sub { gap: var(--ui-sp-2); }
+}
+
+/* 21.3 Collapsed sidebar rail: slightly narrower on phones (68px -> 60px), icons still centred, 44px touch targets */
+@media (max-width: 860px) {
+    :root { --gm-sidebar-w-collapsed: 60px; }
+}
+
+/* 21.4 Member contribution list (admin): the checkbox is the main action.
+   A custom box (30px on phones, 22px on desktop) inside a 44px / 34px tap area; filled green with a tick when marked paid. */
+.db-list-table td.db-check-col .db-check {
+    -webkit-appearance: none; appearance: none; position: relative; display: block; margin: 0 auto; padding: 0;
+    width: 34px; height: 34px; border: 0; background: transparent; cursor: pointer; accent-color: initial;
+}
+.db-list-table td.db-check-col .db-check::before {
+    content: ""; position: absolute; inset: 6px; box-sizing: border-box; border: 2px solid #000; border-radius: 7px; background: #fff;
+    transition: var(--ui-trans);
+}
+.db-list-table td.db-check-col .db-check::after {
+    content: ""; position: absolute; left: 50%; top: 50%; width: 5px; height: 10px; margin: -6px 0 0 -2.5px;
+    border: solid #fff; border-width: 0 2.5px 2.5px 0; transform: rotate(45deg) scale(0); transition: transform .12s ease;
+}
+.db-list-table td.db-check-col .db-check:hover:not(:disabled)::before { background: #e8f5ec; }
+.db-list-table td.db-check-col .db-check:checked::before { background: var(--db-paid, #16a34a); border-color: #000; }
+.db-list-table td.db-check-col .db-check:checked::after { transform: rotate(45deg) scale(1); }
+.db-list-table td.db-check-col .db-check:disabled { cursor: not-allowed; }
+.db-list-table td.db-check-col .db-check:disabled:not(:checked)::before { border-style: dashed; background: #eee; opacity: .7; }
+.db-list-table td.db-check-col .db-check:disabled:checked::before { opacity: .65; }
+.db-list-table td.db-check-col .db-check:focus-visible { outline: 3px solid #ba865d; outline-offset: 0; border-radius: 10px; }
+
+@media (max-width: 640px) {
+    /* each admin entry = [big checkbox] | [member details]; a ticked entry gets a green outline and tint */
+    .fo-stack.fo-stack.fo-stack.fo-stack tr:has(> td.db-check-col) {
+        display: grid; grid-template-columns: 56px minmax(0, 1fr); align-items: start; column-gap: 4px; padding: var(--ui-sp-3) var(--ui-sp-3) var(--ui-sp-2) 4px;
+        border-width: 2px; margin-bottom: var(--ui-sp-3);
+    }
+    .fo-stack.fo-stack.fo-stack.fo-stack tr:has(> td.db-check-col):has(.db-check:checked) { background: #f0faf3; border-color: #15803d; }
+    .fo-stack.fo-stack.fo-stack.fo-stack tr:has(> td.db-check-col) > td { grid-column: 2; }
+    .fo-stack.fo-stack.fo-stack.fo-stack tr:has(> td.db-check-col) > td.db-check-col {
+        grid-column: 1; grid-row: 1 / span 7; display: flex; align-items: flex-start; justify-content: center; padding: 2px 0 0; border-top: 0;
+    }
+    .fo-stack.fo-stack.fo-stack.fo-stack td.db-check-col::before { content: none; }
+    .db-list-table td.db-check-col .db-check { width: 44px; height: 44px; }
+    .db-list-table td.db-check-col .db-check::before { inset: 7px; border-radius: 9px; }
+    .db-list-table td.db-check-col .db-check::after { width: 7px; height: 14px; margin: -9px 0 0 -3.5px; border-width: 0 3px 3px 0; }
+    body dialog[open] table.fo-stack tr:has(> td.db-check-col) { background: #fff; }
+    body dialog[open] table.fo-stack tr:has(> td.db-check-col):has(.db-check:checked) { background: #f0faf3; }
+}
+
+/* 21.5 Type floor on phones: labels 13px, nothing a person must read below 12px */
+@media (max-width: 640px) {
+    .fo-stack.fo-stack.fo-stack.fo-stack td::before { font-size: var(--ui-fs-label); }
+    .db-status, .db-pending-tag { font-size: var(--ui-fs-label); }
+}
+
+
+/* ===================================================================================
+   22. ROUND 9: group cards must not outgrow the screen
+   Root cause: .gm-cards is a grid with ONE implicit "auto" column. An auto track grows to the widest min-content of what is in it,
+   and a single-line (nowrap) owner name or an unbroken group name has a huge min-content, so the column - and every card - became
+   wider than the page and the "..." menu button was pushed off the right edge. min-width:0 on the card body cannot help,
+   because it only affects shrinking, not the track size. One fixed column of minmax(0, 1fr) caps the track at the page width.
+   =================================================================================== */
+.gm-cards, .db-cards { grid-template-columns: minmax(0, 1fr); }
+.gm-card-body { flex: 1 1 auto; }
+.gm-card { gap: var(--ui-sp-3); }
+.gm-card-name a { overflow-wrap: break-word; }
+@media (max-width: 640px) {
+    .gm-card { padding-right: var(--ui-sp-3); }
+    .gm-card-name { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
+    .gm-menu-toggle { width: 44px; height: 44px; }
+    .gm-menu-wrap { align-self: flex-start; }
+}
+@media (max-width: 420px) {
+    /* too narrow for picture + name + role badge on one line: the badge drops under the name instead of squeezing it to nothing */
+    .gm-card-owner { flex-wrap: wrap; row-gap: 4px; }
+    .gm-card-owner .gm-owner-name { flex: 1 1 0; min-width: 9ch; }
+}
+
+
+/* ===================================================================================
+   23. ROUND 9: ONE profile menu (and notification panel) on every layout and screen size
+   Root cause of the mismatch: there is a single ProfileMenu component, but its cream look (cream fill, 2px black border, black
+   separators, cream hover) lived only in group-redesign.css, which only the Group layout loads. The Dashboard, About and generic
+   layouts fell back to profile.css, whose grey-blue colours come from group.css (--gm-card #c8d1d9, hover #b9c3cc).
+   ui-system.css is loaded by every layout, so the one definition lives here, with literal values that do not depend on
+   per-layout tokens. Desktop and phone use the same width rule, so they cannot drift apart again.
+   =================================================================================== */
+.pf-menu {
+    width: min(280px, calc(100vw - 24px)); background: #fbf3ea; color: #000;
+    border: 2px solid #000; border-radius: var(--ui-r-card); box-shadow: var(--ui-shadow-md); overflow: hidden;
+}
+.pf-menu-head { padding: var(--ui-sp-3) var(--ui-sp-4); gap: var(--ui-sp-3); border-bottom: 1px solid #000; }
+.pf-menu-avatar { width: 40px; height: 40px; }
+.pf-menu-name { font-size: var(--ui-fs-md); font-weight: var(--ui-fw-medium); line-height: var(--ui-lh-tight); overflow-wrap: break-word; }
+.pf-menu-item {
+    display: flex; align-items: center; justify-content: center; width: 100%; min-height: 44px; padding: 10px var(--ui-sp-4);
+    border: 0; border-top: 1px solid #000; background: transparent; color: #000;
+    font-size: var(--ui-fs-md); font-weight: var(--ui-fw-normal); text-align: center; text-decoration: none;
+}
+.pf-menu-head + .pf-menu-item { border-top: 0; }
+.pf-menu-item:hover, .pf-menu-item:focus-visible { background: #e8d5c3; color: #000; outline: 0; }
+.pf-menu-item:active { background: #dcc3ab; }
+.pf-menu-item:focus-visible { box-shadow: inset 0 0 0 3px #ba865d; }

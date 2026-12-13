@@ -26,11 +26,11 @@
     }
     .pf-bell-panel {
         position: absolute; right: 0; top: 100%; z-index: 40; width: 340px; max-width: calc(100vw - 24px); margin-top: 6px;
-        background: #fff; border: 1px solid #aeb5bc; border-radius: var(--ui-r-card, 16px);
+        background: #fbf3ea; border: 2px solid #000; border-radius: var(--ui-r-card, 16px);
         box-shadow: var(--ui-shadow-md, 0 8px 20px rgba(0, 0, 0, .18)); overflow: hidden;
     }
     .pf-bell-panel[hidden] { display: none; }
-    .pf-bell-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 16px; border-bottom: 1px solid #e8d5c3; }
+    .pf-bell-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 16px; border-bottom: 1px solid #000; }
     .pf-bell-title { margin: 0; font-weight: 700; font-size: var(--ui-fs-md, .9375rem); }
     .pf-bell-form { margin: 0; }
     .pf-bell-link {
@@ -40,19 +40,36 @@
     .pf-bell-empty { margin: 0; padding: 18px 16px; color: var(--gm-muted); font-size: var(--ui-fs-sm, .875rem); }
     .pf-bell-list { list-style: none; margin: 0; padding: 0; max-height: 360px; overflow-y: auto; }
     .pf-bell-item {
-        display: block; width: 100%; padding: 10px 16px; border: 0; border-bottom: 1px solid #eef1f4;
-        background: #fff; color: #000; text-align: left; font: inherit; cursor: pointer;
+        display: block; width: 100%; padding: 10px 16px; border: 0; border-bottom: 1px solid #e8d5c3;
+        background: transparent; color: #000; text-align: left; font: inherit; cursor: pointer;
         transition: var(--ui-trans, background-color .15s ease);
     }
-    .pf-bell-item:hover { background: #f1f5f8; }
-    .pf-bell-item:focus-visible { outline: 3px solid var(--gm-blue); outline-offset: -3px; }
-    .pf-bell-item.is-unread { background: #eaf6fd; border-left: 4px solid var(--gm-blue); padding-left: 12px; }
-    .pf-bell-item.is-unread:hover { background: #dcf0fb; }
+    .pf-bell-item:hover { background: #f3e6d8; }
+    .pf-bell-item:focus-visible { outline: 3px solid #ba865d; outline-offset: -3px; }
+    .pf-bell-item.is-unread { background: #f1dfcc; border-left: 4px solid #000; padding-left: 12px; }
+    .pf-bell-item.is-unread:hover { background: #ead2b9; }
     .pf-bell-item-title { display: block; font-weight: 700; font-size: var(--ui-fs-md, .9375rem); }
-    .pf-bell-item-text { display: block; margin-top: 2px; color: #3b4452; font-size: var(--ui-fs-sm, .875rem); }
+    .pf-bell-item-text { display: block; margin-top: 2px; color: #3b3027; font-size: var(--ui-fs-sm, .875rem); }
     .pf-bell-item-time { display: block; margin-top: 4px; color: var(--gm-muted); font-size: var(--ui-fs-xs, .75rem); }
-    .pf-bell-foot { padding: 10px 16px; border-top: 1px solid #e8d5c3; text-align: center; }
+    .pf-bell-foot { padding: 10px 16px; border-top: 1px solid #000; text-align: center; }
     .pf-bell-foot a { color: var(--gm-navy); font-weight: 600; font-size: var(--ui-fs-sm, .875rem); }
+    /* Phones: a compact popover pinned to the viewport (12px from the right edge, just under the top bar) instead of hanging
+       off the bell, so it can never be cut off. At most 300px wide and about 55% of the screen tall; the list scrolls inside
+       and long titles and messages wrap. */
+    .pf-bell-item-title, .pf-bell-item-text { overflow-wrap: break-word; }
+    @@media (max-width: 640px) {
+        .pf-bell-panel {
+            position: fixed; left: auto; right: 12px; top: calc(var(--gm-topbar-h, 68px) - 6px);
+            width: min(300px, calc(100vw - 32px)); max-width: calc(100vw - 32px); margin-top: 0;
+            display: flex; flex-direction: column; max-height: min(380px, 55vh);
+        }
+        @@supports (height: 100dvh) { .pf-bell-panel { max-height: min(380px, 55dvh); } }
+        .pf-bell-panel[hidden] { display: none; }
+        .pf-bell-head { flex: none; flex-wrap: wrap; }
+        .pf-bell-list { flex: 1 1 auto; min-height: 0; max-height: none; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+        .pf-bell-empty { overflow-wrap: break-word; }
+        .pf-bell-foot { flex: none; }
+    }
     @@media (max-width: 860px) {
         .pf-topright { gap: 8px; }
         .pf-bell { width: 36px; height: 36px; }

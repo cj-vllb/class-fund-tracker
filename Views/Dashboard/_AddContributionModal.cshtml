@@ -48,7 +48,7 @@
             </div>
 
             <div class="db-field">
-                <label class="db-label" for="contribution-amount">Amount to pay (P)</label>
+                <label class="db-label" for="contribution-amount">Amount to pay (₱)</label>
                 <input id="contribution-amount" name="Amount" class="db-input@(amountError != null ? " has-error" : "")" type="number" inputmode="decimal"
                        step="0.01" min="0.01" max="@maxAmount" placeholder="Enter amount" value="@form.Amount" autocomplete="off" required />
                 <span class="db-error" id="contribution-amount-error" data-js-error="amount" role="alert">@amountError</span>

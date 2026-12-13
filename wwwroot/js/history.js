@@ -36,18 +36,22 @@
     function group(n) {
         return n.toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
     }
-    // Same format as DashboardFormat.Money ("P 1,200.00") and summary.js, so every page matches.
-    function peso(n) { return 'P ' + (n < 0 ? '-' : '') + group(Math.abs(n)); }
+    // Same format as DashboardFormat.Money ("₱1,200.00") and summary.js, so every page matches.
+    function peso(n) { return (n < 0 ? '-' : '') + '\u20B1' + group(Math.abs(n)); }
 
     function show(box, message) {
         box.textContent = message || '';
         box.hidden = !message;
     }
 
+    // Labels used by the phone layout (each row becomes a card; the label is drawn from data-label).
+    var LABELS = ['Date', 'Name', 'Fund Record Group', 'Type', 'Amount', 'Action'];
+
     function cell(row, text, cls) {
         var td = document.createElement('td');
         td.textContent = text;
         if (cls) td.className = cls;
+        td.setAttribute('data-label', LABELS[row.children.length] || '');
         row.appendChild(td);
         return td;
     }
@@ -64,7 +68,7 @@
             var tr = document.createElement('tr');
             var income = r.type === 'Income';
 
-            cell(tr, r.date);
+            cell(tr, r.date).classList.add('fo-stack-title');
             cell(tr, r.name);
             cell(tr, r.subclass || '\u2014');
 
@@ -73,6 +77,7 @@
             cell(tr, peso(r.amount), 'is-amount');
 
             var actionCell = document.createElement('td');
+            actionCell.setAttribute('data-label', 'Action');
             var view = document.createElement('button');
             view.type = 'button';
             view.className = 'hs-view';

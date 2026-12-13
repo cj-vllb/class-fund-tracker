@@ -154,6 +154,35 @@
     .pp-leave:focus-visible { outline: 3px solid #ba865d; outline-offset: 2px; }
     .mm-text strong { overflow-wrap: anywhere; }
 
+    /* ---- Row actions: inline on wide screens, three-dot menu on narrow ones ---- */
+    .pp-actions-wrap, .pp-menu { display: contents; }   /* wide: the buttons stay direct children of the row */
+    .pp-more { display: none; }
+
+    @@media (max-width: 640px) {
+        .pp-row { gap: var(--ui-sp-3, 12px); }
+        .pp-actions-wrap { display: block; position: relative; flex: none; }
+        .pp-more {
+            display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; padding: 0;
+            border: 2px solid #000; border-radius: 999px; background: #fff; color: #000; cursor: pointer;
+        }
+        .pp-more:hover, .pp-more[aria-expanded="true"] { background: #e8d5c3; }
+        .pp-more:focus-visible { outline: 3px solid #ba865d; outline-offset: 2px; }
+        .pp-more-icon { width: 22px; height: 22px; }
+        .pp-menu {
+            display: none; position: absolute; right: 0; top: calc(100% + 4px); z-index: 30;
+            flex-direction: column; gap: 2px; min-width: 150px; padding: 6px;
+            background: #fff; border: 2px solid #000; border-radius: 14px; box-shadow: 0 10px 24px rgba(0, 0, 0, .22);
+        }
+        .pp-menu.is-open { display: flex; }
+        .pp-menu.is-up { top: auto; bottom: calc(100% + 4px); }
+        .pp-menu .pp-view, .pp-menu .pp-remove {
+            width: 100%; height: auto; min-height: 44px; padding: 10px 14px; border: 0; border-radius: 10px;
+            background: transparent; text-align: left; font-size: var(--ui-fs-md, .9375rem);
+        }
+        .pp-menu .pp-view { color: #000; font-weight: 600; }
+        .pp-menu .pp-view:hover, .pp-menu .pp-view:focus-visible { background: #e8d5c3; outline: 0; }
+        .pp-menu .pp-remove:hover, .pp-menu .pp-remove:focus-visible { background: var(--fo-danger, #b42318); color: #fff; outline: 0; }
+    }
     @@media (max-width: 860px) {
         .pp-toolbar { grid-template-columns: minmax(0, 1fr); gap: 8px; }
         .aa-tools { grid-template-columns: minmax(0, 1fr); gap: 6px; }
@@ -261,6 +290,46 @@ else
 @section Scripts {
     <script src="~/js/member-view.js" asp-append-version="true"></script>
     <script>
+        // Three-dot row menu (narrow screens): toggle, close on outside click / Escape / choosing an action, keep it on screen.
+        (function () {
+            function closeAll(except) {
+                document.querySelectorAll('[data-pp-actions] .pp-menu.is-open').forEach(function (menu) {
+                    if (menu === except) return;
+                    menu.classList.remove('is-open', 'is-up');
+                    var btn = menu.parentNode.querySelector('.pp-more');
+                    if (btn) btn.setAttribute('aria-expanded', 'false');
+                });
+            }
+            document.addEventListener('click', function (e) {
+                var more = e.target.closest ? e.target.closest('.pp-more') : null;
+                if (more) {
+                    var menu = document.getElementById(more.getAttribute('aria-controls'));
+                    var open = !menu.classList.contains('is-open');
+                    closeAll(open ? menu : null);
+                    menu.classList.toggle('is-open', open);
+                    menu.classList.remove('is-up');
+                    more.setAttribute('aria-expanded', String(open));
+                    if (open) {
+                        var box = menu.getBoundingClientRect();
+                        if (box.bottom > window.innerHeight - 8 && more.getBoundingClientRect().top > box.height + 8) menu.classList.add('is-up');
+                        var first = menu.querySelector('button');
+                        if (first) first.focus();
+                    }
+                    return;
+                }
+                if (e.target.closest && e.target.closest('.pp-menu')) { closeAll(null); return; }   // an action was chosen
+                closeAll(null);
+            });
+            document.addEventListener('keydown', function (e) {
+                if (e.key !== 'Escape') return;
+                var open = document.querySelector('[data-pp-actions] .pp-menu.is-open');
+                if (!open) return;
+                var btn = open.parentNode.querySelector('.pp-more');
+                closeAll(null);
+                if (btn) btn.focus();
+            });
+        })();
+
         // Remove member: fill the confirmation with the chosen person, then open it. The server re-checks everything.
         (function () {
             var dialog = document.getElementById('remove-member-modal');

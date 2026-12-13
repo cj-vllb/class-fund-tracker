@@ -31,6 +31,13 @@
     .nt-empty { text-align: center; margin: 64px auto 0; max-width: 28rem; font-size: var(--ui-fs-md, .9375rem); }
     .nt-pager { display: flex; align-items: center; justify-content: center; gap: var(--ui-sp-4, 16px); margin-top: var(--ui-sp-4, 16px); font-size: var(--ui-fs-sm, .875rem); }
     .nt-pager a { color: var(--gm-navy); font-weight: 600; }
+    .nt-item > span:first-child { min-width: 0; flex: 1 1 auto; }
+    .nt-title, .nt-message { overflow-wrap: break-word; }
+    @@media (max-width: 520px) {
+        .nt-head { flex-wrap: wrap; }
+        .nt-item { flex-direction: column; gap: 4px; }
+        .nt-time { white-space: normal; }
+    }
 </style>
 
 <div class="gm-title-row">

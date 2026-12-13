@@ -28,6 +28,9 @@
 </head>
 <body class="gm-body">
     <div class="gm-shell" id="gm-shell">
+        @* Sets the phone sidebar state BEFORE the first paint. The markup is rendered expanded; if the script in group.js were the
+           only thing collapsing it, every page load on a phone would flash the open drawer and then slam it shut. *@
+        <script>if (window.matchMedia('(max-width: 860px)').matches) document.getElementById('gm-shell').classList.add('is-collapsed');</script>
 
         <div class="gm-logo">
             <a asp-controller="Group" asp-action="Index" aria-label="Fund-o home">

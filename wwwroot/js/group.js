@@ -11,10 +11,16 @@
             shell.classList.toggle('is-collapsed', collapsed);
             toggle.setAttribute('aria-expanded', String(!collapsed));
         };
-        setCollapsed(narrow.matches);          // start as a slim rail on phones
+        // The layout already collapsed the rail before first paint on phones (inline script); this only syncs aria-expanded
+        // and never re-opens or re-closes anything on its own, so there is nothing left to flicker on load or navigation.
+        setCollapsed(shell.classList.contains('is-collapsed') || narrow.matches);
         toggle.addEventListener('click', function () {
             setCollapsed(!shell.classList.contains('is-collapsed'));
         });
+        // Only crossing the phone/desktop breakpoint (rotating a tablet, resizing a window) resets the state. The on-screen
+        // keyboard changes height, not width, so it can never trigger this.
+        var onBreakpoint = function (event) { setCollapsed(event.matches); };
+        if (narrow.addEventListener) narrow.addEventListener('change', onBreakpoint); else if (narrow.addListener) narrow.addListener(onBreakpoint);
     }
 
     // ---------- Modals ----------

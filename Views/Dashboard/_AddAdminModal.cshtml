@@ -50,7 +50,10 @@
                                         @await Html.PartialAsync("~/Views/Group/_Icon.cshtml", "user")
                                     </span>
                                 </span>
-                                <span class="aa-name">@(person.IsCurrentUser ? person.Name + " (You)" : person.Name)</span>
+                                <span class="aa-name fo-name-line">
+                                    <span class="fo-name" title="@person.Name">@person.Name</span>
+                                    @if (person.IsCurrentUser) { <span class="fo-tag">(You)</span> }
+                                </span>
                                 <span class="aa-badge@(isAdminRole ? " is-admin" : "")">@(isAdminRole ? "Administrator" : "Member")</span>
                             </label>
                         </li>

@@ -28,12 +28,27 @@
                             @await Html.PartialAsync("~/Views/Group/_Icon.cshtml", "user")
                         </span>
                     </span>
-                    <span class="pp-name">@(person.Name + (person.IsCurrentUser ? " (You)" : "") + (person.Role == GroupRoles.Owner ? " (Owner)" : ""))</span>
-                    @if (person.CanRemove)
-                    {
-                        <button type="button" class="pp-remove" data-remove-member data-member-id="@person.GroupMemberId" data-member-name="@person.Name" aria-haspopup="dialog">Remove</button>
-                    }
-                    <button type="button" class="pp-view" data-member-view data-group-id="@ViewData["GroupId"]" data-member-id="@person.GroupMemberId" aria-haspopup="dialog">View</button>
+                    @* The name can be shortened with an ellipsis (full name in the tooltip); the (You) / (Owner) labels never are. *@
+                    <span class="pp-name fo-name-line">
+                        <span class="fo-name" title="@person.Name">@person.Name</span>
+                        @if (person.IsCurrentUser) { <span class="fo-tag">(You)</span> }
+                        @if (person.Role == GroupRoles.Owner) { <span class="fo-tag">(Owner)</span> }
+                    </span>
+                    @* Wide screens: Remove and View sit in the row. Narrow screens: one "more actions" (three dots) button opens
+                       the same two actions in a small menu. Same buttons and data-* hooks in both, so the page scripts are unchanged. *@
+                    <div class="pp-actions-wrap" data-pp-actions>
+                        <button type="button" class="pp-more" aria-haspopup="true" aria-expanded="false"
+                                aria-controls="pp-menu-@person.GroupMemberId" aria-label="@("More actions for " + person.Name)">
+                            <svg class="pp-more-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>
+                        </button>
+                        <div class="pp-menu" id="pp-menu-@person.GroupMemberId">
+                            @if (person.CanRemove)
+                            {
+                                <button type="button" class="pp-remove" data-remove-member data-member-id="@person.GroupMemberId" data-member-name="@person.Name" aria-haspopup="dialog">Remove</button>
+                            }
+                            <button type="button" class="pp-view" data-member-view data-group-id="@ViewData["GroupId"]" data-member-id="@person.GroupMemberId" aria-haspopup="dialog">View</button>
+                        </div>
+                    </div>
                 </li>
             }
         </ul>

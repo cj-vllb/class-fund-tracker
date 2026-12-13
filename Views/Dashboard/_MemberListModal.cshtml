@@ -39,7 +39,7 @@
             </div>
 
             <div class="gm-table-wrap">
-                <table class="db-list-table">
+                <table class="db-list-table fo-stack">
                     <thead>
                         <tr>
                             @if (Model.IsAdmin)
@@ -65,7 +65,7 @@
                             <tr data-name="@row.Name.ToLowerInvariant()" data-status="@row.StatusKey" data-pending="@(row.HasPending ? "1" : "0")">
                                 @if (Model.IsAdmin)
                                 {
-                                    <td class="db-check-col">
+                                    <td class="db-check-col" data-label="Mark as paid">
                                         @if (row.CanMarkPaid)
                                         {
                                             @* Ticking records the remaining balance as one payment (after a confirmation). *@
@@ -88,11 +88,11 @@
                                         }
                                     </td>
                                 }
-                                <td>@row.Name</td>
-                                <td>@DashboardFormat.MoneyOrDash(row.AmountToPay)</td>
-                                <td>@(row.AmountToPay.HasValue ? DashboardFormat.Money(row.AmountPaid) : "\u2014")</td>
-                                <td>@DashboardFormat.MoneyOrDash(row.AmountLeft)</td>
-                                <td>
+                                <td class="fo-stack-title" data-label="Name">@row.Name</td>
+                                <td data-label="Amount to pay">@DashboardFormat.MoneyOrDash(row.AmountToPay)</td>
+                                <td data-label="Amount paid">@(row.AmountToPay.HasValue ? DashboardFormat.Money(row.AmountPaid) : "\u2014")</td>
+                                <td data-label="Amount left to pay">@DashboardFormat.MoneyOrDash(row.AmountLeft)</td>
+                                <td data-label="Status">
                                     <span class="db-status is-@row.StatusKey">@row.StatusLabel</span>
                                     @if (row.HasPending && row.StatusKey != "waiting")
                                     {
@@ -102,7 +102,7 @@
                                 </td>
                                 @if (Model.IsAdmin)
                                 {
-                                    <td><a class="db-row-action db-row-view" asp-controller="Dashboard" asp-action="MemberContribution" asp-route-id="@Model.FundId" asp-route-memberId="@row.MemberId" aria-label="@("View " + row.Name)">View</a></td>
+                                    <td data-label="Action"><a class="db-row-action db-row-view" asp-controller="Dashboard" asp-action="MemberContribution" asp-route-id="@Model.FundId" asp-route-memberId="@row.MemberId" aria-label="@("View " + row.Name)">View</a></td>
                                 }
                             </tr>
                         }

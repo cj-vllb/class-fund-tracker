@@ -42,11 +42,11 @@ else
                         @if (Model.Mode == "Trash")
                         {
                             @* A group in Trash has no workspace, so its name still opens the Details page. *@
-                            <a asp-controller="Group" asp-action="Details" asp-route-id="@card.GroupId">@card.Name</a>
+                            <a asp-controller="Group" asp-action="Details" asp-route-id="@card.GroupId" title="@card.Name">@card.Name</a>
                         }
                         else
                         {
-                            <a asp-controller="Dashboard" asp-action="Index" asp-route-id="@card.GroupId">@card.Name</a>
+                            <a asp-controller="Dashboard" asp-action="Index" asp-route-id="@card.GroupId" title="@card.Name">@card.Name</a>
                         }
                     </h2>
                     <p class="gm-card-owner">
@@ -60,7 +60,7 @@ else
                                 @await Html.PartialAsync("_Icon", "user")
                             }
                         </span>
-                        <span class="gm-owner-name">@card.OwnerName</span>
+                        <span class="gm-owner-name fo-name" title="@card.OwnerName">@card.OwnerName</span>
                         <span class="gm-badge">@card.Role</span>
                     </p>
                     @if (Model.Mode == "Trash" && card.DeletedAt is DateTime deletedAt)

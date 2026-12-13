@@ -83,7 +83,7 @@
                 result.amount.msg = 'Use at most two decimal places.';
             } else if (!isNaN(max) && parseFloat(raw) > max + 0.000001) {
                 result.amount.ok = false;
-                result.amount.msg = 'You can pay at most P ' + max.toFixed(2) + ' more.';
+                result.amount.msg = 'You can pay at most \u20B1' + max.toFixed(2) + ' more.';
             }
 
             if (date.value === '') {

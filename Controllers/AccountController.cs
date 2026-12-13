@@ -101,7 +101,7 @@ public class AccountController : Controller
             var link = Url.Action(nameof(ResetPassword), "Account",
                                   new { email = user.Email, token }, Request.Scheme)!;
 
-            await _email.SendAsync(user.Email!, "Reset your Hanover and Tyke password",
+            await _email.SendAsync(user.Email!, "Reset your Fund-o password",
                 $"<p>Use the link below to choose a new password. It expires in 2 hours.</p>" +
                 $"<p><a href=\"{HtmlEncoder.Default.Encode(link)}\">Reset password</a></p>");
         }

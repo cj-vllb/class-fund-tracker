@@ -121,7 +121,7 @@
 else
 {
     <div class="gm-table-wrap">
-        <table class="db-list-table db-history-table">
+        <table class="db-list-table db-history-table fo-stack-wide">
             <thead>
                 <tr>
                     <th scope="col">Date</th>
@@ -138,11 +138,11 @@ else
                 @foreach (var payment in Model.Payments)
                 {
                     <tr>
-                        <td>@payment.PaymentDate.ToString("MMM d, yyyy")</td>
-                        <td>@DashboardFormat.Money(payment.Amount)</td>
-                        <td><span class="db-status is-@StatusKeyOf(payment.Status)">@payment.Status</span></td>
-                        <td>@(string.IsNullOrWhiteSpace(payment.Reference) ? "\u2014" : payment.Reference)</td>
-                        <td>
+                        <td class="fo-stack-title" data-label="Date">@payment.PaymentDate.ToString("MMM d, yyyy")</td>
+                        <td data-label="Amount">@DashboardFormat.Money(payment.Amount)</td>
+                        <td data-label="Status"><span class="db-status is-@StatusKeyOf(payment.Status)">@payment.Status</span></td>
+                        <td data-label="Reference">@(string.IsNullOrWhiteSpace(payment.Reference) ? "\u2014" : payment.Reference)</td>
+                        <td data-label="Proof">
                             @if (payment.HasProof)
                             {
                                 <a class="db-row-action" asp-controller="Dashboard" asp-action="ProofImage" asp-route-id="@payment.ContributionId" target="_blank" rel="noopener">View</a>
@@ -152,8 +152,8 @@ else
                                 <span>&mdash;</span>
                             }
                         </td>
-                        <td>@(payment.SubmittedByName + (payment.SubmittedByMember ? "" : " (recorded for member)"))</td>
-                        <td>
+                        <td data-label="Entered by">@(payment.SubmittedByName + (payment.SubmittedByMember ? "" : " (recorded for member)"))</td>
+                        <td data-label="Reviewed">
                             @if (payment.ReviewedAt.HasValue)
                             {
                                 <span>@(payment.ReviewedByName ?? "\u2014")</span>
@@ -164,7 +164,7 @@ else
                                 <span>&mdash;</span>
                             }
                         </td>
-                        <td>
+                        <td data-label="Action">
                             @if (payment.Status == "Waiting for Approval")
                             {
                                 <div class="db-row-actions">

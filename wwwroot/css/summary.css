@@ -64,10 +64,12 @@
 .sm-grid { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 24px; align-items: start; margin: 0 0 20px; }
 .sm-grid[aria-busy="true"] { opacity: .55; }
 
-.sm-charts { display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: flex-end; min-width: 0; }
+/* The two charts are ONE row: main chart (flexible) + totals chart (fixed column). A grid never wraps the second chart under the first
+   (the old flex-wrap did, once the row got narrower than 380 + 150px), and align-items:start puts both top edges level. */
+.sm-charts { display: grid; grid-template-columns: minmax(0, 1fr) 150px; gap: 8px 18px; align-items: start; min-width: 0; }
 .sm-charts figure { margin: 0; }
-.sm-chart-main { flex: 1 1 380px; min-width: 0; }
-.sm-chart-total { flex: 0 0 150px; text-align: center; }
+.sm-chart-main { min-width: 0; }
+.sm-chart-total { min-width: 0; text-align: center; }
 .sm-chart-total figcaption { font-size: .8rem; color: #3b4452; }
 .sm-svg { display: block; width: 100%; height: auto; overflow: visible; }
 
@@ -77,7 +79,7 @@
 .sm-bar-in { fill: var(--sm-in); }
 .sm-bar-out { fill: var(--sm-out); }
 
-.sm-legend { flex: 1 0 100%; display: flex; gap: 18px; margin: 4px 0 0 50px; font-size: .85rem; color: #3b4452; }
+.sm-legend { grid-column: 1 / -1; display: flex; gap: 18px; margin: 4px 0 0 50px; font-size: .85rem; color: #3b4452; }
 .sm-swatch { display: inline-block; width: 12px; height: 12px; margin-right: 4px; vertical-align: -1px; }
 .sm-swatch-in { background: var(--sm-in); }
 .sm-swatch-out { background: var(--sm-out); }
@@ -114,7 +116,6 @@
 
 @media (max-width: 520px) {
     .sm-stats { grid-template-columns: minmax(0, 1fr); }
-    .sm-chart-total { flex-basis: 100%; }
     .sm-legend { margin-left: 0; }
 }
 
