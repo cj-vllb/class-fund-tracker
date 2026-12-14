@@ -158,7 +158,8 @@ public partial class DashboardController
             MemberCount = await _db.GroupMembers.CountAsync(m => m.GroupId == id && m.IsActive),
             TotalFunds = await GetGroupTotalAsync(id),
             JoinCode = admin ? group.JoinCode : null,
-            CanEdit = admin
+            CanEdit = admin,
+            NotificationSettings = await BuildNotificationSettingsAsync(membership)
         });
     }
 
@@ -399,7 +400,7 @@ public partial class DashboardController
             .AsNoTracking()
             .Where(f => f.GroupId == groupId)
             .OrderBy(f => f.Name)
-            .Select(f => new { f.FundId, f.Name, f.ContributionType, f.AmountPerPeriod })
+            .Select(f => new { f.FundId, f.Name, f.ContributionType, f.AmountPerPeriod, f.Status })
             .ToListAsync();
 
         // Members selected per Subclass (a Subclass with no selection involves everybody).
@@ -443,15 +444,21 @@ public partial class DashboardController
             var byMember = obligations[fund.FundId].ToDictionary(o => o.GroupMemberId);
             var fallback = FallbackExpected(fund.ContributionType, fund.AmountPerPeriod);
 
+            // An archived Subclass (removed with its history kept) still shows what it collected and spent,
+            // but it no longer collects: only members with a payment record count, and nothing is "left".
+            var archived = fund.Status == ArchivedStatus;
+
             // Only the members involved in this Subclass (plus anyone who already has a payment record).
-            var fundMemberIds = involvedByFund.TryGetValue(fund.FundId, out var picked)
-                ? memberIds.Where(id => picked.Contains(id) || byMember.ContainsKey(id)).ToList()
-                : memberIds;
+            var fundMemberIds = archived
+                ? byMember.Keys.ToList()
+                : involvedByFund.TryGetValue(fund.FundId, out var picked)
+                    ? memberIds.Where(id => picked.Contains(id) || byMember.ContainsKey(id)).ToList()
+                    : memberIds;
 
             var row = new SummaryFundRowViewModel
             {
                 FundId = fund.FundId,
-                Name = fund.Name,
+                Name = archived ? fund.Name + " (archived)" : fund.Name,
                 MemberCount = fundMemberIds.Count,
                 TotalExpense = expenseByFund.TryGetValue(fund.FundId, out var spent) ? spent : 0m,
                 // Money already collected counts even if the payer has left the group.
@@ -467,8 +474,11 @@ public partial class DashboardController
                 var toToday = ob?.ToToday ?? 0m;
 
                 row.TotalExpected += expected;
-                row.LeftToCollect += Math.Max(0m, expected - toEnd);
-                result.LeftToCollect += Math.Max(0m, expected - toToday);
+                if (!archived)
+                {
+                    row.LeftToCollect += Math.Max(0m, expected - toEnd);
+                    result.LeftToCollect += Math.Max(0m, expected - toToday);
+                }
 
                 if (expected > 0m && toEnd >= expected)
                 {

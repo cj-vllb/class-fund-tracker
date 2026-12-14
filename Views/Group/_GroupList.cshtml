@@ -101,8 +101,14 @@ else
                                 </li>
                             }
                             <li>
+                                @{
+                                    // Groups with financial records lose them too, so the warning says so explicitly.
+                                    var deleteWarning = card.HasFinancialRecords
+                                        ? $"Delete \"{card.Name}\" permanently? This group has financial records. All of its subclasses, contributions, payment proofs, ledger transactions, memberships, activity history and notifications will be permanently deleted. This can't be undone."
+                                        : $"Delete \"{card.Name}\" permanently? Its memberships, activity history and notifications will also be deleted. This can't be undone.";
+                                }
                                 <form asp-controller="Group" asp-action="DeletePermanently" asp-route-id="@card.GroupId" method="post"
-                                      data-confirm="Delete &quot;@card.Name&quot; permanently? This can't be undone." data-confirm-label="Delete permanently">
+                                      data-confirm="@deleteWarning" data-confirm-label="@(card.HasFinancialRecords ? "Delete group and records" : "Delete permanently")">
                                     <button type="submit" class="gm-menu-item">Delete permanently</button>
                                 </form>
                             </li>

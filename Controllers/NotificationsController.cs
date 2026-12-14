@@ -119,4 +119,94 @@ public class NotificationsController : Controller
 
         return RedirectToAction(nameof(Index));
     }
+
+    // POST /Notifications/Delete/5  -> removes ONE of the signed-in user's notifications.
+    // The id from the browser is only matched together with the user id from Identity, so another user's
+    // notification is never found ("not found", same as an id that does not exist). Only the Notification row
+    // is deleted: nothing references it, so groups, payments and transactions are never touched.
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Delete(int id, string? returnUrl)
+    {
+        var userId = CurrentUserId;
+
+        var deleted = await _db.Notifications
+            .Where(n => n.NotificationId == id && n.UserId == userId)
+            .ExecuteDeleteAsync();
+
+        if (WantsJson)
+        {
+            return deleted == 0
+                ? NotFound(new { success = false, error = "That notification no longer exists." })
+                : Json(await StateAsync(userId));
+        }
+
+        if (deleted == 0)
+        {
+            return NotFound();
+        }
+
+        TempData["Success"] = "Notification deleted.";
+        return BackTo(returnUrl);
+    }
+
+    // POST /Notifications/DeleteAll  -> removes every notification of the signed-in user (and nobody else's).
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> DeleteAll(string? returnUrl)
+    {
+        var userId = CurrentUserId;
+
+        var deleted = await _db.Notifications
+            .Where(n => n.UserId == userId)
+            .ExecuteDeleteAsync();
+
+        if (WantsJson)
+        {
+            return Json(await StateAsync(userId));
+        }
+
+        TempData["Success"] = deleted == 1 ? "1 notification deleted." : $"{deleted} notifications deleted.";
+        return BackTo(returnUrl);
+    }
+
+    // The bell and the page call Delete/DeleteAll with fetch and ask for JSON; a plain form post (no JavaScript)
+    // gets a redirect instead.
+    private bool WantsJson =>
+        Request.Headers.Accept.Any(h => h != null && h.Contains("application/json", StringComparison.OrdinalIgnoreCase));
+
+    private IActionResult BackTo(string? returnUrl) =>
+        !string.IsNullOrEmpty(returnUrl) && Url.IsLocalUrl(returnUrl)
+            ? LocalRedirect(returnUrl)
+            : RedirectToAction(nameof(Index));
+
+    // What the bell needs to redraw itself after a deletion: the counts and the newest rows (same as the dropdown).
+    private async Task<object> StateAsync(string userId)
+    {
+        var visible = _notifications.VisibleTo(userId).AsNoTracking();
+
+        var recent = await visible
+            .OrderByDescending(n => n.CreatedAt).ThenByDescending(n => n.NotificationId)
+            .Take(NotificationFormat.DropdownCount)
+            .Select(n => new { n.NotificationId, n.Title, n.Message, n.IsRead, n.CreatedAt })
+            .ToListAsync();
+
+        var unread = await visible.CountAsync(n => !n.IsRead);
+
+        return new
+        {
+            success = true,
+            unreadCount = unread,
+            totalCount = await visible.CountAsync(),
+            badge = NotificationFormat.Badge(unread),
+            recent = recent.Select(n => new
+            {
+                id = n.NotificationId,
+                title = n.Title,
+                message = n.Message,
+                isRead = n.IsRead,
+                timeAgo = NotificationFormat.TimeAgo(n.CreatedAt)
+            })
+        };
+    }
 }

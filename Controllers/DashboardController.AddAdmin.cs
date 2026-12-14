@@ -97,7 +97,7 @@ public partial class DashboardController
                 CreatedAt = now
             });
 
-            _notifications.AddForUser(
+            await _notifications.AddForUserAsync(
                 target.UserId, id, NotificationTypes.PromotedToAdmin,
                 "You are now an Admin",
                 $"{actorName} made you an Admin of \"{membership.Group.Name}\".",
@@ -119,7 +119,7 @@ public partial class DashboardController
                 CreatedAt = now
             });
 
-            _notifications.AddForUser(
+            await _notifications.AddForUserAsync(
                 target.UserId, id, NotificationTypes.RemovedAsAdmin,
                 "You are no longer an Admin",
                 $"{actorName} removed you as an Admin of \"{membership.Group.Name}\".",

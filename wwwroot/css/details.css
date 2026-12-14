@@ -73,7 +73,45 @@
 .dt-btn-save:disabled { opacity: .7; cursor: default; }
 .dt-btn:focus-visible { outline: 3px solid var(--cr-brown, #ba865d); outline-offset: 2px; }
 
+/* ---------- Notification Settings (below the details table) ---------- */
+.dt-ns { margin-top: var(--ui-sp-6); }
+.dt-ns-intro { margin: 0 0 var(--ui-sp-3); max-width: 46rem; color: #5b6472; font-size: var(--ui-fs-sm); }
+.dt-ns .gm-alert { margin: 0 0 var(--ui-sp-3); }
+.dt-ns-form { margin: 0; }
+.dt-ns-list { margin: 0; padding: 0; list-style: none; border: 1px solid #b4c6d3; }
+.dt-ns-item {
+    display: flex; align-items: center; justify-content: space-between; gap: var(--ui-sp-4);
+    padding: var(--ui-sp-3) 14px; border-bottom: 1px solid #b4c6d3;
+}
+.dt-ns-item:last-child { border-bottom: 0; }
+.dt-ns-text { min-width: 0; }
+.dt-ns-label { display: block; font-weight: var(--ui-fw-bold); cursor: pointer; }
+.dt-ns-desc { margin: 2px 0 0; color: #5b6472; font-size: var(--ui-fs-sm); }
+
+/* An on/off switch drawn on a real checkbox, so keyboard, forms and screen readers keep working. */
+.dt-ns-switch {
+    appearance: none; -webkit-appearance: none; flex: 0 0 auto; position: relative;
+    width: 46px; height: 26px; margin: 0; border: 2px solid #493324; border-radius: var(--ui-r-pill);
+    background: #fbf3ea; cursor: pointer; transition: var(--ui-trans);
+}
+.dt-ns-switch::before {
+    content: ""; position: absolute; top: 2px; left: 2px; width: 18px; height: 18px;
+    border-radius: 50%; background: #493324; transition: transform var(--ui-ease), background-color var(--ui-ease);
+}
+.dt-ns-switch:checked { background: #493324; }
+.dt-ns-switch:checked::before { transform: translateX(20px); background: #fbf3ea; }
+.dt-ns-switch:focus-visible { outline: 3px solid var(--cr-brown, #ba865d); outline-offset: 2px; }
+.dt-ns-switch:disabled { opacity: .6; cursor: default; }
+
+.dt-ns-state { margin: var(--ui-sp-2) 0 0; color: #5b6472; font-size: var(--ui-fs-sm); }
+.dt-ns-actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: var(--ui-sp-3); margin-top: var(--ui-sp-4); }
+.dt-ns-actions .dt-btn { height: var(--ui-h-md); padding: 0 var(--ui-sp-5); font-size: var(--ui-fs-md); }
+.dt-ns-actions .dt-btn:disabled { opacity: .7; cursor: default; }
+
 @media (max-width: 700px) {
+    .dt-ns-item { padding: var(--ui-sp-3) var(--ui-sp-3); }
+    .dt-ns-actions { flex-direction: column-reverse; }
+    .dt-ns-actions .dt-btn { width: 100%; }
     .dt-form { padding: 18px 16px 22px; }
     .dt-field { margin-left: 0; }
     .dt-required { margin-left: 0; }

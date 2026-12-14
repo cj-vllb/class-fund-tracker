@@ -514,3 +514,47 @@
 .cs-modal .db-modal-foot[data-sm-foot="members"] .db-pill-primary { background: #3a2a1f; border-color: #3a2a1f; }
 .cs-modal .db-list-empty { font-size: .75rem; }
 @media (max-width: 520px) { .cs-modal .db-field-row { grid-template-columns: minmax(0, 1fr); } }
+
+/* ---------- Delete Subclass popup: two choices (keep history / delete everything) ---------- */
+.sd-modal { width: min(560px, calc(100% - 24px)); }
+.sd-intro { margin: 8px 0 12px; }
+.sd-option { margin: 0 0 12px; padding: 12px 14px; background: #fff; border: 1px solid #b99d83; border-radius: var(--ui-r-card, 16px); }
+.sd-option-danger { background: #fde4e1; border-color: #d98880; }
+.sd-option-title { margin: 0 0 6px; font-size: var(--ui-fs-md, .9375rem); font-weight: 700; }
+.sd-points { margin: 0 0 10px; padding-left: 1.2em; font-size: var(--ui-fs-sm, .875rem); }
+.sd-points li + li { margin-top: 2px; }
+.sd-warning { margin: 0 0 6px; color: var(--gm-danger-text); }
+.sd-blocked { margin: 0 0 10px; color: var(--gm-danger-text); font-size: var(--ui-fs-sm, .875rem); }
+.sd-option form { margin: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
+.sd-confirm { display: flex; align-items: flex-start; gap: 8px; font-size: var(--ui-fs-sm, .875rem); cursor: pointer; }
+.sd-confirm .db-check { flex: none; margin-top: 1px; }
+.db-archived-note { margin: 18px 0 0 12px; max-width: 40rem; color: #5b6472; font-size: var(--ui-fs-sm, .875rem); }
+
+/* ---------- Admin dashboard: Archived Subclasses (same card colour as the active list, set apart by a heading) ---------- */
+.db-archived { margin-top: var(--ui-sp-6, 32px); }
+.db-archived-count { font-weight: 400; color: var(--gm-muted); }
+.db-archived-intro { margin: 0 0 10px 4px; color: #5b6472; font-size: var(--ui-fs-sm, .875rem); }
+.db-archived-list { list-style: none; margin: 0 0 14px; padding: 0; display: grid; gap: 10px; }
+.db-archived-row {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 20px;
+    padding: 14px 22px; background: var(--gm-card); border-radius: 22px;
+}
+.db-archived-info { min-width: 0; flex: 1 1 320px; display: flex; flex-direction: column; gap: 4px; }
+.db-archived-name { font-size: var(--ui-fs-lg, 1.0625rem); font-weight: 700; overflow-wrap: anywhere; }
+.db-archived-meta { color: #5b6472; font-size: var(--ui-fs-label, .8125rem); }
+.db-archived-figures { display: flex; flex-wrap: wrap; gap: 4px 22px; margin: 4px 0 0; font-size: var(--ui-fs-sm, .875rem); }
+.db-archived-figures div { display: flex; gap: 6px; }
+.db-archived-figures dt { font-weight: 400; color: #5b6472; }
+.db-archived-figures dd { margin: 0; font-weight: 600; }
+.db-archived-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.db-archived-actions .db-action { font-size: var(--ui-fs-md, .9375rem); }
+.db-archived-actions .db-pill {
+    display: inline-flex; align-items: center; justify-content: center; min-width: 0; height: auto; min-height: 38px;
+    padding: 6px 16px; background: #fff; border-color: #000; font-size: var(--ui-fs-md, .9375rem); text-decoration: none;
+}
+@media (max-width: 520px) {
+    .db-archived-row { padding: 12px 16px; }
+    .db-archived-actions { width: 100%; }
+    .db-archived-actions > * { flex: 1 1 auto; }
+    .db-archived-actions .db-action, .db-archived-actions .db-pill { width: 100%; }
+}

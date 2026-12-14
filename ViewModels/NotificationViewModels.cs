@@ -21,6 +21,9 @@ namespace ClassFundTracker.ViewModels
 
     public static class NotificationFormat
     {
+        // How many of the newest notifications the bell dropdown lists.
+        public const int DropdownCount = 6;
+
         // "just now", "5 min ago", "3 h ago", "2 d ago", then a plain date. Times are stored in UTC.
         public static string TimeAgo(DateTime utc)
         {

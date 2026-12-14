@@ -4,9 +4,12 @@
 		<TargetFramework>net11.0</TargetFramework>
 		<Nullable>enable</Nullable>
 		<ImplicitUsings>enable</ImplicitUsings>
+		<!-- Local secrets (Smtp password etc.) live outside the project folder: dotnet user-secrets -->
+		<UserSecretsId>fundo-classfundtracker-7d3c2a1e</UserSecretsId>
 	</PropertyGroup>
 
 	<ItemGroup>
+		<PackageReference Include="MailKit" Version="5.1.0" />
 		<PackageReference Include="Microsoft.AspNetCore.Identity.EntityFrameworkCore" Version="11.0.1" />
 		<PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="11.0.1">
 			<IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>

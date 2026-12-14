@@ -25,13 +25,18 @@ public class GroupController : Controller
     private readonly ApplicationDbContext _db;
     private readonly UserManager<ApplicationUser> _userManager;
     private readonly NotificationService _notifications;
+    private readonly IWebHostEnvironment _env;
+    private readonly ILogger<GroupController> _log;
 
     public GroupController(
-        ApplicationDbContext db, UserManager<ApplicationUser> userManager, NotificationService notifications)
+        ApplicationDbContext db, UserManager<ApplicationUser> userManager, NotificationService notifications,
+        IWebHostEnvironment env, ILogger<GroupController> log)
     {
         _db = db;
         _userManager = userManager;
         _notifications = notifications;
+        _env = env;
+        _log = log;
     }
 
     private string CurrentUserId => _userManager.GetUserId(User)!;
@@ -389,7 +394,7 @@ public class GroupController : Controller
             "New member joined",
             $"{joinerName} joined \"{group.Name}\".",
             Url.Action("People", "Dashboard", new { id = group.GroupId }));
-        _notifications.AddForUser(
+        await _notifications.AddForUserAsync(
             userId, group.GroupId, NotificationTypes.AddedToGroup,
             "Added to group",
             $"You joined \"{group.Name}\" as a member.",
@@ -616,43 +621,38 @@ public class GroupController : Controller
             return StatusCode(StatusCodes.Status403Forbidden);
         }
 
-        // Safety rule: a group that has semesters, funds, obligations or transactions
-        // keeps its financial history, so it can never be erased for good.
-        var hasFinancialRecords =
-            await _db.Semesters.AnyAsync(s => s.GroupId == id) ||
-            await _db.Funds.AnyAsync(f => f.GroupId == id) ||
-            await _db.FinancialTransactions.AnyAsync(t => t.GroupId == id) ||
-            await _db.Obligations.AnyAsync(o => o.GroupMember.GroupId == id);
-
-        if (hasFinancialRecords)
-        {
-            TempData["Error"] = $"\"{membership.Group.Name}\" has semesters, funds or transactions, " +
-                                "so it can't be deleted permanently. You can restore it instead.";
-            return RedirectToAction(nameof(Trash));
-        }
-
+        // The owner's explicit choice: the group AND all of its records (financial ones included) are erased,
+        // in one transaction (see GroupPurge). The Trash page warns about this before the form is sent.
+        // The automatic 30-day cleanup (TrashCleanupService) still never erases groups with financial records.
         var groupName = membership.Group.Name;
 
-        await using var transaction = await _db.Database.BeginTransactionAsync();
+        GroupPurge.Result? result;
         try
         {
-            // All foreign keys are Restrict, so children are removed first.
-            _db.Notifications.RemoveRange(await _db.Notifications.Where(n => n.GroupId == id).ToListAsync());
-            _db.ActivityLogs.RemoveRange(await _db.ActivityLogs.Where(l => l.GroupId == id).ToListAsync());
-            _db.GroupMembers.RemoveRange(await _db.GroupMembers.Where(m => m.GroupId == id).ToListAsync());
-            _db.Groups.Remove(membership.Group);
-
-            await _db.SaveChangesAsync();
-            await transaction.CommitAsync();
+            result = await GroupPurge.DeleteGroupAndRecordsAsync(_db, id);
         }
-        catch (DbUpdateException)
+        catch (Exception ex) when (ex is DbUpdateException or System.Data.Common.DbException)
         {
-            await transaction.RollbackAsync();
-            TempData["Error"] = "We couldn't delete the group. Please try again.";
+            // The transaction was rolled back: nothing was removed.
+            _log.LogError(ex, "Permanent deletion of group {GroupId} failed and was rolled back.", id);
+            TempData["Error"] = "We couldn't delete the group, so nothing was removed. Please try again.";
             return RedirectToAction(nameof(Trash));
         }
 
-        TempData["Success"] = $"\"{groupName}\" was deleted permanently.";
+        if (result == null)
+        {
+            // Restored (or already deleted) by another request in the meantime.
+            TempData["Error"] = $"\"{groupName}\" is no longer in Trash, so it was not deleted.";
+            return RedirectToAction(nameof(Trash));
+        }
+
+        GroupPurge.DeleteProofFiles(_env.ContentRootPath, result.ProofFiles, _log);
+
+        _log.LogInformation(
+            "Group {GroupId} was deleted permanently with {Funds} subclass(es), {Contributions} contribution(s) and {Transactions} transaction(s).",
+            id, result.Funds, result.Contributions, result.Transactions);
+
+        TempData["Success"] = $"\"{groupName}\" and all of its records were deleted permanently.";
         return RedirectToAction(nameof(Trash));
     }
 

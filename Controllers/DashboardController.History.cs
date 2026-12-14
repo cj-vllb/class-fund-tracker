@@ -1,5 +1,6 @@
 using System.Globalization;
 using ClassFundTracker.Models;
+using ClassFundTracker.Services;
 using ClassFundTracker.ViewModels;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -49,7 +50,12 @@ public partial class DashboardController
             TotalFunds = await GetGroupTotalAsync(id),
             TodayIso = TodayInPh().ToString("yyyy-MM-dd", inv),
             Subclasses = funds
-                .Select(f => new HistoryOptionViewModel { Value = f.FundId.ToString(inv), Label = f.Name })
+                .Select(f => new HistoryOptionViewModel
+                {
+                    Value = f.FundId.ToString(inv),
+                    // Archived Subclasses keep their ledger rows, so they stay in the filter, marked as such.
+                    Label = f.Status == ArchivedStatus ? f.Name + " (archived)" : f.Name
+                })
                 .ToList()
         };
 
@@ -325,9 +331,9 @@ public partial class DashboardController
         {
             errors["Amount"] = "Enter the amount.";
         }
-        else if (!decimal.TryParse(amountText, NumberStyles.AllowDecimalPoint, inv, out amount) || amount <= 0m)
+        else if (!MoneyInput.TryParse(amountText, out amount) || amount <= 0m)
         {
-            errors["Amount"] = "Enter an amount greater than zero.";
+            errors["Amount"] = "Enter a valid amount greater than zero, e.g. 1,000 or 1,000.50.";
         }
         else if (decimal.Round(amount, 2) != amount)
         {

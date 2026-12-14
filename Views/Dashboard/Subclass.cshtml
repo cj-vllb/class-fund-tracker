@@ -45,20 +45,35 @@
             {
                 <tr><th scope="row">Semester</th><td>@Model.SemesterName</td></tr>
             }
-            <tr><th scope="row">Status</th><td>@Model.Status</td></tr>
+            <tr><th scope="row">Status</th><td>@(Model.IsArchived ? "Archived (removed, history kept)" : Model.Status)</td></tr>
         </tbody>
     </table>
 </div>
+
+@if (Model.IsArchived)
+{
+    <p class="db-archived-note">This subclass was archived: it is no longer listed and takes no new payments. Its payments and ledger entries are kept in the group's history.
+        <a asp-controller="Dashboard" asp-action="MyHistory" asp-route-id="@Model.GroupId" asp-route-fund="@Model.FundId">See its ledger entries</a>.</p>
+}
 
 @if (Model.IsAdmin)
 {
     @* ===== Admin View: manage the Subclass. "Add Contribution" is a Member View action. ===== *@
     <div class="db-admin-bar" aria-label="Subclass administration">
-        <button type="button" class="db-action" data-open-modal="edit-subclass-modal">Edit Subclass</button>
-        <form class="db-inline-form" asp-controller="Dashboard" asp-action="DeleteSubclass" asp-route-id="@Model.FundId" method="post"
-              data-confirm="@("Delete " + Model.Name + "? This can't be undone.")" data-confirm-label="Delete">
-            <button type="submit" class="db-action db-action-danger">Delete Subclass</button>
-        </form>
+        @if (!Model.IsArchived)
+        {
+            <button type="button" class="db-action" data-open-modal="edit-subclass-modal">Edit Subclass</button>
+        }
+        else
+        {
+            <form class="db-inline-form" asp-controller="Dashboard" asp-action="RestoreSubclass" asp-route-id="@Model.FundId" method="post"
+                  data-confirm="@("Restore " + Model.Name + " to the subclass list? Its payments and ledger entries stay as they are, and it can take payments again.")"
+                  data-confirm-label="Restore">
+                <button type="submit" class="db-action">Restore Subclass</button>
+            </form>
+        }
+        @* Opens the popup with the two choices: keep the financial history, or delete everything. *@
+        <button type="button" class="db-action db-action-danger" data-open-modal="delete-subclass-modal">Delete Subclass</button>
         @if (Model.PendingCount > 0)
         {
             <span class="db-pending-tag">@Model.PendingCount @(Model.PendingCount == 1 ? "payment is" : "payments are") waiting for approval</span>
@@ -91,7 +106,11 @@ else
 @section Modals {
     @if (Model.IsAdmin)
     {
-        <partial name="_EditSubclassModal" model="Model" />
+        @if (!Model.IsArchived)
+        {
+            <partial name="_EditSubclassModal" model="Model" />
+        }
+        <partial name="_DeleteSubclassModal" model="Model" />
         <partial name="~/Views/Group/_ConfirmModal.cshtml" />
     }
     else if (Model.CanAddContribution || reopenContribution)

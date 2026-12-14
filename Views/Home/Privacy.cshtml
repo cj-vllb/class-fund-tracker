@@ -1,7 +1,203 @@
 ﻿@{
     ViewData["Title"] = "Privacy Policy";
     Layout = "_AboutLayout";
-}
-<h1 class="ab-title">@ViewData["Title"]</h1>
 
-<p class="ab-text">Use this page to detail your site's privacy policy.</p>
+    // Everything below describes what the application actually does (see Models/, Controllers/, Services/).
+    // PROJECT OWNER TO CONFIRM before publishing: the contact address, who operates/hosts Fund-o, and the
+    // "last updated" date. Leave ContactEmail null until it is confirmed; the page then says so instead of
+    // showing an address that nobody reads.
+    const string LastUpdated = "December 14, 2026";
+    string? ContactEmail = null;
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/privacy.css" asp-append-version="true" />
+}
+
+<article class="pv" aria-labelledby="pv-title">
+    <header class="pv-head">
+        <p class="ab-kicker">Fund-o</p>
+        <h1 id="pv-title" class="ab-title pv-title">Privacy Policy</h1>
+        <p class="pv-updated">Last updated: @LastUpdated</p>
+        <p class="pv-lead">
+            This page explains what information Fund-o keeps when you use it, why, who can see it, and how long it is kept.
+            Fund-o is a class fund tracker: groups collect money through Subclasses, members submit payments, and admins
+            review and record them.
+        </p>
+    </header>
+
+    <nav class="pv-toc" aria-label="On this page">
+        <p class="pv-toc-title">On this page</p>
+        <ol>
+            <li><a href="#collected">Information we collect</a></li>
+            <li><a href="#account">Account and profile information</a></li>
+            <li><a href="#financial">Financial and group information</a></li>
+            <li><a href="#use">How information is used</a></li>
+            <li><a href="#storage">Data storage and handling</a></li>
+            <li><a href="#uploads">Profile pictures and payment proofs</a></li>
+            <li><a href="#sharing">Data sharing and access</a></li>
+            <li><a href="#retention">Data retention and deletion</a></li>
+            <li><a href="#rights">Your responsibilities and rights</a></li>
+            <li><a href="#contact">Contact</a></li>
+        </ol>
+    </nav>
+
+    <section id="collected" class="pv-section">
+        <h2 class="pv-h2">1. Information we collect</h2>
+        <p>Fund-o only keeps information that you or members of your groups enter, plus what is needed to keep you signed in:</p>
+        <ul>
+            <li><strong>Account and profile information</strong> you provide when you register and edit your profile (section 2).</li>
+            <li><strong>Group and financial records</strong> created while you use your groups (section 3).</li>
+            <li><strong>Cookies</strong> that the app needs to work:
+                <ul>
+                    <li>a sign-in cookie that keeps you logged in. It cannot be read by page scripts and, if you choose
+                        &ldquo;Remember me&rdquo;, lasts up to 14 days and is renewed while you use Fund-o;</li>
+                    <li>security cookies that protect forms against cross-site request forgery;</li>
+                    <li>a cookie per group that remembers whether an admin is looking at the Admin View or the Member View;</li>
+                    <li>short-lived cookies that carry a confirmation message (for example &ldquo;Saved&rdquo;) to the next page.</li>
+                </ul>
+            </li>
+        </ul>
+        <p>Fund-o does not include analytics, advertising or tracking scripts.</p>
+    </section>
+
+    <section id="account" class="pv-section">
+        <h2 class="pv-h2">2. Account and profile information</h2>
+        <ul>
+            <li><strong>When you register:</strong> your full name, email address and password. Your password is never
+                stored as you typed it; only a one-way hashed form is kept, so nobody can read it back.</li>
+            <li><strong>Optional profile details:</strong> section, nickname, a short description, a position (descriptive text
+                only; it never gives any permissions) and a profile picture.</li>
+            <li><strong>Sign-in security:</strong> after 5 wrong passwords in a row, the account is locked for 10 minutes.
+                The information needed for this (such as the number of failed attempts) is stored with your account.</li>
+        </ul>
+    </section>
+
+    <section id="financial" class="pv-section">
+        <h2 class="pv-h2">3. Financial and group information</h2>
+        <p>While you use groups, Fund-o records:</p>
+        <ul>
+            <li><strong>Groups:</strong> name, description, category, section, academic year, semester label, join code and
+                who owns the group.</li>
+            <li><strong>Memberships:</strong> which groups you belong to, your role (Owner, Admin or Member) and when you joined.</li>
+            <li><strong>Subclasses:</strong> name, description, amounts, frequency, due date, status and the members involved.</li>
+            <li><strong>Payments (contributions):</strong> the amount, payment date, optional remarks, an optional proof image,
+                the status (waiting for approval, approved or rejected), who submitted it and which admin reviewed it.</li>
+            <li><strong>Ledger entries:</strong> income and expenses with their amount, date, description, who recorded them,
+                and who paid. For an entry made by an admin, the payer can be a group member or a name typed in by the
+                admin (for example a donor who does not use Fund-o).</li>
+            <li><strong>Activity history:</strong> a record of actions in a group, such as creating a Subclass or approving a payment.</li>
+            <li><strong>Notifications</strong> about events in your groups.</li>
+        </ul>
+        <p>Fund-o records money that is collected outside the app. It does not process payments and does not ask for bank
+            card or account numbers.</p>
+    </section>
+
+    <section id="use" class="pv-section">
+        <h2 class="pv-h2">4. How information is used</h2>
+        <ul>
+            <li>To create your account, sign you in and keep your account secure.</li>
+            <li>To run your groups: list members, track what each member owes and has paid, calculate balances and summaries,
+                and keep the ledger and activity history.</li>
+            <li>To show notifications about events in your groups.</li>
+            <li>To send a password reset link to your email address when you ask for one. Fund-o does not send newsletters or marketing email.</li>
+        </ul>
+    </section>
+
+    <section id="storage" class="pv-section">
+        <h2 class="pv-h2">5. Data storage and handling</h2>
+        <ul>
+            <li>Account, group and financial records are stored in Fund-o&rsquo;s database. Uploaded images are stored as
+                files on the server that runs Fund-o.</li>
+            <li>Passwords are stored only in hashed form. Password reset links expire after 2 hours.</li>
+            <li>When Fund-o is deployed outside its development setup, the sign-in cookie is only sent over secure (HTTPS) connections.</li>
+            <li>Access inside the app is checked on the server for every request: you can only open groups you are an active member of,
+                and admin actions require the Owner or Admin role in that group.</li>
+        </ul>
+        <p class="pv-note">No system is completely secure. Please tell us if you believe your account or data has been misused (see <a href="#contact">Contact</a>).</p>
+    </section>
+
+    <section id="uploads" class="pv-section">
+        <h2 class="pv-h2">6. Profile pictures and payment proofs</h2>
+        <ul>
+            <li><strong>Profile pictures</strong> (JPG, PNG or WebP, up to 2 MB) are saved under a random file name. Members of your
+                groups see your picture. The picture is served as a regular image file, so anyone who has its exact link can open it.
+                When you upload a new picture, the previous one is deleted.</li>
+            <li><strong>Payment proofs</strong> (JPG, PNG, GIF or WebP, up to 5 MB) are saved under a random file name in a private
+                folder that is not publicly reachable. Only you (the person who submitted it) and the Owner and Admins of that group
+                can view a proof.</li>
+            <li>Uploaded files are checked to make sure they really are images of an allowed type.</li>
+        </ul>
+    </section>
+
+    <section id="sharing" class="pv-section">
+        <h2 class="pv-h2">7. Data sharing and access</h2>
+        <p><strong>Inside your groups</strong></p>
+        <ul>
+            <li>Members of a group can see the other members&rsquo; names, roles and public profile details (name, nickname, section,
+                position, short description, profile picture and join date). Your email address is not shown to other members.</li>
+            <li>Every active member can read the group&rsquo;s ledger, including the names of payers.</li>
+            <li>The Owner and Admins can see all members&rsquo; payments, proofs and the group&rsquo;s full activity history.
+                Members see their own payments and their own activity.</li>
+            <li>The join code is shown only to the Owner and Admins.</li>
+        </ul>
+        <p><strong>Outside Fund-o</strong></p>
+        <ul>
+            <li>Fund-o does not sell your information or share it for advertising.</li>
+            <li>Password reset emails are sent through an email service (Google&rsquo;s Gmail service). Your email address and the
+                content of that message pass through that service.</li>
+            <li>The home, start and sign-in pages load their fonts from Google Fonts. When you open them, your browser connects to
+                Google&rsquo;s servers, which can see technical details such as your IP address.</li>
+        </ul>
+    </section>
+
+    <section id="retention" class="pv-section">
+        <h2 class="pv-h2">8. Data retention and deletion</h2>
+        <ul>
+            <li>Your account and profile are kept until the account is deleted. Fund-o does not yet have a button to delete your own
+                account; to ask for this, use the contact details below.</li>
+            <li><strong>Leaving a group</strong> ends your access, but your payments and transactions stay in that group&rsquo;s records
+                so its accounts stay complete.</li>
+            <li><strong>Deleted groups</strong> go to the Owner&rsquo;s Trash and can be restored for 30 days. A group without any
+                financial records is then deleted automatically. A group with financial records is kept in Trash until the Owner
+                restores it or deletes it permanently; permanent deletion removes the group and all of its records, including
+                payment proofs.</li>
+            <li><strong>Subclasses</strong> can be archived (removed from the group&rsquo;s list while their payment history is kept)
+                or permanently deleted together with their payments, ledger entries and payment proofs.</li>
+            <li><strong>Notifications</strong> can be deleted by you at any time, one by one or all at once.</li>
+            <li>Proof images of <em>rejected</em> payments are currently kept on the server.</li>
+        </ul>
+    </section>
+
+    <section id="rights" class="pv-section">
+        <h2 class="pv-h2">9. Your responsibilities and rights</h2>
+        <p><strong>Please</strong></p>
+        <ul>
+            <li>keep your password private and log out on shared devices;</li>
+            <li>upload only proofs you are allowed to share, and avoid adding sensitive personal information (such as full account
+                numbers) to descriptions, remarks or images;</li>
+            <li>as an admin, enter the name of someone outside Fund-o only when it is needed for the group&rsquo;s records.</li>
+        </ul>
+        <p><strong>You can</strong></p>
+        <ul>
+            <li>view and change your profile details, picture and password at any time on the Edit Profile page;</li>
+            <li>delete your notifications and leave groups you no longer want to be part of;</li>
+            <li>ask for a copy of your information, its correction, or the deletion of your account by using the contact details below.</li>
+        </ul>
+        <p>Depending on where you live, data protection law (for example the Philippine Data Privacy Act of 2012) may give you further rights.</p>
+    </section>
+
+    <section id="contact" class="pv-section">
+        <h2 class="pv-h2">10. Contact</h2>
+        @if (!string.IsNullOrEmpty(ContactEmail))
+        {
+            <p>For questions or requests about your privacy, email <a href="mailto:@ContactEmail">@ContactEmail</a>.</p>
+        }
+        else
+        {
+            <p>For questions or requests about your privacy, contact the Fund-o development team listed on the
+                <a asp-controller="Home" asp-action="About">About us</a> page. A dedicated contact address will be published here.</p>
+        }
+        <p>If this policy changes, the date at the top of this page is updated.</p>
+    </section>
+</article>

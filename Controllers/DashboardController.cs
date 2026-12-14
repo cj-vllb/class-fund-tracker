@@ -21,6 +21,11 @@ public partial class DashboardController : Controller
     private const string WaitingStatus = "Waiting for Approval";
     private const string RejectedStatus = "Rejected";
 
+    // Fund.Status for a Subclass removed with "keep financial history" (see DeleteSubclass). It is hidden from the
+    // Subclass list and takes no payments, but its contributions, obligations and ledger rows stay, so totals,
+    // the ledger and summaries still include the money it collected. (Fund.Status is nvarchar(10): no schema change.)
+    private const string ArchivedStatus = "Archived";
+
     // Proof files are saved as "<32 hex characters>.<jpg|png|gif|webp>" (see AddContribution).
     // Anything else is refused, so a stored path can never point outside App_Data/proofs.
     private static readonly Regex ProofFileName =
@@ -34,15 +39,17 @@ public partial class DashboardController : Controller
     private readonly UserManager<ApplicationUser> _userManager;
     private readonly IWebHostEnvironment _env;
     private readonly NotificationService _notifications;
+    private readonly ILogger<DashboardController> _log;
 
     public DashboardController(
         ApplicationDbContext db, UserManager<ApplicationUser> userManager, IWebHostEnvironment env,
-        NotificationService notifications)
+        NotificationService notifications, ILogger<DashboardController> log)
     {
         _db = db;
         _userManager = userManager;
         _env = env;
         _notifications = notifications;
+        _log = log;
     }
 
     private string CurrentUserId => _userManager.GetUserId(User)!;
@@ -287,7 +294,7 @@ public partial class DashboardController : Controller
         }
         else if (fund.Status != "Active")
         {
-            ModelState.AddModelError(string.Empty, "This subclass is closed, so it can't take new contributions.");
+            ModelState.AddModelError(string.Empty, ClosedForPaymentsMessage(fund.Status));
         }
         else if (expected == null || expected <= 0m)
         {
@@ -299,9 +306,9 @@ public partial class DashboardController : Controller
         var amountText = (model.Amount ?? string.Empty).Trim();
         if (amountText.Length > 0)
         {
-            if (!decimal.TryParse(amountText, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out amount) || amount <= 0m)
+            if (!MoneyInput.TryParse(amountText, out amount) || amount <= 0m)
             {
-                ModelState.AddModelError(nameof(model.Amount), "Enter an amount greater than zero.");
+                ModelState.AddModelError(nameof(model.Amount), "Enter a valid amount greater than zero, e.g. 1,000 or 1,000.50.");
             }
             else if (decimal.Round(amount, 2) != amount)
             {
@@ -385,24 +392,96 @@ public partial class DashboardController : Controller
         var now = DateTime.UtcNow;
         var submitterName = await CurrentUserNameAsync();
 
+        // The proof file was written before the transaction. Until the commit succeeds it belongs to nothing,
+        // so every way out that does not commit (refusal, database error, anything unexpected) removes it.
+        var committed = false;
         await using var transaction = await _db.Database.BeginTransactionAsync();
         try
         {
-            if (obligation == null)
+            // Everything checked above ran BEFORE the transaction, against data that other requests may have
+            // changed since (an archive, an edit, another payment). So: take the Subclass row lock first (see
+            // LockFundAsync), then check status, membership and the remaining balance again on the latest committed
+            // data. Nothing that could change the answer can run for this Subclass until we commit or roll back.
+            var locked = await LockFundAsync(fund.FundId, membership.GroupId);
+
+            string? refusal = null;
+            var refusalField = string.Empty;
+            ObligationState? state = null;
+            decimal? expectedNow = null;
+
+            if (locked == null)
             {
-                obligation = new Obligation
+                refusal = "This subclass no longer exists.";
+            }
+            else if (locked.Status != "Active")
+            {
+                refusal = ClosedForPaymentsMessage(locked.Status);
+            }
+            else if (!await IsInvolvedAsync(fund.FundId, membership.GroupMemberId))
+            {
+                refusal = "You are not included in this subclass.";
+            }
+            else
+            {
+                // Same rule as the check above: approved AND waiting payments may not exceed what is owed.
+                state = await ReadObligationStateAsync(fund.FundId, membership.GroupMemberId);
+                expectedNow = state != null
+                    ? state.ExpectedAmount
+                    : FallbackExpected(locked.ContributionType, locked.AmountPerPeriod);
+
+                if (expectedNow == null || expectedNow <= 0m)
+                {
+                    refusal = "No amount per member has been set for this subclass yet.";
+                }
+                else
+                {
+                    var maxNow = expectedNow.Value - (state?.Approved ?? 0m) - (state?.Waiting ?? 0m);
+                    if (maxNow <= 0m)
+                    {
+                        refusal = "Your payment for this subclass is already fully covered.";
+                    }
+                    else if (amount > maxNow)
+                    {
+                        refusal = $"You can pay at most {DashboardFormat.Money(maxNow)} more.";
+                        refusalField = nameof(model.Amount);
+                    }
+                }
+            }
+
+            if (refusal != null)
+            {
+                // Nothing was written: no obligation, contribution, log or notification. The proof file goes too.
+                await SafeRollbackAsync(transaction);
+                _db.ChangeTracker.Clear();
+                DeleteFileQuietly(proofFullPath);
+
+                ModelState.AddModelError(refusalField, refusal);
+                return await ReshowSubclassAsync(membership, fund.FundId, model);
+            }
+
+            // The member's obligation, re-read under the lock: if another request created it a moment ago
+            // (two first payments at the same time), it is reused instead of creating a second one. The unique
+            // index on (FundId, GroupMemberId) stays as the last safeguard.
+            Obligation obligationNow;
+            if (state != null)
+            {
+                obligationNow = await _db.Obligations.FirstAsync(o => o.ObligationId == state.ObligationId);
+            }
+            else
+            {
+                obligationNow = new Obligation
                 {
                     FundId = fund.FundId,
                     GroupMemberId = membership.GroupMemberId,
-                    ExpectedAmount = expected!.Value,
+                    ExpectedAmount = expectedNow!.Value,
                     CreatedAt = now
                 };
-                _db.Obligations.Add(obligation);
+                _db.Obligations.Add(obligationNow);
             }
 
             var contribution = new Contribution
             {
-                Obligation = obligation,
+                Obligation = obligationNow,
                 Amount = amount,
                 PaymentDate = paymentDate,
                 ProofImagePath = proofPath,
@@ -435,19 +514,27 @@ public partial class DashboardController : Controller
             await _db.SaveChangesAsync();
 
             await transaction.CommitAsync();
+            committed = true;
         }
-        catch (DbUpdateException)
+        catch (Exception ex) when (IsDatabaseFailure(ex))
         {
-            await transaction.RollbackAsync();
+            // DbException too: the row lock above is a raw UPDATE, whose errors are not DbUpdateException.
+            // The original error is logged; a failed rollback (transaction already ended by the server) can't hide it.
+            _log.LogError(ex, "Submitting a contribution to subclass {FundId} failed and was rolled back.", fund.FundId);
+            await SafeRollbackAsync(transaction);
             _db.ChangeTracker.Clear();
 
-            if (proofFullPath != null && System.IO.File.Exists(proofFullPath))
-            {
-                System.IO.File.Delete(proofFullPath);
-            }
+            DeleteFileQuietly(proofFullPath);
 
             ModelState.AddModelError(string.Empty, "We couldn't save the contribution. Please try again.");
             return await ReshowSubclassAsync(membership, fund.FundId, model);
+        }
+        finally
+        {
+            if (!committed)
+            {
+                DeleteFileQuietly(proofFullPath);
+            }
         }
 
         TempData["Success"] = $"Your contribution of {DashboardFormat.Money(amount)} was submitted and is waiting for approval.";
@@ -663,6 +750,33 @@ public partial class DashboardController : Controller
         await using var transaction = await _db.Database.BeginTransactionAsync();
         try
         {
+            // An archived Subclass takes no new money. Checked under the Subclass row lock (the same lock
+            // archiving takes first), so it can't be archived between this check and the approval below.
+            // A Closed Subclass may still have its already-submitted payments approved, as before.
+            var fundStatus = await LockFundAndGetStatusAsync(fund.FundId, fund.GroupId);
+            if (fundStatus == null || fundStatus == ArchivedStatus)
+            {
+                await SafeRollbackAsync(transaction);
+                TempData["Error"] = fundStatus == null
+                    ? "This subclass no longer exists."
+                    : $"\"{fund.Name}\" is archived, so this payment can't be approved. Restore the subclass first, or reject the payment.";
+                return back;
+            }
+
+            // The over-payment check above ran before the lock. Repeat it on the latest committed data: another
+            // approval, a recorded payment or an edited amount may have landed since. Same rule as above: approved
+            // payments plus this one may not exceed what is owed (other WAITING payments are not money yet).
+            var stateNow = await ReadObligationStateAsync(fund.FundId, contribution.Obligation.GroupMemberId);
+            if (stateNow == null || stateNow.Approved + amount > stateNow.ExpectedAmount)
+            {
+                await SafeRollbackAsync(transaction);
+                TempData["Error"] = stateNow == null
+                    ? "This contribution no longer exists."
+                    : $"Approving {DashboardFormat.Money(amount)} would go over the amount to pay "
+                      + $"({DashboardFormat.Money(stateNow.ExpectedAmount)}, already approved {DashboardFormat.Money(stateNow.Approved)}). Reject it instead.";
+                return back;
+            }
+
             // One conditional UPDATE: if two admins click at the same moment only one of them wins.
             var changed = await _db.Contributions
                 .Where(c => c.ContributionId == id && c.Status == WaitingStatus)
@@ -673,7 +787,7 @@ public partial class DashboardController : Controller
 
             if (changed == 0)
             {
-                await transaction.RollbackAsync();
+                await SafeRollbackAsync(transaction);
                 TempData["Error"] = "This contribution was already reviewed.";
                 return back;
             }
@@ -708,9 +822,11 @@ public partial class DashboardController : Controller
             await _db.SaveChangesAsync();
             await transaction.CommitAsync();
         }
-        catch (DbUpdateException)
+        catch (Exception ex) when (IsDatabaseFailure(ex))
         {
-            await transaction.RollbackAsync();
+            // DbException too: the Subclass row lock is a raw UPDATE, whose errors are not DbUpdateException.
+            _log.LogError(ex, "Approving contribution {ContributionId} failed and was rolled back.", id);
+            await SafeRollbackAsync(transaction);
             _db.ChangeTracker.Clear();
             TempData["Error"] = "We couldn't approve the contribution. Please try again.";
             return back;
@@ -867,7 +983,7 @@ public partial class DashboardController : Controller
         }
         else if (fund.Status != "Active")
         {
-            ModelState.AddModelError(string.Empty, "This subclass is closed, so it can't take new payments.");
+            ModelState.AddModelError(string.Empty, ClosedForPaymentsMessage(fund.Status, "payments"));
         }
         else if (expected == null || expected <= 0m)
         {
@@ -879,9 +995,9 @@ public partial class DashboardController : Controller
         var amountText = (model.Amount ?? string.Empty).Trim();
         if (amountText.Length > 0)
         {
-            if (!decimal.TryParse(amountText, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out amount) || amount <= 0m)
+            if (!MoneyInput.TryParse(amountText, out amount) || amount <= 0m)
             {
-                ModelState.AddModelError(nameof(model.Amount), "Enter an amount greater than zero.");
+                ModelState.AddModelError(nameof(model.Amount), "Enter a valid amount greater than zero, e.g. 1,000 or 1,000.50.");
             }
             else if (decimal.Round(amount, 2) != amount)
             {
@@ -931,29 +1047,98 @@ public partial class DashboardController : Controller
         await using var transaction = await _db.Database.BeginTransactionAsync();
         try
         {
-            if (obligation == null)
+            // The checks above ran BEFORE the transaction. Take the Subclass row lock first (see LockFundAsync),
+            // then check status, membership and the remaining balance again on the latest committed data, so two
+            // admins recording at once (or a member submitting meanwhile) can never push it over what is owed.
+            var locked = await LockFundAsync(fund.FundId, fund.GroupId);
+
+            string? refusal = null;
+            var refusalField = string.Empty;
+            ObligationState? state = null;
+            decimal? expectedNow = null;
+
+            if (locked == null)
             {
-                obligation = new Obligation
+                refusal = "This subclass no longer exists.";
+            }
+            else if (locked.Status != "Active")
+            {
+                refusal = ClosedForPaymentsMessage(locked.Status, "payments");
+            }
+            else if (!await IsInvolvedAsync(fund.FundId, target.GroupMemberId))
+            {
+                refusal = $"{target.Name} is not included in this subclass.";
+            }
+            else
+            {
+                // Same rule as the check above: approved AND waiting payments may not exceed what is owed.
+                state = await ReadObligationStateAsync(fund.FundId, target.GroupMemberId);
+                expectedNow = state != null
+                    ? state.ExpectedAmount
+                    : FallbackExpected(locked.ContributionType, locked.AmountPerPeriod);
+
+                if (expectedNow == null || expectedNow <= 0m)
+                {
+                    refusal = "No amount per member has been set for this subclass yet.";
+                }
+                else
+                {
+                    var waitingNow = state?.Waiting ?? 0m;
+                    var maxNow = expectedNow.Value - (state?.Approved ?? 0m) - waitingNow;
+                    if (maxNow <= 0m)
+                    {
+                        refusal = waitingNow > 0m
+                            ? "The rest of this balance is already covered by a submission waiting for approval. Approve or reject it first."
+                            : "This member has already paid in full.";
+                    }
+                    else if (amount > maxNow)
+                    {
+                        refusal = $"You can record at most {DashboardFormat.Money(maxNow)} more.";
+                        refusalField = nameof(model.Amount);
+                    }
+                }
+            }
+
+            if (refusal != null)
+            {
+                // Nothing was written: no obligation, payment, ledger row, log or notification.
+                await SafeRollbackAsync(transaction);
+                _db.ChangeTracker.Clear();
+                ModelState.AddModelError(refusalField, refusal);
+                return await ReshowMemberContributionAsync(membership, fund.FundId, target.GroupMemberId, model);
+            }
+
+            // Re-read under the lock: reuse the obligation if it exists now, create it only if it really doesn't.
+            Obligation obligationNow;
+            if (state != null)
+            {
+                obligationNow = await _db.Obligations.FirstAsync(o => o.ObligationId == state.ObligationId);
+            }
+            else
+            {
+                obligationNow = new Obligation
                 {
                     FundId = fund.FundId,
                     GroupMemberId = target.GroupMemberId,
-                    ExpectedAmount = expected!.Value,
+                    ExpectedAmount = expectedNow!.Value,
                     CreatedAt = now
                 };
-                _db.Obligations.Add(obligation);
+                _db.Obligations.Add(obligationNow);
             }
 
             await AddApprovedPaymentAsync(
-                obligation, fund.GroupId, fund.FundId, fund.Name, target.Name, amount, paymentDate,
+                obligationNow, fund.GroupId, fund.FundId, fund.Name, target.Name, amount, paymentDate,
                 reference.Length > 0 ? reference : null,
                 $"Recorded a payment of {DashboardFormat.Money(amount)} from {target.Name} for \"{fund.Name}\".",
                 target.UserId, membership.Group.Name);
 
             await transaction.CommitAsync();
         }
-        catch (DbUpdateException)
+        catch (Exception ex) when (IsDatabaseFailure(ex))
         {
-            await transaction.RollbackAsync();
+            // DbException too: the Subclass row lock is a raw UPDATE, whose errors are not DbUpdateException.
+            _log.LogError(ex, "Recording a payment in subclass {FundId} failed and was rolled back.", fund.FundId);
+            await SafeRollbackAsync(transaction);
             _db.ChangeTracker.Clear();
 
             ModelState.AddModelError(string.Empty, "We couldn't record the payment. Please try again.");
@@ -1035,7 +1220,7 @@ public partial class DashboardController : Controller
 
         if (fund.Status != "Active")
         {
-            return Back(error: "This subclass is closed, so it can't take new payments.");
+            return Back(error: ClosedForPaymentsMessage(fund.Status, "payments"));
         }
 
         // The date: the admin's own "today" (sent by the page), never in the future.
@@ -1052,14 +1237,35 @@ public partial class DashboardController : Controller
         await using var transaction = await _db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable);
         try
         {
-            // Read again INSIDE the transaction so two quick clicks can never both pay the same balance.
+            // FIRST statement: lock the Subclass row, like archiving and every other payment action, and check
+            // again that it is still Active (it may have been archived after the check above). Taking this
+            // lock first keeps the lock order the same everywhere, so these actions can't deadlock each other.
+            var locked = await LockFundAsync(fund.FundId, fund.GroupId);
+            if (locked == null || locked.Status != "Active")
+            {
+                await SafeRollbackAsync(transaction);
+                return Back(error: locked == null
+                    ? "This subclass no longer exists. Nothing was recorded."
+                    : ClosedForPaymentsMessage(locked.Status, "payments") + " Nothing was recorded.");
+            }
+
+            // The member selection may have been edited since the check above (editing takes the same lock).
+            if (!await IsInvolvedAsync(fund.FundId, target.GroupMemberId))
+            {
+                await SafeRollbackAsync(transaction);
+                return Back(error: $"{target.Name} is not included in this subclass. Nothing was recorded.");
+            }
+
+            // Read again INSIDE the transaction, after the lock, so two quick clicks (or any other payment
+            // action) can never both pay the same balance.
             var obligation = await _db.Obligations
                 .Include(o => o.Contributions)
                 .FirstOrDefaultAsync(o => o.FundId == fund.FundId && o.GroupMemberId == target.GroupMemberId);
 
+            // The Subclass's amount as it is now (read under the lock), not the copy read before the transaction.
             decimal? expected = obligation != null
                 ? obligation.ExpectedAmount
-                : FallbackExpected(fund.ContributionType, fund.AmountPerPeriod);
+                : FallbackExpected(locked.ContributionType, locked.AmountPerPeriod);
 
             var approved = obligation?.Contributions.Where(c => c.Status == ApprovedStatus).Sum(c => c.Amount) ?? 0m;
             var waiting = obligation?.Contributions.Where(c => c.Status == WaitingStatus).Sum(c => c.Amount) ?? 0m;
@@ -1109,16 +1315,11 @@ public partial class DashboardController : Controller
 
             await transaction.CommitAsync();
         }
-        catch (Exception ex) when (ex is DbUpdateException || ex is System.Data.Common.DbException)
+        catch (Exception ex) when (IsDatabaseFailure(ex))
         {
-            try
-            {
-                await transaction.RollbackAsync();
-            }
-            catch (Exception)
-            {
-                // The connection may already be gone; the transaction was rolled back by the server.
-            }
+            // The original error is logged; the rollback can't hide it (the server may already have ended it).
+            _log.LogError(ex, "Marking member {GroupMemberId} as paid in subclass {FundId} failed and was rolled back.", target.GroupMemberId, fund.FundId);
+            await SafeRollbackAsync(transaction);
 
             _db.ChangeTracker.Clear();
             return Back(error: "We couldn't record the payment. Nothing was saved. Please try again.");
@@ -1181,7 +1382,7 @@ public partial class DashboardController : Controller
         if (memberUserId != userId)
         {
             var adminName = await CurrentUserNameAsync();
-            _notifications.AddForUser(
+            await _notifications.AddForUserAsync(
                 memberUserId, groupId, NotificationTypes.PaymentRecorded,
                 "Payment recorded",
                 $"{adminName} recorded a payment of {DashboardFormat.Money(amount)} for you in \"{fundName}\" ({groupName}).",
@@ -1207,7 +1408,7 @@ public partial class DashboardController : Controller
 
         if (member.IsActive && member.UserId != actorId)
         {
-            _notifications.AddForUser(
+            await _notifications.AddForUserAsync(
                 member.UserId, fund.GroupId, type, title,
                 $"Your contribution of {amount} to \"{fund.Name}\" in {groupName} was {verb}.",
                 Url.Action(nameof(Subclass), "Dashboard", new { id = fund.FundId }));
@@ -1227,17 +1428,19 @@ public partial class DashboardController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> EditSubclass(EditSubclassViewModel model)
     {
-        var fund = await _db.Funds
-            .Include(f => f.Obligations).ThenInclude(o => o.Contributions)
-            .Include(f => f.FundMembers)
-            .FirstOrDefaultAsync(f => f.FundId == model.FundId);
+        // The FundId comes from the browser: only a hint until the membership and role are checked.
+        var fundRef = await _db.Funds
+            .AsNoTracking()
+            .Where(f => f.FundId == model.FundId)
+            .Select(f => new { f.FundId, f.GroupId })
+            .FirstOrDefaultAsync();
 
-        if (fund == null)
+        if (fundRef == null)
         {
             return NotFound();
         }
 
-        var membership = await GetMembershipAsync(fund.GroupId);
+        var membership = await GetMembershipAsync(fundRef.GroupId);
         if (membership == null)
         {
             return NotFound();
@@ -1248,6 +1451,35 @@ public partial class DashboardController : Controller
             return StatusCode(StatusCodes.Status403Forbidden);
         }
 
+        // Lock the Subclass row FIRST (see LockFundAsync) and only then load and validate it. Everything below
+        // (its status, the payments that limit the new amount, who has payment records) is therefore read as it
+        // is now, and no archive, payment or other edit for this Subclass can land before this edit is saved.
+        // Without it, a form opened while the Subclass was Active could, once saved, overwrite an Archive that
+        // happened in the meantime (Status back to Active/Closed), or lower the amount below a new payment.
+        await using var transaction = await _db.Database.BeginTransactionAsync();
+
+        var locked = await LockFundAsync(fundRef.FundId, fundRef.GroupId);
+        if (locked == null)
+        {
+            await SafeRollbackAsync(transaction);
+            TempData["Error"] = "That subclass no longer exists. Nothing was saved.";
+            return RedirectToAction(nameof(Index), new { id = fundRef.GroupId });
+        }
+
+        // An archived Subclass is history only: editing it could reopen it (Status back to Active).
+        // Restoring is a separate, explicit action.
+        if (locked.Status == ArchivedStatus)
+        {
+            await SafeRollbackAsync(transaction);
+            TempData["Error"] = "This subclass is archived, so it can't be edited. Nothing was saved.";
+            return RedirectToAction(nameof(Subclass), new { id = fundRef.FundId });
+        }
+
+        var fund = await _db.Funds
+            .Include(f => f.Obligations).ThenInclude(o => o.Contributions)
+            .Include(f => f.FundMembers)
+            .FirstAsync(f => f.FundId == fundRef.FundId);
+
         var name = (model.Name ?? string.Empty).Trim();
         var description = (model.Description ?? string.Empty).Trim();
 
@@ -1257,7 +1489,7 @@ public partial class DashboardController : Controller
         }
         else if (await _db.Funds.AnyAsync(f => f.GroupId == fund.GroupId && f.FundId != fund.FundId && f.Name == name))
         {
-            ModelState.AddModelError(nameof(model.Name), "This group already has a subclass with that title.");
+            ModelState.AddModelError(nameof(model.Name), await DuplicateNameMessageAsync(fund.GroupId, name, fund.FundId));
         }
 
         // Status
@@ -1298,7 +1530,7 @@ public partial class DashboardController : Controller
             }
             else if (!TryParseMoney(amountText, out var parsed))
             {
-                ModelState.AddModelError(nameof(model.AmountPerMember), "Enter an amount greater than zero, with at most two decimal places.");
+                ModelState.AddModelError(nameof(model.AmountPerMember), "Enter a valid amount greater than zero (e.g. 1,000 or 1,000.50), with at most two decimal places.");
             }
             else if (parsed < committed)
             {
@@ -1317,7 +1549,7 @@ public partial class DashboardController : Controller
         {
             if (!TryParseMoney(targetText, out var parsedTarget))
             {
-                ModelState.AddModelError(nameof(model.TargetAmount), "Enter an amount greater than zero, with at most two decimal places.");
+                ModelState.AddModelError(nameof(model.TargetAmount), "Enter a valid amount greater than zero (e.g. 1,000 or 1,000.50), with at most two decimal places.");
             }
             else
             {
@@ -1353,6 +1585,8 @@ public partial class DashboardController : Controller
 
         if (!ModelState.IsValid)
         {
+            await SafeRollbackAsync(transaction);
+            _db.ChangeTracker.Clear();
             return await ReshowEditSubclassAsync(membership, fund.FundId, model);
         }
 
@@ -1360,7 +1594,6 @@ public partial class DashboardController : Controller
         var now = DateTime.UtcNow;
         var actorName = await CurrentUserNameAsync();
 
-        await using var transaction = await _db.Database.BeginTransactionAsync();
         try
         {
             fund.Name = name;
@@ -1425,9 +1658,10 @@ public partial class DashboardController : Controller
             await _db.SaveChangesAsync();
             await transaction.CommitAsync();
         }
-        catch (DbUpdateException)
+        catch (Exception ex) when (IsDatabaseFailure(ex))
         {
-            await transaction.RollbackAsync();
+            _log.LogError(ex, "Editing subclass {FundId} failed and was rolled back.", fund.FundId);
+            await SafeRollbackAsync(transaction);
             _db.ChangeTracker.Clear();
 
             ModelState.AddModelError(string.Empty, "We couldn't save the changes. Please try again.");
@@ -1436,83 +1670,6 @@ public partial class DashboardController : Controller
 
         TempData["Success"] = $"\"{name}\" was updated.";
         return RedirectToAction(nameof(Subclass), new { id = fund.FundId });
-    }
-
-    // =====================================================================
-    // DELETE SUBCLASS  (POST, Owner/Admin only)
-    // Only a Subclass with no payments and no money recorded can be deleted. Otherwise deleting
-    // it would erase accounting records, so it has to be set to "Closed" instead.
-    // =====================================================================
-    [HttpPost]
-    [ValidateAntiForgeryToken]
-    public async Task<IActionResult> DeleteSubclass(int id)
-    {
-        var fund = await _db.Funds
-            .Include(f => f.Obligations)
-            .Include(f => f.FundMembers)
-            .FirstOrDefaultAsync(f => f.FundId == id);
-
-        if (fund == null)
-        {
-            return NotFound();
-        }
-
-        var membership = await GetMembershipAsync(fund.GroupId);
-        if (membership == null)
-        {
-            return NotFound();
-        }
-
-        if (!IsAdmin(membership))
-        {
-            return StatusCode(StatusCodes.Status403Forbidden);
-        }
-
-        var hasPayments = await _db.Contributions.AnyAsync(c => c.Obligation.FundId == id);
-        var hasTransactions = await _db.FinancialTransactions.AnyAsync(t => t.FundId == id);
-        if (hasPayments || hasTransactions)
-        {
-            TempData["Error"] = "This subclass already has payments or transactions recorded, so it can't be deleted. Edit it and set its status to Closed instead.";
-            return RedirectToAction(nameof(Subclass), new { id });
-        }
-
-        var userId = CurrentUserId;
-        var now = DateTime.UtcNow;
-        var name = fund.Name;
-
-        await using var transaction = await _db.Database.BeginTransactionAsync();
-        try
-        {
-            // Members who never paid may still have an empty obligation row; it goes with the Subclass.
-            _db.Obligations.RemoveRange(fund.Obligations.ToList());
-            _db.FundMembers.RemoveRange(fund.FundMembers.ToList());
-            _db.Funds.Remove(fund);
-
-            _db.ActivityLogs.Add(new ActivityLog
-            {
-                GroupId = membership.GroupId,
-                UserId = userId,
-                Action = "Deleted",
-                EntityType = "Fund",
-                EntityId = id,
-                Details = $"Deleted the subclass \"{name}\".",
-                CreatedAt = now
-            });
-
-            await _db.SaveChangesAsync();
-            await transaction.CommitAsync();
-        }
-        catch (DbUpdateException)
-        {
-            await transaction.RollbackAsync();
-            _db.ChangeTracker.Clear();
-
-            TempData["Error"] = "We couldn't delete the subclass. Please try again.";
-            return RedirectToAction(nameof(Subclass), new { id });
-        }
-
-        TempData["Success"] = $"\"{name}\" was deleted.";
-        return RedirectToAction(nameof(Index), new { id = membership.GroupId });
     }
 
     // =====================================================================
@@ -1544,7 +1701,7 @@ public partial class DashboardController : Controller
         }
         else if (await _db.Funds.AnyAsync(f => f.GroupId == model.GroupId && f.Name == name))
         {
-            ModelState.AddModelError(nameof(model.Name), "This group already has a subclass with that title.");
+            ModelState.AddModelError(nameof(model.Name), await DuplicateNameMessageAsync(model.GroupId, name, null));
         }
 
         // Contribution frequency (saved in Fund.Frequency; a one-time Subclass keeps it empty).
@@ -1570,7 +1727,7 @@ public partial class DashboardController : Controller
         {
             if (!TryParseMoney(amountText, out var parsedAmount))
             {
-                ModelState.AddModelError(nameof(model.AmountPerMember), "Enter an amount greater than zero, with at most two decimal places.");
+                ModelState.AddModelError(nameof(model.AmountPerMember), "Enter a valid amount greater than zero (e.g. 1,000 or 1,000.50), with at most two decimal places.");
             }
             else
             {
@@ -1585,7 +1742,7 @@ public partial class DashboardController : Controller
         {
             if (!TryParseMoney(targetText, out var parsedTarget))
             {
-                ModelState.AddModelError(nameof(model.TargetAmount), "Enter an amount greater than zero, with at most two decimal places.");
+                ModelState.AddModelError(nameof(model.TargetAmount), "Enter a valid amount greater than zero (e.g. 1,000 or 1,000.50), with at most two decimal places.");
             }
             else
             {
@@ -1671,7 +1828,7 @@ public partial class DashboardController : Controller
                 .ToListAsync();
             foreach (var recipient in toNotify)
             {
-                _notifications.AddForUser(
+                await _notifications.AddForUserAsync(
                     recipient, membership.GroupId, NotificationTypes.SubclassCreated,
                     "New subclass created",
                     $"{actorName} created the subclass \"{name}\" in {membership.Group.Name}.",
@@ -1737,8 +1894,9 @@ public partial class DashboardController : Controller
 
     // A money amount typed in a form: greater than zero, at most two decimals, and small enough
     // for the decimal(18,2) database columns.
+    // Commas are accepted only as thousands separators ("1,000.50"); see MoneyInput.
     private static bool TryParseMoney(string text, out decimal value) =>
-        decimal.TryParse(text, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out value)
+        MoneyInput.TryParse(text, out value)
         && value > 0m
         && decimal.Round(value, 2) == value
         && value <= 1_000_000_000m;
@@ -1952,6 +2110,14 @@ public partial class DashboardController : Controller
             model.PendingCount = await _db.Contributions
                 .AsNoTracking()
                 .CountAsync(c => c.Status == WaitingStatus && c.Obligation.FundId == fundId);
+
+            // For the Delete Subclass popup: what "permanently delete" would remove.
+            model.RecordContributionCount = await _db.Contributions
+                .AsNoTracking()
+                .CountAsync(c => c.Obligation.FundId == fundId);
+            model.RecordTransactionCount = await SubclassTransactions(membership.GroupId, fundId)
+                .AsNoTracking()
+                .CountAsync();
         }
 
         // ----- Who owes what: active members of THIS group, plus their obligations for this Subclass -----
@@ -2033,7 +2199,7 @@ public partial class DashboardController : Controller
                 }
                 else if (model.Status != "Active")
                 {
-                    row.MarkPaidNote = "This subclass is closed";
+                    row.MarkPaidNote = model.Status == ArchivedStatus ? "This subclass is archived" : "This subclass is closed";
                 }
                 else if (expected == null || expected <= 0m)
                 {
@@ -2068,7 +2234,9 @@ public partial class DashboardController : Controller
         }
         else if (model.Status != "Active")
         {
-            model.AddContributionNote = "This subclass is closed, so it can't take new contributions.";
+            model.AddContributionNote = model.Status == ArchivedStatus
+                ? "This subclass is archived, so it can't take new contributions."
+                : "This subclass is closed, so it can't take new contributions.";
         }
         else if (myExpected == null || myExpected <= 0m)
         {
@@ -2113,8 +2281,8 @@ public partial class DashboardController : Controller
             Sort = sortKey
         };
 
-        // ----- Subclasses of THIS group only -----
-        var allFunds = _db.Funds.AsNoTracking().Where(f => f.GroupId == groupId);
+        // ----- Subclasses of THIS group only (archived ones are history, not part of the list) -----
+        var allFunds = _db.Funds.AsNoTracking().Where(f => f.GroupId == groupId && f.Status != ArchivedStatus);
         model.SubclassCount = await allFunds.CountAsync();
 
         var shown = allFunds;
@@ -2169,6 +2337,9 @@ public partial class DashboardController : Controller
 
             // Member count for the Admin summary card (Total Collected / Expenses reuse the figures above).
             model.MemberCount = await _db.GroupMembers.CountAsync(m => m.GroupId == groupId && m.IsActive);
+
+            // "Archived Subclasses" section (read-only figures; restoring / deleting re-checks everything on the server).
+            model.ArchivedSubclasses = await BuildArchivedSubclassesAsync(groupId);
         }
 
         // ----- Personal overview: ONLY the signed-in user's own obligations and contributions -----
@@ -2180,6 +2351,7 @@ public partial class DashboardController : Controller
                 .Select(o => new
                 {
                     o.ExpectedAmount,
+                    Archived = o.Fund.Status == ArchivedStatus,
                     Approved = o.Contributions
                         .Where(c => c.Status == ApprovedStatus)
                         .Sum(c => (decimal?)c.Amount) ?? 0m,
@@ -2189,10 +2361,12 @@ public partial class DashboardController : Controller
                 })
                 .ToListAsync();
 
+            // Money already paid into an archived Subclass still counts as the member's contribution.
             model.MyTotalContribution = mine.Sum(x => x.Approved);
             model.WaitingForApproval = mine.Sum(x => x.Waiting);
             // Per obligation, so an overpayment on one Subclass never hides what is owed on another.
-            model.AmountLeftToPay = mine.Sum(x => Math.Max(0m, x.ExpectedAmount - x.Approved));
+            // An archived Subclass no longer collects, so nothing is still owed on it.
+            model.AmountLeftToPay = mine.Where(x => !x.Archived).Sum(x => Math.Max(0m, x.ExpectedAmount - x.Approved));
         }
 
         return model;

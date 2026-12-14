@@ -19,6 +19,8 @@ public class HomeController : Controller
         return View();
     }
 
+    // Privacy Policy: open to everyone, so the links on the landing page and the registration form work before sign-in.
+    [AllowAnonymous]
     public IActionResult Privacy()
     {
         return View();

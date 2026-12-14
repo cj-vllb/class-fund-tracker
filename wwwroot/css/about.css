@@ -1,24 +1,93 @@
-/* About Us page. Loaded after group.css. */
+/* About Us page (see the About Us design reference). Loaded after group.css; ui-system.css loads last. */
 .ab-shell { display: grid; grid-template-columns: auto minmax(0, 1fr); height: var(--gm-topbar-h); }
 .ab-shell .gm-logo, .ab-shell .ab-topbar { grid-area: auto; }
-.ab-main { max-width: 1200px; margin: 0 auto; padding: 8px 24px 56px; text-align: center; }
+.ab-main { max-width: 1080px; margin: 0 auto; padding: 0 var(--ui-sp-5) var(--ui-sp-6); overflow-wrap: break-word; }
 
-.ab-kicker { margin: 8px 0 4px; font-size: 1.3rem; }
-.ab-title { margin: 0 0 28px; font-size: 1.8rem; font-weight: 700; }
-.ab-text { max-width: 760px; margin: 0 auto; font-size: 1.15rem; line-height: 1.6; }
-.ab-text-sm { font-size: 1rem; color: var(--gm-muted); }
-.ab-subtitle { margin: 44px 0 6px; font-size: 1.3rem; font-weight: 700; }
-
-.ab-grid {
-    list-style: none; margin: 32px 0 0; padding: 0;
-    display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 28px 20px;
+/* ---------- What Is Fund-o? ---------- */
+.ab-intro { text-align: center; }
+.ab-kicker { margin: var(--ui-sp-1) 0 var(--ui-sp-1); font-size: var(--ui-fs-lg); }
+.ab-title { margin: 0 0 var(--ui-sp-3); font-size: 1.5rem; font-weight: var(--ui-fw-bold); line-height: var(--ui-lh-tight); }
+.ab-title-line { display: block; }
+.ab-title-brand { display: inline-flex; align-items: center; gap: 10px; margin-top: 2px; }
+.ab-title-logo { display: block; width: 132px; height: auto; }
+.ab-title-q { font-size: 2rem; line-height: 1; }
+.ab-text {
+    max-width: 800px; margin: 0 auto; font-size: 1.05rem; line-height: 1.5;
+    text-align: justify; hyphens: auto;
 }
-.ab-dev { display: flex; flex-direction: column; align-items: center; gap: 6px; }
-.ab-avatar { width: 150px; height: 150px; color: #000; line-height: 0; }
-.ab-avatar .gm-icon { width: 100%; height: 100%; }
-.ab-name { margin-top: 10px; font-size: 1.1rem; font-weight: 600; }
-.ab-role { color: var(--gm-muted); font-size: 1rem; }
 
-@media (max-width: 640px) {
-    .ab-avatar { width: 110px; height: 110px; }
+/* ---------- Meet the Developer ---------- */
+.ab-subtitle { margin: var(--ui-sp-5) 0 0; font-size: 1.35rem; font-weight: var(--ui-fw-bold); text-align: left; }
+
+/* Cards wrap and the last row stays centred (5 -> 3 + 2 -> 2 + 2 + 1 ...). */
+.ab-grid {
+    list-style: none; margin: var(--ui-sp-4) 0 0; padding: 0;
+    display: flex; flex-wrap: wrap; justify-content: center; gap: var(--ui-sp-5) var(--ui-sp-4);
+}
+.ab-dev {
+    --ab-name-lh: 1.3;
+    flex: 0 1 184px; min-width: 0;
+    display: flex; flex-direction: column; align-items: center;
+}
+.ab-photo {
+    display: block; flex: 0 0 auto; width: 96px; height: 96px;
+    object-fit: cover; object-position: 50% 50%; background: #fff;
+}
+/* Each photo is framed differently, so each gets its own crop (all stay square, object-fit: cover). */
+.ab-photo-canlas { object-position: 50% 100%; }     /* lots of space above the head: show face and shoulders */
+.ab-photo-delabajan { object-position: 50% 0%; }    /* hair touches the top edge: keep the top */
+.ab-photo-villalba { object-position: 50% 0%; }     /* tall photo: keep the top of the head */
+/* jayan and zaragoza are square photos: nothing is cropped, centre is right. */
+
+/* The name box is always two lines tall and the name sits in its middle, so a name that wraps
+   never pushes its bio lower than the others: every name and every bio in a row line up. */
+.ab-name {
+    display: flex; align-items: center; justify-content: center; width: 100%;
+    min-height: calc(2em * var(--ab-name-lh)); margin: var(--ui-sp-2) 0 0;
+    font-size: 1.05rem; font-weight: var(--ui-fw-normal); line-height: var(--ab-name-lh);
+    text-align: center; text-wrap: balance;
+}
+.ab-bio {
+    margin: var(--ui-sp-2) 0 0; width: 100%;
+    font-size: var(--ui-fs-label); line-height: 1.45; text-align: justify; hyphens: auto;
+}
+
+/* ---------- Privacy Policy ---------- */
+.ab-privacy {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--ui-sp-3);
+    margin-top: var(--ui-sp-6); padding-top: var(--ui-sp-4); border-top: 1px solid rgba(73, 51, 36, .25);
+}
+.ab-privacy-text { margin: 0; font-size: var(--ui-fs-sm); text-align: center; }
+.ab-privacy-btn {
+    display: inline-flex; align-items: center; justify-content: center;
+    background: #493324; color: #fbf3ea; border: 2px solid #493324; text-decoration: none;
+}
+.ab-privacy-btn:hover { background: #5a4130; border-color: #5a4130; color: #fbf3ea; }
+.ab-privacy-btn:focus-visible { outline: 3px solid var(--cr-brown, #ba865d); outline-offset: 2px; }
+
+/* ---------- Tablet ---------- */
+@media (max-width: 900px) {
+    .ab-dev { flex-basis: 200px; }
+}
+
+/* ---------- Phone: two cards per row, smaller photos, centred text ---------- */
+@media (max-width: 560px) {
+    .ab-main { padding: 0 var(--ui-sp-4) var(--ui-sp-5); }
+    .ab-title { font-size: 1.35rem; }
+    .ab-title-logo { width: 112px; }
+    .ab-title-q { font-size: 1.7rem; }
+    .ab-text { font-size: var(--ui-fs-md); text-align: left; }
+    .ab-subtitle { text-align: center; font-size: 1.2rem; }
+    .ab-grid { gap: var(--ui-sp-4) var(--ui-sp-3); }
+    .ab-dev { flex: 0 1 calc(50% - var(--ui-sp-3) / 2); }
+    .ab-photo { width: 84px; height: 84px; }
+    .ab-name { font-size: var(--ui-fs-md); }
+    .ab-bio { text-align: center; hyphens: manual; }
+    .ab-privacy { flex-direction: column; gap: var(--ui-sp-2); }
+    .ab-privacy-btn { min-height: var(--ui-h-lg); }
+}
+
+/* ---------- Very narrow phones: one card per row ---------- */
+@media (max-width: 360px) {
+    .ab-dev { flex-basis: 100%; max-width: 260px; }
 }

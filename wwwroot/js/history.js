@@ -27,6 +27,8 @@
     var searchInput = document.getElementById('hs-q');
     var typeSelect = document.getElementById('hs-type');
     var fundSelect = document.getElementById('hs-fund');
+    // The page may open pre-filtered to one Subclass (?fund=<id>): start from whatever the select shows.
+    if (fundSelect) state.fund = fundSelect.value;
     var periodSelect = document.getElementById('hs-period');
     var customBox = document.getElementById('hs-custom');
     var fromInput = document.getElementById('hs-from');
@@ -313,7 +315,7 @@
         };
 
         var updateWarning = function () {
-            var value = parseFloat(amountInput.value);
+            var value = window.FundoMoney.parse(amountInput.value);
             if (typeInput.value === 'Expense' && !isNaN(value) && value > balance) {
                 warn.textContent = 'This is more than the current balance (' + peso(balance) + '). The balance will be negative.';
                 warn.hidden = false;
@@ -349,8 +351,8 @@
             var errors = {};
             var raw = amountInput.value.trim();
             if (raw === '') errors.Amount = 'Enter the amount.';
-            else if (isNaN(parseFloat(raw)) || parseFloat(raw) <= 0) errors.Amount = 'Enter an amount greater than zero.';
-            else if (!/^(\d+\.?\d{0,2}|\.\d{1,2})$/.test(raw)) errors.Amount = 'Use at most two decimal places.';
+            else if (isNaN(window.FundoMoney.parse(raw)) || window.FundoMoney.parse(raw) <= 0) errors.Amount = 'Enter a valid amount greater than zero, e.g. 1,000 or 1,000.50.';
+            else if (window.FundoMoney.decimals(raw) > 2) errors.Amount = 'Use at most two decimal places.';
 
             if (payerSelect.value === '') errors.Payer = 'Choose who paid.';
             else if (payerSelect.value === 'other' && otherInput.value.trim() === '') errors.PaidByName = 'Type the name of the person who paid.';

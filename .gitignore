@@ -486,3 +486,5 @@ wwwroot/uploads/
 
 # Uploaded contribution proofs
 App_Data/proofs/
+# Design references and source photos (local only; the website copies live in wwwroot/images/team)
+references/

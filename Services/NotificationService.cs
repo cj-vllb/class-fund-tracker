@@ -27,14 +27,35 @@ namespace ClassFundTracker.Services
     // The Add... methods only ADD rows to the DbContext. They never call SaveChanges, so the
     // notification is saved in the same SaveChanges (and the same database transaction) as the
     // action that caused it: if the action fails or is rolled back, no notification is left behind.
+    //
+    // Each recipient's own Notification Settings for that group are applied HERE, when the row would be
+    // created: a type the recipient turned off is simply not created for them. Every other recipient of
+    // the same event is unaffected, notifications that already exist are never touched, and the bell,
+    // the dropdown and the Notifications page all stay consistent because there is nothing to hide later.
     public class NotificationService
     {
         private readonly ApplicationDbContext _db;
 
         public NotificationService(ApplicationDbContext db) => _db = db;
 
-        // One notification for one user.
-        public void AddForUser(string userId, int groupId, string type, string title, string message, string? linkUrl)
+        // One notification for one user, unless they turned this type off for this group.
+        public async Task AddForUserAsync(string userId, int groupId, string type, string title, string message, string? linkUrl)
+        {
+            if (NotificationSettings.ConfigurableTypes.Contains(type))
+            {
+                var turnedOff = await _db.NotificationPreferences.AnyAsync(p =>
+                    p.GroupMember.UserId == userId && p.GroupMember.GroupId == groupId
+                    && p.Type == type && !p.IsEnabled);
+                if (turnedOff)
+                {
+                    return;
+                }
+            }
+
+            Add(userId, groupId, type, title, message, linkUrl);
+        }
+
+        private void Add(string userId, int groupId, string type, string title, string message, string? linkUrl)
         {
             _db.Notifications.Add(new Notification
             {
@@ -52,8 +73,7 @@ namespace ClassFundTracker.Services
         public async Task AddForGroupManagersAsync(
             int groupId, string exceptUserId, string type, string title, string message, string? linkUrl)
         {
-            var recipients = await _db.GroupMembers
-                .AsNoTracking()
+            var recipients = await WantingType(type)
                 .Where(m => m.GroupId == groupId
                             && m.IsActive
                             && (m.Role == GroupRoles.Owner || m.Role == GroupRoles.Admin)
@@ -64,7 +84,7 @@ namespace ClassFundTracker.Services
 
             foreach (var userId in recipients)
             {
-                AddForUser(userId, groupId, type, title, message, linkUrl);
+                Add(userId, groupId, type, title, message, linkUrl);
             }
         }
 
@@ -74,8 +94,7 @@ namespace ClassFundTracker.Services
         {
             var except = exceptUserIds.ToList();
 
-            var recipients = await _db.GroupMembers
-                .AsNoTracking()
+            var recipients = await WantingType(type)
                 .Where(m => m.GroupId == groupId
                             && m.IsActive
                             && m.Role == GroupRoles.Owner
@@ -86,7 +105,7 @@ namespace ClassFundTracker.Services
 
             foreach (var userId in recipients)
             {
-                AddForUser(userId, groupId, type, title, message, linkUrl);
+                Add(userId, groupId, type, title, message, linkUrl);
             }
         }
 
@@ -94,8 +113,7 @@ namespace ClassFundTracker.Services
         public async Task AddForGroupMembersAsync(
             int groupId, string exceptUserId, string type, string title, string message, string? linkUrl)
         {
-            var recipients = await _db.GroupMembers
-                .AsNoTracking()
+            var recipients = await WantingType(type)
                 .Where(m => m.GroupId == groupId && m.IsActive && m.UserId != exceptUserId)
                 .Select(m => m.UserId)
                 .Distinct()
@@ -103,7 +121,7 @@ namespace ClassFundTracker.Services
 
             foreach (var userId in recipients)
             {
-                AddForUser(userId, groupId, type, title, message, linkUrl);
+                Add(userId, groupId, type, title, message, linkUrl);
             }
         }
 
@@ -113,6 +131,19 @@ namespace ClassFundTracker.Services
             _db.Notifications.Where(n => n.UserId == userId
                                          && n.Group.DeletedAt == null
                                          && n.Group.Members.Any(m => m.UserId == userId && m.IsActive));
+
+        // Memberships that have NOT turned this notification type off.
+        private IQueryable<GroupMember> WantingType(string type)
+        {
+            var members = _db.GroupMembers.AsNoTracking();
+            if (!NotificationSettings.ConfigurableTypes.Contains(type))
+            {
+                return members;
+            }
+
+            return members.Where(m => !_db.NotificationPreferences.Any(p =>
+                p.GroupMemberId == m.GroupMemberId && p.Type == type && !p.IsEnabled));
+        }
 
         private static string Truncate(string text, int maxLength) =>
             text.Length <= maxLength ? text : text.Substring(0, maxLength);

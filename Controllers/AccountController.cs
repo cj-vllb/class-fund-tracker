@@ -5,6 +5,7 @@ using ClassFundTracker.ViewModels;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Options;
 
 namespace ClassFundTracker.Controllers;
 
@@ -13,14 +14,17 @@ public class AccountController : Controller
     private readonly UserManager<ApplicationUser> _users;
     private readonly SignInManager<ApplicationUser> _signIn;
     private readonly IEmailService _email;
+    private readonly PublicUrlOptions _urls;
 
     public AccountController(UserManager<ApplicationUser> users,
                              SignInManager<ApplicationUser> signIn,
-                             IEmailService email)
+                             IEmailService email,
+                             IOptions<PublicUrlOptions> urls)
     {
         _users = users;
         _signIn = signIn;
         _email = email;
+        _urls = urls.Value;
     }
 
     // ---------- Choice page: Get Started -> Log in / Register ----------
@@ -98,12 +102,19 @@ public class AccountController : Controller
         if (user is not null)
         {
             var token = await _users.GeneratePasswordResetTokenAsync(user);
-            var link = Url.Action(nameof(ResetPassword), "Account",
-                                  new { email = user.Email, token }, Request.Scheme)!;
+            var link = PublicLink(Url.Action(nameof(ResetPassword), "Account", new { email = user.Email, token })!);
 
-            await _email.SendAsync(user.Email!, "Reset your Fund-o password",
-                $"<p>Use the link below to choose a new password. It expires in 2 hours.</p>" +
-                $"<p><a href=\"{HtmlEncoder.Default.Encode(link)}\">Reset password</a></p>");
+            try
+            {
+                await _email.SendAsync(user.Email!, "Reset your Fund-o password",
+                    $"<p>Use the link below to choose a new password. It expires in 2 hours.</p>" +
+                    $"<p><a href=\"{HtmlEncoder.Default.Encode(link)}\">Reset password</a></p>");
+            }
+            catch (EmailDeliveryException)
+            {
+                // Already logged by the email service (without the link or any credentials).
+                // The answer below stays the same, so it never reveals whether the account exists.
+            }
         }
 
         // Always the same answer, whether or not the email exists.
@@ -145,6 +156,18 @@ public class AccountController : Controller
     private string FirstError() =>
         ModelState.Values.SelectMany(v => v.Errors).Select(e => e.ErrorMessage)
                   .FirstOrDefault(m => !string.IsNullOrWhiteSpace(m)) ?? "Check your details and try again.";
+
+    // Absolute link for an email. Built from the configured App:PublicBaseUrl, never from the request's
+    // Host header (which a client can forge). Outside Development that setting is required at startup;
+    // the request address is only a fallback for local testing.
+    private string PublicLink(string relativePath)
+    {
+        var baseUrl = string.IsNullOrWhiteSpace(_urls.PublicBaseUrl)
+            ? $"{Request.Scheme}://{Request.Host}"
+            : _urls.PublicBaseUrl;
+
+        return baseUrl.TrimEnd('/') + relativePath;
+    }
 
     // Only redirect to URLs on this site (prevents open-redirect attacks)
     private string SafeUrl(string? url) =>

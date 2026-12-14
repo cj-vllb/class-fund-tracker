@@ -16,13 +16,13 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261212090000_AddProfileFieldsAndGroupAcademicInfo";
+    public override string LastMigrationId => "20261214091638_AddNotificationPreferences";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
 #pragma warning disable 612, 618
         modelBuilder
-            .HasAnnotation("ProductVersion", "11.0.0")
+            .HasAnnotation("ProductVersion", "11.0.1")
             .HasAnnotation("Relational:MaxIdentifierLength", 128);
 
         SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
@@ -135,12 +135,12 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                     .HasMaxLength(50)
                     .HasColumnType("nvarchar(50)");
 
+                b.Property<string>("SecurityStamp")
+                    .HasColumnType("nvarchar(max)");
+
                 b.Property<string>("ShortDescription")
                     .HasMaxLength(300)
                     .HasColumnType("nvarchar(300)");
-
-                b.Property<string>("SecurityStamp")
-                    .HasColumnType("nvarchar(max)");
 
                 b.Property<bool>("TwoFactorEnabled")
                     .HasColumnType("bit");
@@ -526,6 +526,36 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("Notifications");
             });
 
+        modelBuilder.Entity("ClassFundTracker.Models.NotificationPreference", b =>
+            {
+                var notificationPreferenceId = b.Property<int>("NotificationPreferenceId")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("int");
+
+                SqlServerPropertyBuilderExtensions.UseIdentityColumn(notificationPreferenceId);
+
+                b.Property<int>("GroupMemberId")
+                    .HasColumnType("int");
+
+                b.Property<bool>("IsEnabled")
+                    .HasColumnType("bit");
+
+                b.Property<string>("Type")
+                    .IsRequired()
+                    .HasMaxLength(40)
+                    .HasColumnType("nvarchar(40)");
+
+                b.Property<DateTime>("UpdatedAt")
+                    .HasColumnType("datetime2");
+
+                b.HasKey("NotificationPreferenceId");
+
+                b.HasIndex("GroupMemberId", "Type")
+                    .IsUnique();
+
+                b.ToTable("NotificationPreferences");
+            });
+
         modelBuilder.Entity("ClassFundTracker.Models.Obligation", b =>
             {
                 var obligationId = b.Property<int>("ObligationId")
@@ -904,6 +934,17 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                 b.Navigation("Group");
 
                 b.Navigation("User");
+            });
+
+        modelBuilder.Entity("ClassFundTracker.Models.NotificationPreference", b =>
+            {
+                b.HasOne("ClassFundTracker.Models.GroupMember", "GroupMember")
+                    .WithMany()
+                    .HasForeignKey("GroupMemberId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.Navigation("GroupMember");
             });
 
         modelBuilder.Entity("ClassFundTracker.Models.Obligation", b =>

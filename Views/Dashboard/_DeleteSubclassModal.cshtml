@@ -1,0 +1,59 @@
+@model SubclassDetailsViewModel
+@{
+    // Admin View only. Two separate choices, each with its own form and button (see DashboardController.SubclassDelete.cs).
+    var payments = Model.RecordContributionCount;
+    var entries = Model.RecordTransactionCount;
+    string Plural(int n, string one, string many) => n == 1 ? $"1 {one}" : $"{n} {many}";
+}
+
+<dialog id="delete-subclass-modal" class="db-modal sd-modal" aria-labelledby="delete-subclass-title">
+    <div class="db-modal-form">
+        <div class="db-modal-head">
+            <h2 id="delete-subclass-title" class="db-modal-title">Delete Subclass</h2>
+            <button type="button" class="db-modal-close" data-close-modal aria-label="Close">@await Html.PartialAsync("~/Views/Group/_Icon.cshtml", "close")</button>
+        </div>
+
+        <div class="db-modal-body">
+            <p class="sd-intro">
+                Choose what happens to <strong>@Model.Name</strong>. It has
+                <strong>@Plural(payments, "payment", "payments")</strong> and
+                <strong>@Plural(entries, "ledger entry", "ledger entries")</strong>.
+            </p>
+
+            @if (!Model.IsArchived)
+            {
+                <section class="sd-option" aria-labelledby="sd-keep-title">
+                    <h3 id="sd-keep-title" class="sd-option-title">Option A: Remove subclass, keep financial history</h3>
+                    <ul class="sd-points">
+                        <li>It is removed from the subclass list and can't take new payments.</li>
+                        <li>Its payments and ledger entries are <strong>kept</strong>. The group's total funds, the ledger and the
+                            summary still include the money it collected; nothing is counted twice.</li>
+                        <li>It appears as &ldquo;archived&rdquo; in the ledger filter and the summary.</li>
+                    </ul>
+                    @if (Model.PendingCount > 0)
+                    {
+                        <p class="sd-blocked">@Plural(Model.PendingCount, "payment is", "payments are") waiting for approval.
+                            Approve or reject @(Model.PendingCount == 1 ? "it" : "them") first.</p>
+                    }
+                    <form asp-controller="Dashboard" asp-action="DeleteSubclass" asp-route-id="@Model.FundId" method="post" data-submit-once>
+                        <input type="hidden" name="mode" value="archive" />
+                        <button type="submit" class="db-action" disabled="@(Model.PendingCount > 0)">Remove and keep history</button>
+                    </form>
+                </section>
+            }
+
+            <partial name="_SubclassPermanentDelete" model="@(new SubclassPermanentDeleteViewModel
+            {
+                FundId = Model.FundId,
+                Name = Model.Name,
+                PaymentCount = payments,
+                LedgerEntryCount = entries,
+                Title = Model.IsArchived ? "Delete subclass and all of its records" : "Option B: Delete subclass and all of its records"
+            })" />
+        </div>
+
+        <div class="db-modal-foot">
+            <button type="button" class="db-pill" data-close-modal>Cancel</button>
+        </div>
+    </div>
+</dialog>

@@ -1,3 +1,20 @@
+// Peso amounts typed by users: "1000", "1,000", "10,500.50". A comma is ONLY a thousands separator and must be
+// placed correctly ("1,00" or "1,5" are rejected). Same rule as Services/MoneyInput.cs, which checks again on the server.
+window.FundoMoney = {
+    pattern: /^(?:[1-9][0-9]{0,2}(?:,[0-9]{3})+|[0-9]+)?(?:\.[0-9]+)?$/,
+    // The number, or NaN when the text is not a well-formed amount.
+    parse: function (text) {
+        var t = String(text == null ? '' : text).trim();
+        if (!/[0-9]/.test(t) || !this.pattern.test(t)) return NaN;
+        return parseFloat(t.replace(/,/g, ''));
+    },
+    decimals: function (text) {
+        var t = String(text == null ? '' : text).trim();
+        var dot = t.indexOf('.');
+        return dot < 0 ? 0 : t.length - dot - 1;
+    }
+};
+
 (function () {
     'use strict';
 

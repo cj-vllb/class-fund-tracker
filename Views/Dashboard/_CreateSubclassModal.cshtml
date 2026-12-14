@@ -55,14 +55,14 @@
             <div class="db-field-row">
                 <div class="db-field">
                     <label asp-for="TargetAmount" class="db-label"></label>
-                    <input asp-for="TargetAmount" class="db-input" type="number" inputmode="decimal" step="0.01" min="0.01" autocomplete="off" />
+                    <input asp-for="TargetAmount" class="db-input" type="text" inputmode="decimal" placeholder="e.g. 10,000" autocomplete="off" />
                     <span class="db-optional">(Optional)</span>
                     <span asp-validation-for="TargetAmount" class="db-error"></span>
                 </div>
 
                 <div class="db-field">
                     <label asp-for="AmountPerMember" class="db-label"></label>
-                    <input asp-for="AmountPerMember" class="db-input" type="number" inputmode="decimal" step="0.01" min="0.01" autocomplete="off" />
+                    <input asp-for="AmountPerMember" class="db-input" type="text" inputmode="decimal" placeholder="e.g. 50 or 1,000" autocomplete="off" />
                     <span class="db-optional">Members can't pay until this is set.</span>
                     <span asp-validation-for="AmountPerMember" class="db-error"></span>
                 </div>

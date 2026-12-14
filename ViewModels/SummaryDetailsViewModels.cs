@@ -75,6 +75,37 @@ public class ClassDetailsViewModel
 
     // Owners and Admins only.
     public bool CanEdit { get; set; }
+
+    // The signed-in user's own notification choices for this group (every member has these).
+    public NotificationSettingsViewModel NotificationSettings { get; set; } = new();
+}
+
+// The Notification Settings panel on the Details page: only the categories this person can receive.
+public class NotificationSettingsViewModel
+{
+    public int GroupId { get; set; }
+    public List<NotificationSettingItemViewModel> Items { get; set; } = new();
+
+    // False while every switch is still at its default (nothing stored).
+    public bool IsCustomized { get; set; }
+}
+
+public class NotificationSettingItemViewModel
+{
+    public string Key { get; set; } = string.Empty;
+    public string Label { get; set; } = string.Empty;
+    public string Description { get; set; } = string.Empty;
+    public bool Enabled { get; set; }
+}
+
+// POST /Dashboard/SaveNotificationSettings
+// Categories = every category key that was on the form (hidden inputs); Enabled = the ticked ones.
+// Sending both lets the server tell "switched off" apart from "missing", and notice a stale form.
+public class SaveNotificationSettingsViewModel
+{
+    public int GroupId { get; set; }
+    public List<string>? Categories { get; set; }
+    public List<string>? Enabled { get; set; }
 }
 
 // Posted by details.js. Every value is re-validated on the server.

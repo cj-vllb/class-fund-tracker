@@ -43,9 +43,43 @@ namespace ClassFundTracker.ViewModels
         public decimal TotalFunds { get; set; }
     }
 
+    // Admin dashboard, "Archived Subclasses": a Subclass removed with its financial history kept.
+    // Every figure comes from the records that still exist; nothing here is stored.
+    public class ArchivedSubclassViewModel
+    {
+        public int FundId { get; set; }
+        public string Name { get; set; } = string.Empty;
+
+        // When it was archived (from the activity history); null if that entry can't be found.
+        public DateTime? ArchivedAt { get; set; }
+
+        // Approved payments into it (the money it collected).
+        public decimal Collected { get; set; }
+
+        // Income minus expenses recorded against it, the same figure as an active Subclass card's "Total Funds".
+        public decimal TotalFunds { get; set; }
+
+        // What "Delete permanently" would remove: all payments (any status) and ledger rows of this Subclass.
+        public int PaymentCount { get; set; }
+        public int LedgerEntryCount { get; set; }
+    }
+
+    // The "Delete permanently" form, shared by the Subclass page popup and the Archived Subclasses popups.
+    public class SubclassPermanentDeleteViewModel
+    {
+        public int FundId { get; set; }
+        public string Name { get; set; } = string.Empty;
+        public int PaymentCount { get; set; }
+        public int LedgerEntryCount { get; set; }
+        public string Title { get; set; } = "Delete subclass and all of its records";
+    }
+
     // Used by both the Admin and the Member dashboard.
     public class DashboardViewModel
     {
+        // Admin View only: Subclasses removed with their history kept (not part of Subclasses / SubclassCount).
+        public List<ArchivedSubclassViewModel> ArchivedSubclasses { get; set; } = new List<ArchivedSubclassViewModel>();
+
         // Admin View only: the group's active members, for the Create Subclass "Select Members" popup.
         public List<MemberPickRowViewModel> PickerMembers { get; set; } = new List<MemberPickRowViewModel>();
 
@@ -204,6 +238,13 @@ namespace ClassFundTracker.ViewModels
 
         // Contributions of this Subclass waiting for an admin decision (filled in Admin View only).
         public int PendingCount { get; set; }
+
+        // Admin View, Delete Subclass popup: all payments (any status) and ledger rows that belong to this Subclass.
+        public int RecordContributionCount { get; set; }
+        public int RecordTransactionCount { get; set; }
+
+        // Removed with "keep financial history": read-only, not listed, no new payments.
+        public bool IsArchived => Status == "Archived";
 
         // Income minus expenses recorded against this Subclass.
         public decimal TotalFunds { get; set; }

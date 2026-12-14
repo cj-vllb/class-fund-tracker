@@ -101,25 +101,39 @@ input[aria-invalid=true]{border-color:var(--err)}
 /* terms checkbox (required by registration) */
 .terms{position:relative;display:flex;gap:10px;align-items:flex-start;margin:2px 0 14px;font-size:12px;line-height:1.45;font-weight:500;color:#222;cursor:pointer}
 .terms.nudge{animation:pulse .9s 2}
+.terms a{color:inherit;font-weight:700;text-decoration:underline}
+.terms a:focus-visible{outline:2px solid #3b2a20;outline-offset:2px;border-radius:2px}
+.terms .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 @keyframes pulse{50%{background:#f3e2d2}}
 .terms input{position:absolute;opacity:0;width:0;height:0}
 .chk{flex:none;width:22px;height:22px;margin-top:-1px;border:1.5px solid #000;border-radius:5px;background:var(--box);display:grid;place-items:center;cursor:pointer;color:transparent;font-size:14px;font-weight:700}
 .terms input:checked+.chk{color:#3b2a20}
 .terms input:focus-visible+.chk{box-shadow:0 0 0 3px rgba(183,136,93,.55)}
 
-/* forgot-password dialog (PDF page 5) */
-.modal{position:fixed;inset:0;display:none;place-items:center;padding:20px;z-index:20}
+/* forgot-password dialog: the same card as Log in / Register (border, radius, offset shadow, type, inputs, .btn) */
+.modal{position:fixed;inset:0;display:none;place-items:center;padding:clamp(14px,3vh,40px) 16px clamp(52px,7vh,72px);overflow-y:auto;z-index:20;
+  background:rgba(251,235,219,.94)}
 .modal.open{display:grid}
-.dialog{width:min(592px,100%);margin:0;padding:48px clamp(24px,9vw,55px) 28px;background:var(--card);border:1px solid #222;font-family:'Open Sans',sans-serif;
-  box-shadow:0 18px 40px rgba(74,59,52,.18)}
-.dialog h2{margin:0 0 20px;font:700 20px/26px 'Open Sans',sans-serif;color:var(--title)}
-.dialog p{margin:0}
-.dialog>p{font-size:17px;line-height:24px;margin-bottom:20px}
-.dialog input{height:43px;border:3px solid #000;font:400 16px 'Open Sans',sans-serif}
-.dialog .err{font-family:'Open Sans',sans-serif}
-.dialog .row{display:flex;justify-content:flex-end;gap:6px;margin-top:6px}
-.dialog .btn{width:auto;min-width:100px;height:42px;margin:0;padding:0 18px;border:1.5px solid #000;border-radius:12px;font:400 17px 'Open Sans',sans-serif;letter-spacing:0;color:#fff;background:var(--tan)}
-.dialog .btn.ghost{background:var(--card);color:#000}
+.dialog{width:min(100%,522px);margin:0 76px 0 0;padding:clamp(26px,5vh,52px) 36px clamp(22px,4vh,40px);background:var(--card);border:3px solid #000;border-radius:22px;
+  box-shadow:-17px 25px 0 var(--sh1),-33px 50px 0 var(--sh2)}
+.dialog h2{margin:0;font:700 28px/36px 'Open Sans',sans-serif;color:#000;padding-left:10px}
+.dialog .sub{margin:clamp(8px,1.8vh,16px) 0 clamp(8px,1.6vh,14px)}
+.dialog .switch{margin-top:clamp(14px,3vh,28px)}
+.dialog .btn{margin-top:clamp(6px,1.4vh,12px)}
+
+/* explanatory text on the forgot / reset password cards */
+.sub:has(+ .hint){margin-bottom:clamp(8px,1.6vh,14px)}
+.hint{margin:0 0 clamp(14px,2.6vh,24px);font-size:14px;line-height:20px;color:#3d3d3d}
+.hint strong{font-weight:700;color:var(--ink);overflow-wrap:anywhere}
+
+/* Reset Password page: server-rendered validation (ASP.NET tag helpers) in the same look as the JS errors */
+span.err{display:block}
+input.input-validation-error{border-color:var(--err)}
+.err.form ul{list-style:none;margin:0;padding:0}
+.err.form.validation-summary-errors{margin:4px 0 14px}
+.validation-summary-valid{display:none}
+a.link{text-decoration:none}
+.switch a.link:hover,.switch a.link:focus-visible{text-decoration:underline}
 
 /* toast */
 .toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translate(-50%,30px);max-width:calc(100vw - 32px);background:#493324;color:#fff;padding:10px 18px;border-radius:12px;font-size:14px;opacity:0;pointer-events:none;transition:.25s;z-index:30}
@@ -143,6 +157,8 @@ input[aria-invalid=true]{border-color:var(--err)}
   .rowbetween{margin-bottom:12px}
   .switch{margin-top:14px}
   .panel-signup .switch{margin-top:10px}
+  .dialog{padding:24px 36px 22px;box-shadow:-10px 14px 0 var(--sh1),-20px 28px 0 var(--sh2)}
+  .dialog h2{font-size:26px;line-height:32px}
   .panel-signup input{height:40px}
   .terms{margin-bottom:8px}
 }
@@ -163,9 +179,13 @@ input[aria-invalid=true]{border-color:var(--err)}
   .remember,.link.gold,.switch{font-size:14px}
   .switch{margin-top:clamp(14px,3vh,36px)}
   .bar{padding:0 20px;height:clamp(36px,6vh,44px)}
+  .modal{padding:clamp(12px,3vh,26px) 16px 44px 30px}
+  .dialog{margin-right:0;padding:clamp(22px,4vh,44px) 22px clamp(20px,3.5vh,40px);border-radius:18px;box-shadow:-10px 14px 0 var(--sh1),-20px 28px 0 var(--sh2)}
+  .dialog h2{font-size:24px}
+  .hint{font-size:13px;line-height:19px}
 }
 @media (max-width:360px){
-  .stage{padding-left:28px;padding-right:10px}
+  .stage,.modal{padding-left:28px;padding-right:10px}
   .rowbetween{flex-wrap:wrap;height:auto}
 }
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}

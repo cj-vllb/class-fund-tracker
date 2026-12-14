@@ -102,6 +102,51 @@
     <p class="dt-hint">Only the owner and admins can edit these details.</p>
 }
 
+@* Notification Settings: the signed-in user's OWN choices for this group (members and admins alike).
+   Works without JavaScript (plain form posts); notification-settings.js saves through fetch instead. *@
+@{ var ns = Model.NotificationSettings; }
+<section class="dt-ns" aria-labelledby="dt-ns-title">
+    <div class="dt-head">
+        <h2 class="dt-title" id="dt-ns-title">Notification Settings</h2>
+    </div>
+    <p class="dt-ns-intro">
+        Choose which notifications you get for this group. These settings are yours only: they don't change
+        what anyone else receives. Turning a type off stops new ones; notifications you already have are kept.
+    </p>
+
+    <div class="gm-alert gm-alert-error" id="dt-ns-error" role="alert" hidden></div>
+
+    <form id="dt-ns-form" class="dt-ns-form" asp-controller="Dashboard" asp-action="SaveNotificationSettings" method="post">
+        <input type="hidden" name="GroupId" value="@ns.GroupId" />
+
+        <ul class="dt-ns-list">
+            @foreach (var item in ns.Items)
+            {
+                var inputId = "dt-ns-" + item.Key;
+                <li class="dt-ns-item">
+                    <input type="hidden" name="Categories" value="@item.Key" />
+                    <div class="dt-ns-text">
+                        <label class="dt-ns-label" for="@inputId">@item.Label</label>
+                        <p class="dt-ns-desc" id="@(inputId)-desc">@item.Description</p>
+                    </div>
+                    <input type="checkbox" role="switch" class="dt-ns-switch" id="@inputId" name="Enabled" value="@item.Key"
+                           checked="@item.Enabled" aria-describedby="@(inputId)-desc" />
+                </li>
+            }
+        </ul>
+
+        <p class="dt-ns-state" id="dt-ns-state" aria-live="polite">
+            @(ns.IsCustomized ? "You have changed some settings for this group." : "You are using the default settings: every notification is on.")
+        </p>
+
+        <div class="dt-ns-actions">
+            <button type="submit" class="dt-btn dt-btn-cancel dt-ns-restore" id="dt-ns-restore"
+                    asp-controller="Dashboard" asp-action="RestoreNotificationDefaults" data-busy-text="Restoring...">Restore Defaults</button>
+            <button type="submit" class="dt-btn dt-btn-save" id="dt-ns-save" data-busy-text="Saving...">Save Settings</button>
+        </div>
+    </form>
+</section>
+
 @section Modals {
     @if (Model.CanEdit)
     {
@@ -167,4 +212,5 @@
 
 @section Scripts {
     <script src="~/js/details.js" asp-append-version="true"></script>
+    <script src="~/js/notification-settings.js" asp-append-version="true"></script>
 }

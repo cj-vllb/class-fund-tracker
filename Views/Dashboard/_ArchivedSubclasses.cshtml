@@ -1,0 +1,47 @@
+@model DashboardViewModel
+@{
+    // Admin View: Subclasses removed with their financial history kept. Not part of the active list above.
+    // Every action re-checks the Owner/Admin role on the server (RestoreSubclass, DeleteSubclass).
+    var returnUrl = Url.Action("Index", "Dashboard", new { id = Model.GroupId }) + "#archived-subclasses";
+    // Dates are shown in Philippine time (UTC+8), like the rest of the app.
+    string Plural(int n, string one, string many) => n == 1 ? $"1 {one}" : $"{n} {many}";
+}
+
+<section id="archived-subclasses" class="db-archived" aria-labelledby="archived-subclasses-title">
+    <h2 id="archived-subclasses-title" class="db-section-title">Archived Subclasses <span class="db-archived-count">(@Model.ArchivedSubclasses.Count)</span></h2>
+    <p class="db-archived-intro">Removed from the list above, with their payments and ledger entries kept. They take no new payments.</p>
+
+    <ul class="db-archived-list">
+        @foreach (var a in Model.ArchivedSubclasses)
+        {
+            var nameId = "archived-name-" + a.FundId;
+            <li class="db-archived-row" aria-labelledby="@nameId">
+                <div class="db-archived-info">
+                    <span id="@nameId" class="db-archived-name">@a.Name</span>
+                    @if (a.ArchivedAt.HasValue)
+                    {
+                        <span class="db-archived-meta">Archived @a.ArchivedAt.Value.AddHours(8).ToString("MMM d, yyyy", System.Globalization.CultureInfo.InvariantCulture)</span>
+                    }
+                    <dl class="db-archived-figures">
+                        <div><dt>Collected</dt><dd>@DashboardFormat.Money(a.Collected)</dd></div>
+                        <div><dt>Total Funds</dt><dd>@DashboardFormat.Money(a.TotalFunds)</dd></div>
+                        <div><dt>Records</dt><dd>@Plural(a.PaymentCount, "payment", "payments"), @Plural(a.LedgerEntryCount, "ledger entry", "ledger entries")</dd></div>
+                    </dl>
+                </div>
+
+                <div class="db-archived-actions">
+                    <a class="db-pill" asp-controller="Dashboard" asp-action="Subclass" asp-route-id="@a.FundId"
+                       aria-label="View history of @a.Name">View History</a>
+                    <form class="db-inline-form" asp-controller="Dashboard" asp-action="RestoreSubclass" asp-route-id="@a.FundId" method="post"
+                          data-confirm="@("Restore " + a.Name + " to the subclass list? Its payments and ledger entries stay as they are, and it can take payments again.")"
+                          data-confirm-label="Restore">
+                        <input type="hidden" name="returnUrl" value="@returnUrl" />
+                        <button type="submit" class="db-action" aria-label="Restore @a.Name">Restore</button>
+                    </form>
+                    <button type="button" class="db-action db-action-danger" data-open-modal="delete-archived-@a.FundId"
+                            aria-label="Delete @a.Name permanently">Delete Permanently</button>
+                </div>
+            </li>
+        }
+    </ul>
+</section>

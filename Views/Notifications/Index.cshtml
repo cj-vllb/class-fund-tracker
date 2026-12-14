@@ -33,6 +33,27 @@
     .nt-pager a { color: var(--gm-navy); font-weight: 600; }
     .nt-item > span:first-child { min-width: 0; flex: 1 1 auto; }
     .nt-title, .nt-message { overflow-wrap: break-word; }
+    /* Each row: the notification (opens it) and, beside it, its own delete button. */
+    .nt-row { display: flex; align-items: stretch; gap: var(--ui-sp-2, 8px); }
+    .nt-row .nt-open { flex: 1 1 auto; min-width: 0; }
+    .nt-row .nt-item { height: 100%; }
+    .nt-del {
+        flex: none; display: flex; align-items: center; justify-content: center; width: 44px; padding: 0; border: 0;
+        border-radius: var(--ui-r-card, 16px); background: var(--gm-card); color: #3b4452; cursor: pointer;
+    }
+    .nt-del .gm-icon { width: 14px; height: 14px; }
+    .nt-del:hover { background: var(--gm-input-border); color: #000; }
+    .nt-del:focus-visible { outline: 3px solid var(--gm-blue); outline-offset: 2px; }
+    .nt-actions { display: flex; align-items: center; gap: var(--ui-sp-2, 8px); flex-wrap: wrap; }
+    .nt-markall.is-danger { color: #d92d20; }
+    .nt-confirm {
+        display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+        margin-bottom: var(--ui-sp-4, 16px); padding: var(--ui-sp-3, 12px) var(--ui-sp-4, 16px);
+        border-radius: var(--ui-r-card, 16px); background: #fff; border-left: 6px solid #d92d20; font-size: var(--ui-fs-sm, .875rem);
+    }
+    .nt-confirm[hidden], .nt-empty[hidden], [data-nt-when-any][hidden] { display: none; }
+    .nt-confirm p { margin: 0; }
+    .nt-confirm-actions { display: flex; gap: var(--ui-sp-2, 8px); }
     @@media (max-width: 520px) {
         .nt-head { flex-wrap: wrap; }
         .nt-item { flex-direction: column; gap: 4px; }
@@ -44,30 +65,44 @@
     <h1 class="gm-title is-bold is-caps">Notifications</h1>
 </div>
 
-<section class="nt-panel" aria-label="Your notifications">
-    @if (Model.Items.Count == 0)
+@{
+    var here = $"{Context.Request.PathBase}{Context.Request.Path}{Context.Request.QueryString}";
+}
+@* data-nt-scope="page": the delete script in the bell component (Views/Shared/Components/ProfileMenu) updates this list in place. *@
+<section class="nt-panel" aria-label="Your notifications" data-nt-scope="page">
+    <p class="nt-empty" data-nt-empty hidden="@(Model.Items.Count > 0)">You have no notifications yet. Updates about your groups will show up here.</p>
+    @if (Model.Items.Count > 0)
     {
-        <p class="nt-empty">You have no notifications yet. Updates about your groups will show up here.</p>
-    }
-    else
-    {
-        <div class="nt-head">
-            <p class="nt-count">@(Model.UnreadCount == 0 ? "You're all caught up." : $"{Model.UnreadCount} unread")</p>
-            @if (Model.UnreadCount > 0)
-            {
-                <form class="nt-form" method="post" asp-controller="Notifications" asp-action="MarkAllRead">
-                    <input type="hidden" name="returnUrl" value="@($"{Context.Request.PathBase}{Context.Request.Path}{Context.Request.QueryString}")" />
-                    <button type="submit" class="nt-markall">Mark all as read</button>
-                </form>
-            }
+        <div class="nt-head" data-nt-when-any>
+            <p class="nt-count" tabindex="-1" data-nt-count data-nt-title>@(Model.UnreadCount == 0 ? "You're all caught up." : $"{Model.UnreadCount} unread")</p>
+            <div class="nt-actions">
+                @if (Model.UnreadCount > 0)
+                {
+                    <form class="nt-form" method="post" asp-controller="Notifications" asp-action="MarkAllRead" data-nt-markall>
+                        <input type="hidden" name="returnUrl" value="@here" />
+                        <button type="submit" class="nt-markall">Mark all as read</button>
+                    </form>
+                }
+                <button type="button" class="nt-markall is-danger" data-nt-ask-all>Delete all</button>
+            </div>
         </div>
 
-        <ul class="nt-list">
+        @* Delete all asks first. *@
+        <div class="nt-confirm" data-nt-confirm hidden>
+            <p>Delete all of your notifications? This can't be undone. Your groups, payments and transactions are not affected.</p>
+            <form class="nt-form nt-confirm-actions" method="post" asp-controller="Notifications" asp-action="DeleteAll" data-nt-delete-all>
+                <input type="hidden" name="returnUrl" value="@here" />
+                <button type="button" class="nt-markall" data-nt-cancel>Cancel</button>
+                <button type="submit" class="nt-markall is-danger" data-nt-confirm-button>Delete all</button>
+            </form>
+        </div>
+
+        <ul class="nt-list" data-nt-list>
             @foreach (var item in Model.Items)
             {
-                <li>
+                <li class="nt-row" data-nt-id="@item.NotificationId">
                     @* Opening a notification marks it as read and goes to the page it is about. *@
-                    <form class="nt-form" method="post" asp-controller="Notifications" asp-action="Open" asp-route-id="@item.NotificationId">
+                    <form class="nt-form nt-open" method="post" asp-controller="Notifications" asp-action="Open" asp-route-id="@item.NotificationId">
                         <button type="submit" class="nt-item@(item.IsRead ? "" : " is-unread")">
                             <span>
                                 <span class="nt-title">@item.Title</span>
@@ -76,13 +111,18 @@
                             <time class="nt-time" datetime="@(item.CreatedAt.ToString("yyyy-MM-dd'T'HH:mm:ss'Z'"))">@NotificationFormat.TimeAgo(item.CreatedAt)</time>
                         </button>
                     </form>
+                    @* Its own form beside the notification, never inside it. *@
+                    <form class="nt-form" method="post" asp-controller="Notifications" asp-action="Delete" asp-route-id="@item.NotificationId" data-nt-delete>
+                        <input type="hidden" name="returnUrl" value="@here" />
+                        <button type="submit" class="nt-del" aria-label="Delete notification: @item.Title" title="Delete">@await Html.PartialAsync("~/Views/Group/_Icon.cshtml", "close")</button>
+                    </form>
                 </li>
             }
         </ul>
 
         @if (Model.TotalPages > 1)
         {
-            <nav class="nt-pager" aria-label="Notification pages">
+            <nav class="nt-pager" aria-label="Notification pages" data-nt-when-any>
                 @if (Model.Page > 1)
                 {
                     <a asp-controller="Notifications" asp-action="Index" asp-route-page="@(Model.Page - 1)">&laquo; Newer</a>
@@ -95,4 +135,5 @@
             </nav>
         }
     }
+    <p class="gm-visually-hidden" aria-live="polite" data-nt-live></p>
 </section>

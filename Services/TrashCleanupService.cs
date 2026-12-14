@@ -70,6 +70,7 @@ public class TrashCleanupService : BackgroundService
             {
                 // All foreign keys are Restrict, so children go first.
                 db.Notifications.RemoveRange(await db.Notifications.Where(n => n.GroupId == id).ToListAsync(ct));
+                db.NotificationPreferences.RemoveRange(await db.NotificationPreferences.Where(p => p.GroupMember.GroupId == id).ToListAsync(ct));
                 db.ActivityLogs.RemoveRange(await db.ActivityLogs.Where(l => l.GroupId == id).ToListAsync(ct));
                 db.GroupMembers.RemoveRange(await db.GroupMembers.Where(m => m.GroupId == id).ToListAsync(ct));
                 db.Groups.Remove(await db.Groups.FirstAsync(g => g.GroupId == id, ct));

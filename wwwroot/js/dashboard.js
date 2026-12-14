@@ -71,17 +71,18 @@
             };
 
             var raw = amount.value.trim();
-            var max = parseFloat(amount.getAttribute('max'));
+            var max = parseFloat(amount.getAttribute('data-max'));
+            var value = window.FundoMoney.parse(raw);   // "1,000.50" -> 1000.5; malformed -> NaN
             if (raw === '') {
                 result.amount.ok = false;
                 result.amount.required = 'Enter the amount you are paying.';
-            } else if (isNaN(parseFloat(raw)) || parseFloat(raw) <= 0) {
+            } else if (isNaN(value) || value <= 0) {
                 result.amount.ok = false;
-                result.amount.msg = 'Enter an amount greater than zero.';
-            } else if (!/^(\d+\.?\d{0,2}|\.\d{1,2})$/.test(raw)) {
+                result.amount.msg = 'Enter a valid amount greater than zero, e.g. 1,000 or 1,000.50.';
+            } else if (window.FundoMoney.decimals(raw) > 2) {
                 result.amount.ok = false;
                 result.amount.msg = 'Use at most two decimal places.';
-            } else if (!isNaN(max) && parseFloat(raw) > max + 0.000001) {
+            } else if (!isNaN(max) && value > max + 0.000001) {
                 result.amount.ok = false;
                 result.amount.msg = 'You can pay at most \u20B1' + max.toFixed(2) + ' more.';
             }
@@ -398,5 +399,15 @@
         }
 
         refresh();
+    });
+
+    // ---------- Delete Subclass popup ----------
+    // "Delete permanently" only works after its "I understand" box is ticked (the server checks this too).
+    document.querySelectorAll('[data-sd-confirm]').forEach(function (box) {
+        var button = box.form && box.form.querySelector('[data-sd-delete]');
+        if (!button) return;
+        var sync = function () { button.disabled = !box.checked; };
+        box.addEventListener('change', sync);
+        sync();
     });
 })();

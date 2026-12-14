@@ -1,0 +1,27 @@
+@model SubclassPermanentDeleteViewModel
+@{
+    // "Delete permanently" for one Subclass: used by the Subclass page popup and by each Archived Subclasses popup.
+    // Posts to DeleteSubclass (mode=permanent), which re-checks the admin role and the confirmation on the server.
+    string Plural(int n, string one, string many) => n == 1 ? $"1 {one}" : $"{n} {many}";
+    var titleId = "sd-delete-title-" + Model.FundId;
+}
+
+<section class="sd-option sd-option-danger" aria-labelledby="@titleId">
+    <h3 id="@titleId" class="sd-option-title">@Model.Title</h3>
+    <p class="sd-warning"><strong>Warning: this can't be undone.</strong></p>
+    <ul class="sd-points">
+        <li>Deletes <strong>@Plural(Model.PaymentCount, "payment", "payments")</strong> (including their proof images)
+            and <strong>@Plural(Model.LedgerEntryCount, "ledger entry", "ledger entries")</strong>.</li>
+        <li>Also deletes what each member owes for it and its member selection.</li>
+        <li>The group's total funds and summary will no longer include this money.</li>
+    </ul>
+    <form asp-controller="Dashboard" asp-action="DeleteSubclass" asp-route-id="@Model.FundId" method="post" data-submit-once>
+        <input type="hidden" name="mode" value="permanent" />
+        <label class="sd-confirm">
+            <input type="checkbox" class="db-check" name="confirmPermanent" value="true" data-sd-confirm />
+            <span>I understand that <strong>@Model.Name</strong> and all of its records will be deleted permanently.</span>
+        </label>
+        @* Enabled by dashboard.js once the box is ticked; the server also refuses without it. *@
+        <button type="submit" class="db-action db-action-danger" data-sd-delete>Delete permanently</button>
+    </form>
+</section>

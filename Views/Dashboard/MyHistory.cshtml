@@ -69,7 +69,8 @@
             <option value="none">No Record Group</option>
             @foreach (var fund in Model.Subclasses)
             {
-                <option value="@fund.Value">@fund.Label</option>
+                @* ?fund=<id> (e.g. from an archived Subclass page) opens the ledger already filtered to it. *@
+                <option value="@fund.Value" selected="@(Context.Request.Query["fund"] == fund.Value)">@fund.Label</option>
             }
         </select>
 
@@ -157,7 +158,7 @@
 
                     <div class="db-field">
                         <label class="db-label" for="hs-amount">Amount (₱)</label>
-                        <input class="db-input" id="hs-amount" name="Amount" inputmode="decimal" autocomplete="off" />
+                        <input class="db-input" id="hs-amount" name="Amount" type="text" inputmode="decimal" placeholder="e.g. 1,000 or 1,000.50" autocomplete="off" />
                         <span class="hs-required">*Required</span>
                         <span class="db-error" data-error-for="Amount"></span>
                         <span class="hs-warn" id="hs-warn" hidden></span>

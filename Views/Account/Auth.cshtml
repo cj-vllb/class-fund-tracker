@@ -233,7 +233,9 @@
                               role="presentation">✓</span>
 
                         <span>
-                            I agree to the Terms, Conditions and Policies of Fund-o.
+                            I agree to the Terms, Conditions and Policies of Fund-o, including the
+                            @* Opens in a new tab so the half-filled form is not lost. A link inside the label does not tick the box. *@
+                            <a href="@Url.Action("Privacy", "Home")" target="_blank" rel="noopener">Privacy Policy<span class="sr"> (opens in a new tab)</span></a>.
                         </span>
 
                     </label>
@@ -267,7 +269,8 @@
          id="modal"
          role="dialog"
          aria-modal="true"
-         aria-labelledby="mh">
+         aria-labelledby="mh"
+         aria-describedby="mh-d">
 
         <form class="dialog"
               id="fpForm"
@@ -277,12 +280,17 @@
 
             @Html.AntiForgeryToken()
 
-            <h2 id="mh">Reset password</h2>
+            <h2 id="mh">Forgot your password?</h2>
 
-            <p>Enter your email and we will send a reset link.</p>
+            <p class="sub">We'll email you a reset link.</p>
+
+            <p class="hint" id="mh-d">
+                Enter the email address you use to log in. If it belongs to a Fund-o account, we'll send a link
+                to choose a new password. The link expires in 2 hours, so check your inbox (and spam folder) soon.
+            </p>
 
             <div class="field">
-                <label class="sr" for="fe">Email</label>
+                <label for="fe">Email address</label>
 
                 <input id="fe"
                        name="Email"
@@ -293,21 +301,16 @@
                 <p class="err" id="fe-e" aria-live="polite"></p>
             </div>
 
-            <div class="row">
+            <button class="btn"
+                    id="fpBtn"
+                    type="submit">
+                SEND LINK
+            </button>
 
-                <button class="btn ghost"
-                        type="button"
-                        id="fpCancel">
-                    Cancel
-                </button>
-
-                <button class="btn"
-                        id="fpBtn"
-                        type="submit">
-                    Send link
-                </button>
-
-            </div>
+            <p class="switch">
+                Remembered it?
+                <button type="button" class="link" id="fpCancel">Back to log in</button>
+            </p>
 
         </form>
 

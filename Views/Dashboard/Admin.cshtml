@@ -31,7 +31,13 @@
 
 <partial name="_SubclassList" model="Model" />
 
+@if (Model.ArchivedSubclasses.Count > 0)
+{
+    <partial name="_ArchivedSubclasses" model="Model" />
+}
+
 @section Modals {
     @{ ViewData["PickerMembers"] = Model.PickerMembers; }
     <partial name="_CreateSubclassModal" model="createForm" />
+    <partial name="_ArchivedSubclassModals" model="Model" />
 }

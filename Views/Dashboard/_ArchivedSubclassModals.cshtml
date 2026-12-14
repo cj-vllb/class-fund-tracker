@@ -1,0 +1,27 @@
+@model DashboardViewModel
+@* One "Delete permanently" popup per archived Subclass (Admin dashboard), using the same form as the Subclass page. *@
+@foreach (var a in Model.ArchivedSubclasses)
+{
+    var titleId = "delete-archived-title-" + a.FundId;
+    <dialog id="delete-archived-@a.FundId" class="db-modal sd-modal" aria-labelledby="@titleId">
+        <div class="db-modal-form">
+            <div class="db-modal-head">
+                <h2 id="@titleId" class="db-modal-title">Delete Archived Subclass</h2>
+                <button type="button" class="db-modal-close" data-close-modal aria-label="Close">@await Html.PartialAsync("~/Views/Group/_Icon.cshtml", "close")</button>
+            </div>
+            <div class="db-modal-body">
+                <p class="sd-intro">Delete <strong>@a.Name</strong> and its whole history. To keep the history, close this and leave it archived.</p>
+                <partial name="_SubclassPermanentDelete" model="@(new SubclassPermanentDeleteViewModel
+                {
+                    FundId = a.FundId,
+                    Name = a.Name,
+                    PaymentCount = a.PaymentCount,
+                    LedgerEntryCount = a.LedgerEntryCount
+                })" />
+            </div>
+            <div class="db-modal-foot">
+                <button type="button" class="db-pill" data-close-modal>Cancel</button>
+            </div>
+        </div>
+    </dialog>
+}

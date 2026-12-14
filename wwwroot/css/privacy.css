@@ -1,0 +1,31 @@
+/* Privacy Policy page (Views/Home/Privacy.cshtml, _AboutLayout). Layout only: colours come from the existing
+   --gm-* palette, sizes from the --ui-* tokens in ui-system.css. About-page text is centred; a policy reads
+   better left-aligned in one comfortable column. */
+.pv { max-width: 760px; margin: 0 auto; text-align: left; font-size: var(--ui-fs-md, .9375rem); line-height: 1.6; }
+.pv-head { text-align: center; margin-bottom: var(--ui-sp-5, 24px); }
+.pv-title { margin-bottom: var(--ui-sp-2, 8px); }
+.pv-updated { margin: 0 0 var(--ui-sp-4, 16px); color: var(--gm-muted); font-size: var(--ui-fs-sm, .875rem); }
+.pv-lead { margin: 0; text-align: left; }
+
+.pv-toc {
+    margin: 0 0 var(--ui-sp-5, 24px); padding: var(--ui-sp-3, 12px) var(--ui-sp-5, 24px);
+    background: var(--gm-card); border-radius: var(--ui-r-card, 16px);
+}
+.pv-toc-title { margin: 0 0 var(--ui-sp-1, 4px); font-weight: 700; }
+.pv-toc ol { margin: 0; padding-left: 1.4em; columns: 2; column-gap: var(--ui-sp-6, 32px); }
+.pv-toc li { break-inside: avoid; }
+
+.pv-section { padding-top: var(--ui-sp-2, 8px); scroll-margin-top: var(--ui-sp-4, 16px); }
+.pv-h2 { margin: var(--ui-sp-5, 24px) 0 var(--ui-sp-2, 8px); font-size: var(--ui-fs-lg, 1.0625rem); font-weight: 700; }
+.pv p { margin: 0 0 var(--ui-sp-3, 12px); }
+.pv ul { margin: 0 0 var(--ui-sp-3, 12px); padding-left: 1.3em; }
+.pv li { margin-bottom: var(--ui-sp-1, 4px); }
+.pv li ul { margin: var(--ui-sp-1, 4px) 0 0; }
+.pv a { color: inherit; font-weight: 600; }
+.pv a:focus-visible { outline: 3px solid var(--gm-blue); outline-offset: 2px; border-radius: 4px; }
+.pv-note { color: var(--gm-muted); font-size: var(--ui-fs-sm, .875rem); }
+
+@media (max-width: 640px) {
+    .pv-toc ol { columns: 1; }
+    .pv-toc { padding: var(--ui-sp-3, 12px) var(--ui-sp-4, 16px); }
+}

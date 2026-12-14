@@ -12,8 +12,6 @@ namespace ClassFundTracker.ViewComponents;
 // Use it in a layout with:  @await Component.InvokeAsync("ProfileMenu")
 public class ProfileMenuViewComponent : ViewComponent
 {
-    private const int DropdownCount = 6;
-
     private readonly UserManager<ApplicationUser> _users;
     private readonly NotificationService _notifications;
 
@@ -39,7 +37,7 @@ public class ProfileMenuViewComponent : ViewComponent
 
         var recent = await visible
             .OrderByDescending(n => n.CreatedAt).ThenByDescending(n => n.NotificationId)
-            .Take(DropdownCount)
+            .Take(NotificationFormat.DropdownCount)
             .Select(n => new NotificationItemViewModel
             {
                 NotificationId = n.NotificationId,

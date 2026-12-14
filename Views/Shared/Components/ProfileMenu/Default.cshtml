@@ -70,6 +70,50 @@
         .pf-bell-empty { overflow-wrap: break-word; }
         .pf-bell-foot { flex: none; }
     }
+    /* Rows: the item (opens it) and its own delete button side by side. Unread styling sits on the row. */
+    .pf-bell-row { display: flex; align-items: stretch; border-bottom: 1px solid #e8d5c3; }
+    .pf-bell-row .pf-bell-open { flex: 1 1 auto; min-width: 0; }
+    .pf-bell-row .pf-bell-item { height: 100%; border-bottom: 0; }
+    .pf-bell-row.is-unread { background: #f1dfcc; border-left: 4px solid #000; }
+    .pf-bell-row.is-unread .pf-bell-item { padding-left: 12px; }
+    .pf-bell-row.is-unread .pf-bell-item:hover { background: #ead2b9; }
+    .pf-bell-del {
+        flex: none; align-self: center; display: flex; align-items: center; justify-content: center;
+        width: 36px; height: 36px; margin-right: 6px; padding: 0; border: 0; border-radius: 50%;
+        background: transparent; color: var(--gm-muted); cursor: pointer; transition: var(--ui-trans, background-color .15s ease);
+    }
+    .pf-bell-del .gm-icon { width: 14px; height: 14px; }
+    .pf-bell-del:hover { background: #e8d5c3; color: #000; }
+    .pf-bell-del:focus-visible { outline: 3px solid #ba865d; outline-offset: -2px; }
+    .pf-bell-actions { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; justify-content: flex-end; }
+    .pf-bell-danger { color: #d92d20; }
+    .pf-bell-confirm { padding: 10px 16px; border-bottom: 1px solid #000; background: #f1dfcc; font-size: var(--ui-fs-sm, .875rem); }
+    .pf-bell-confirm[hidden], .pf-bell-list[hidden], .pf-bell-empty[hidden], [data-nt-ask-all][hidden] { display: none; }
+    .pf-bell-confirm-text { margin: 0 0 8px; }
+    .pf-bell-confirm-actions { display: flex; justify-content: flex-end; gap: 16px; }
+    .pf-sr { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+    /* Desktop: a narrower, denser dropdown. Phones keep their own layout (max-width: 640px above). Long messages are cut
+       to two lines here; the full text is in the item's tooltip, read in full by screen readers and shown on "View all". */
+    @@media (min-width: 641px) {
+        .pf-bell-panel { width: 300px; }
+        .pf-bell-head { padding: 8px 12px; }
+        .pf-bell-title { font-size: var(--ui-fs-sm, .875rem); }
+        .pf-bell-link { font-size: var(--ui-fs-xs, .75rem); }
+        .pf-bell-list { max-height: 312px; }
+        .pf-bell-item { padding: 7px 10px; }
+        .pf-bell-row.is-unread .pf-bell-item { padding-left: 8px; }
+        .pf-bell-item-title { font-size: var(--ui-fs-sm, .875rem); }
+        .pf-bell-item-text {
+            font-size: var(--ui-fs-label, .8125rem); line-height: 1.4;
+            display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden;
+        }
+        .pf-bell-item-time { margin-top: 2px; }
+        .pf-bell-del { width: 28px; height: 28px; margin-right: 4px; }
+        .pf-bell-del .gm-icon { width: 12px; height: 12px; }
+        .pf-bell-empty { padding: 12px; }
+        .pf-bell-confirm { padding: 8px 12px; font-size: var(--ui-fs-xs, .75rem); }
+        .pf-bell-foot { padding: 6px 12px; }
+    }
     @@media (max-width: 860px) {
         .pf-topright { gap: 8px; }
         .pf-bell { width: 36px; height: 36px; }
@@ -88,38 +132,69 @@
             }
         </button>
         <div class="pf-bell-panel" id="pf-bell-panel" role="region" aria-label="Notifications" hidden>
+            @* data-nt-scope: the delete script (bottom of this file) updates this panel; the Notifications page has its own scope. *@
+            <div data-nt-scope="bell">
             <div class="pf-bell-head">
-                <p class="pf-bell-title">Notifications</p>
-                @if (Model.UnreadCount > 0)
-                {
-                    <form class="pf-bell-form" asp-controller="Notifications" asp-action="MarkAllRead" method="post">
-                        <input type="hidden" name="returnUrl" value="@Model.ReturnUrl" />
-                        <button type="submit" class="pf-bell-link">Mark all as read</button>
-                    </form>
-                }
-            </div>
-            @if (Model.RecentNotifications.Count == 0)
-            {
-                <p class="pf-bell-empty">You're all caught up.</p>
-            }
-            else
-            {
-                <ul class="pf-bell-list">
-                    @foreach (var item in Model.RecentNotifications)
+                <p class="pf-bell-title" tabindex="-1" data-nt-title>Notifications</p>
+                <div class="pf-bell-actions">
+                    @if (Model.UnreadCount > 0)
                     {
-                        <li>
-                            @* Opening one marks it as read and goes to the page it is about. *@
-                            <form class="pf-bell-form" asp-controller="Notifications" asp-action="Open" asp-route-id="@item.NotificationId" method="post">
-                                <button type="submit" class="pf-bell-item@(item.IsRead ? "" : " is-unread")">
-                                    <span class="pf-bell-item-title">@item.Title</span>
-                                    <span class="pf-bell-item-text">@item.Message</span>
-                                    <span class="pf-bell-item-time">@NotificationFormat.TimeAgo(item.CreatedAt)</span>
-                                </button>
-                            </form>
-                        </li>
+                        <form class="pf-bell-form" asp-controller="Notifications" asp-action="MarkAllRead" method="post" data-nt-markall>
+                            <input type="hidden" name="returnUrl" value="@Model.ReturnUrl" />
+                            <button type="submit" class="pf-bell-link">Mark all as read</button>
+                        </form>
                     }
-                </ul>
-            }
+                    <button type="button" class="pf-bell-link pf-bell-danger" data-nt-ask-all hidden="@(Model.RecentNotifications.Count == 0)">Delete all</button>
+                </div>
+            </div>
+            @* Delete all asks first (inline, so it works inside the dropdown on every page). *@
+            <div class="pf-bell-confirm" data-nt-confirm hidden>
+                <p class="pf-bell-confirm-text">Delete all of your notifications? This can't be undone. Your groups, payments and transactions are not affected.</p>
+                <form class="pf-bell-form pf-bell-confirm-actions" asp-controller="Notifications" asp-action="DeleteAll" method="post" data-nt-delete-all>
+                    <input type="hidden" name="returnUrl" value="@Model.ReturnUrl" />
+                    <button type="button" class="pf-bell-link" data-nt-cancel>Cancel</button>
+                    <button type="submit" class="pf-bell-link pf-bell-danger" data-nt-confirm-button>Delete all</button>
+                </form>
+            </div>
+            <p class="pf-bell-empty" data-nt-empty hidden="@(Model.RecentNotifications.Count > 0)">You're all caught up.</p>
+            <ul class="pf-bell-list" data-nt-list hidden="@(Model.RecentNotifications.Count == 0)">
+                @foreach (var item in Model.RecentNotifications)
+                {
+                    <li class="pf-bell-row@(item.IsRead ? "" : " is-unread")" data-nt-id="@item.NotificationId">
+                        @* Opening one marks it as read and goes to the page it is about. *@
+                        <form class="pf-bell-form pf-bell-open" asp-controller="Notifications" asp-action="Open" asp-route-id="@item.NotificationId" method="post">
+                            <button type="submit" class="pf-bell-item" title="@item.Message">
+                                <span class="pf-bell-item-title">@item.Title</span>
+                                <span class="pf-bell-item-text">@item.Message</span>
+                                <span class="pf-bell-item-time">@NotificationFormat.TimeAgo(item.CreatedAt)</span>
+                            </button>
+                        </form>
+                        @* A separate form beside the item (never inside it), so deleting can't open it. *@
+                        <form class="pf-bell-form" asp-controller="Notifications" asp-action="Delete" asp-route-id="@item.NotificationId" method="post" data-nt-delete>
+                            <input type="hidden" name="returnUrl" value="@Model.ReturnUrl" />
+                            <button type="submit" class="pf-bell-del" aria-label="Delete notification: @item.Title" title="Delete">@await Html.PartialAsync(iconPartial, "close")</button>
+                        </form>
+                    </li>
+                }
+            </ul>
+            @* Used by the script to redraw the list after a deletion. "__id__" is replaced; text is set with textContent. *@
+            <template data-nt-template>
+                <li class="pf-bell-row" data-nt-id="">
+                    <form class="pf-bell-form pf-bell-open" asp-controller="Notifications" asp-action="Open" asp-route-id="__id__" method="post">
+                        <button type="submit" class="pf-bell-item">
+                            <span class="pf-bell-item-title"></span>
+                            <span class="pf-bell-item-text"></span>
+                            <span class="pf-bell-item-time"></span>
+                        </button>
+                    </form>
+                    <form class="pf-bell-form" asp-controller="Notifications" asp-action="Delete" asp-route-id="__id__" method="post" data-nt-delete>
+                        <input type="hidden" name="returnUrl" value="@Model.ReturnUrl" />
+                        <button type="submit" class="pf-bell-del" title="Delete">@await Html.PartialAsync(iconPartial, "close")</button>
+                    </form>
+                </li>
+            </template>
+            <p class="pf-sr" aria-live="polite" data-nt-live></p>
+            </div>
             <div class="pf-bell-foot">
                 <a asp-controller="Notifications" asp-action="Index">View all</a>
             </div>
@@ -145,6 +220,7 @@
             <span class="pf-menu-name" data-pf-name>@Model.FullName</span>
         </div>
         <a class="pf-menu-item" asp-controller="Profile" asp-action="Edit">Edit Profile</a>
+        <a class="pf-menu-item" asp-controller="Home" asp-action="Privacy">Privacy Policy</a>
         <form asp-controller="Account" asp-action="Logout" method="post" class="pf-menu-form">
             <button type="submit" class="pf-menu-item">Log Out</button>
         </form>
@@ -160,5 +236,153 @@
         panel.addEventListener('click', function (e) { e.stopPropagation(); });
         document.addEventListener('click', function () { setOpen(false); });
         document.addEventListener('keydown', function (e) { if (e.key === 'Escape') setOpen(false); });
+    })();
+
+    // Deleting notifications, in the bell AND on the Notifications page (both are marked with data-nt-scope).
+    // The forms also work without JavaScript (they post and come back); with it, the lists update in place.
+    (function () {
+        var bellScope = document.querySelector('[data-nt-scope="bell"]');
+        var pageScope = document.querySelector('[data-nt-scope="page"]');
+        var bell = document.getElementById('pf-bell');
+
+        function say(scope, text) {
+            var live = scope && scope.querySelector('[data-nt-live]');
+            if (live) { live.textContent = ''; setTimeout(function () { live.textContent = text; }, 50); }
+            if (window.FundoToast) window.FundoToast.show('success', text);
+        }
+
+        function updateBadge(data) {
+            if (!bell) return;
+            var badge = bell.querySelector('.pf-bell-badge');
+            if (data.unreadCount > 0) {
+                if (!badge) {
+                    badge = document.createElement('span');
+                    badge.className = 'pf-bell-badge';
+                    badge.setAttribute('aria-hidden', 'true');
+                    bell.appendChild(badge);
+                }
+                badge.textContent = data.badge;
+                bell.setAttribute('aria-label', 'Notifications, ' + data.unreadCount + ' unread');
+            } else {
+                if (badge) badge.remove();
+                bell.setAttribute('aria-label', 'Notifications');
+            }
+            document.querySelectorAll('[data-nt-markall]').forEach(function (f) { if (data.unreadCount === 0) f.hidden = true; });
+        }
+
+        // The bell always lists the newest few, so it is redrawn from the server's answer.
+        function redrawBell(data) {
+            if (!bellScope) return;
+            var list = bellScope.querySelector('[data-nt-list]');
+            var template = bellScope.querySelector('[data-nt-template]');
+            list.textContent = '';
+            data.recent.forEach(function (n) {
+                var row = template.content.firstElementChild.cloneNode(true);
+                row.setAttribute('data-nt-id', n.id);
+                if (!n.isRead) row.classList.add('is-unread');
+                row.querySelectorAll('form').forEach(function (f) {
+                    f.setAttribute('action', f.getAttribute('action').replace('__id__', encodeURIComponent(n.id)));
+                });
+                row.querySelector('.pf-bell-item').title = n.message;
+                row.querySelector('.pf-bell-item-title').textContent = n.title;
+                row.querySelector('.pf-bell-item-text').textContent = n.message;
+                row.querySelector('.pf-bell-item-time').textContent = n.timeAgo;
+                row.querySelector('.pf-bell-del').setAttribute('aria-label', 'Delete notification: ' + n.title);
+                list.appendChild(row);
+            });
+            var none = data.recent.length === 0;
+            list.hidden = none;
+            bellScope.querySelector('[data-nt-empty]').hidden = !none;
+            bellScope.querySelector('[data-nt-ask-all]').hidden = data.totalCount === 0;
+        }
+
+        // The page removes the deleted row(s); when its last row goes, it shows older ones or the empty state.
+        function updatePage(data, deletedId) {
+            if (!pageScope) return;
+            var rows = pageScope.querySelectorAll('[data-nt-list] [data-nt-id]');
+            rows.forEach(function (row) { if (deletedId === null || row.getAttribute('data-nt-id') === String(deletedId)) row.remove(); });
+            var count = pageScope.querySelector('[data-nt-count]');
+            if (count) count.textContent = data.unreadCount === 0 ? "You're all caught up." : data.unreadCount + ' unread';
+            if (!pageScope.querySelector('[data-nt-list] [data-nt-id]')) {
+                if (data.totalCount > 0) { window.location.reload(); return; }   // older notifications are on other pages
+                pageScope.querySelectorAll('[data-nt-when-any]').forEach(function (el) { el.hidden = true; });
+                pageScope.querySelector('[data-nt-empty]').hidden = false;
+            }
+        }
+
+        function focusAfter(scope, index) {
+            if (!scope) return;
+            var buttons = scope.querySelectorAll('[data-nt-list] .pf-bell-del, [data-nt-list] .nt-del');
+            var target = buttons[Math.min(index, buttons.length - 1)] || scope.querySelector('[data-nt-title]');
+            if (target) target.focus();
+        }
+
+        function send(form, done) {
+            var buttons = form.querySelectorAll('button');
+            buttons.forEach(function (b) { b.disabled = true; });
+            fetch(form.action, {
+                method: 'POST',
+                body: new FormData(form),
+                headers: { 'Accept': 'application/json' },
+                credentials: 'same-origin'
+            }).then(function (response) {
+                return response.json().catch(function () { return { success: false }; }).then(function (data) {
+                    if (!response.ok || !data.success) throw new Error(data.error || 'We could not delete that. Please try again.');
+                    done(data);
+                });
+            }).catch(function (error) {
+                buttons.forEach(function (b) { b.disabled = false; });
+                if (window.FundoToast) window.FundoToast.show('error', error.message); else window.alert(error.message);
+            });
+        }
+
+        document.addEventListener('submit', function (event) {
+            var form = event.target;
+            if (!(form instanceof HTMLFormElement) || !window.fetch) return;
+            var scope = form.closest('[data-nt-scope]');
+
+            if (form.hasAttribute('data-nt-delete')) {
+                event.preventDefault();
+                var row = form.closest('[data-nt-id]');
+                var id = row ? row.getAttribute('data-nt-id') : null;
+                var index = row ? Array.prototype.indexOf.call(row.parentNode.children, row) : 0;
+                send(form, function (data) {
+                    updateBadge(data);
+                    redrawBell(data);
+                    updatePage(data, id);
+                    focusAfter(scope, index);
+                    say(scope, 'Notification deleted.');
+                });
+            } else if (form.hasAttribute('data-nt-delete-all')) {
+                event.preventDefault();
+                send(form, function (data) {
+                    form.querySelectorAll('button').forEach(function (b) { b.disabled = false; });
+                    scope.querySelector('[data-nt-confirm]').hidden = true;
+                    updateBadge(data);
+                    redrawBell(data);
+                    updatePage(data, null);
+                    var title = scope.querySelector('[data-nt-title]');
+                    if (title) title.focus();
+                    say(scope, 'All notifications deleted.');
+                });
+            }
+        });
+
+        // "Delete all" first shows the confirmation; Cancel hides it again.
+        // Listened for on each scope, not on document: the bell panel stops clicks from bubbling past itself
+        // (so clicks inside it don't close it), and the bell's scope sits inside that panel.
+        [bellScope, pageScope].forEach(function (scope) {
+            if (!scope) return;
+            scope.addEventListener('click', function (event) {
+                var ask = event.target.closest('[data-nt-ask-all]');
+                var cancel = event.target.closest('[data-nt-cancel]');
+                if (!ask && !cancel) return;
+                var confirmBox = scope.querySelector('[data-nt-confirm]');
+                if (!confirmBox) return;
+                confirmBox.hidden = !!cancel;
+                if (ask) confirmBox.querySelector('[data-nt-confirm-button]').focus();
+                else scope.querySelector('[data-nt-ask-all]').focus();
+            });
+        });
     })();
 </script>

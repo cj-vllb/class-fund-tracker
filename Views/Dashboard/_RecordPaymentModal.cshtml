@@ -47,8 +47,8 @@
 
             <div class="db-field">
                 <label class="db-label" for="record-amount">Amount received (₱)</label>
-                <input id="record-amount" name="Amount" class="db-input@(amountError != null ? " has-error" : "")" type="number" inputmode="decimal"
-                       step="0.01" min="0.01" max="@maxAmount" placeholder="Enter amount" value="@form.Amount" autocomplete="off" required />
+                <input id="record-amount" name="Amount" class="db-input@(amountError != null ? " has-error" : "")" type="text" inputmode="decimal"
+                       placeholder="e.g. 1,000 or 1,000.50" value="@form.Amount" autocomplete="off" required />
                 <button type="button" class="db-link-button" data-fill-amount="record-amount" data-fill-value="@maxAmount">Fill the full remaining balance (@DashboardFormat.Money(Model.MaxRecordable))</button>
                 <span class="db-error" role="alert">@amountError</span>
             </div>
