@@ -11,6 +11,10 @@
 	<ItemGroup>
 		<PackageReference Include="MailKit" Version="5.1.0" />
 		<PackageReference Include="Microsoft.AspNetCore.Identity.EntityFrameworkCore" Version="11.0.1" />
+		<!-- Same 7.1.x line as Microsoft.Data.SqlClient 7.1.2, which EF Core 11.0.1 uses (8.x requires SqlClient 8). -->
+		<PackageReference Include="Microsoft.Data.SqlClient.Extensions.Azure" Version="7.1.2" />
+		<!-- Transitive (SqlClient / IdentityModel). Pinned to the patched version: <= 10.0.15 has GHSA-jhxf-6qff-p2jg. -->
+		<PackageReference Include="Microsoft.Bcl.Cryptography" Version="10.0.16" />
 		<PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="11.0.1">
 			<IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
 			<PrivateAssets>all</PrivateAssets>
