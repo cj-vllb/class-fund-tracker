@@ -14,7 +14,7 @@
   ·
   <a href="#key-features">Features</a>
   ·
-  <a href="#installation-and-local-setup">Local setup</a>
+  <a href="#technology-stack">Technology</a>
   ·
   <a href="#developers">Developers</a>
 </p>
@@ -74,12 +74,6 @@ class dues, event funds or project fees.
 - Password reset by email.
 - Profile with name, section, nickname, short description, position and profile picture.
 
-## Screenshots
-
-### Landing Page
-
-![Fund-o landing page](docs/screenshots/landing-page.png)
-
 ## Technology Stack
 
 | Area | Technology |
@@ -114,66 +108,6 @@ Money-changing operations run inside database transactions so that the payment, 
 the notifications are saved together or not at all. Schema changes are managed with EF Core migrations
 (`Migrations/`).
 
-## Installation and Local Setup
-
-### Prerequisites
-
-- [.NET 11 SDK](https://dotnet.microsoft.com/download)
-- SQL Server for local development (SQL Server Express, Developer edition or LocalDB)
-- Git
-- Optional: Visual Studio or Visual Studio Code
-
-### 1. Clone the repository
-
-```bash
-git clone https://github.com/cj-vllb/class-fund-tracker.git
-cd class-fund-tracker
-```
-
-### 2. Configure your local database connection
-
-Use your **own local** database. Keep your connection string out of Git by storing it in
-[user secrets](https://learn.microsoft.com/aspnet/core/security/app-secrets) (the project already has a
-`UserSecretsId`):
-
-```bash
-dotnet user-secrets set "ConnectionStrings:DefaultConnection" "Server=(localdb)\MSSQLLocalDB;Database=FundoDev;Trusted_Connection=True;TrustServerCertificate=True"
-```
-
-Adjust the server name for your machine. Never commit connection strings, and never point a local setup at the
-production database.
-
-### 3. Configure email (optional for development)
-
-In Development, email settings are optional. Without them, the app sends nothing and only logs that an email would
-have been sent. To test real password reset emails, set your own SMTP account in user secrets:
-
-```bash
-dotnet user-secrets set "Smtp:SenderEmail" "<your sender address>"
-dotnet user-secrets set "Smtp:Username" "<your SMTP username>"
-dotnet user-secrets set "Smtp:Password" "<your SMTP app password>"
-```
-
-Outside Development, the app requires complete `Smtp` settings and an https `App:PublicBaseUrl`, and refuses to start
-without them. In Azure these are provided as App Service settings, never in committed files.
-
-### 4. Create the local database schema
-
-The app does not create or migrate the database on startup. Apply the migrations to **your local database**:
-
-```bash
-dotnet tool restore
-dotnet ef database update
-```
-
-### 5. Run the application
-
-```bash
-dotnet run
-```
-
-Then open `http://localhost:5218`. Create an account through the normal Register page.
-
 ## Project Structure
 
 ```text
@@ -206,22 +140,21 @@ Fund-o was developed by **Group 9**. Roles are as stated on the app's About Us p
 
 | Name | Role | GitHub |
 |---|---|---|
-| Nance Drei D. Canlas | Backend developer, Scrum master | _To be added_ |
-| Natasha Dela Bajan | Frontend developer, web designer | _To be added_ |
-| Marc Laurence Jayan | Backend developer, Scrum master | _To be added_ |
 | Christian Jan Villalba | Backend and database developer | [@cj-vllb](https://github.com/cj-vllb) |
-| Marianne Criz Zaragoza | Frontend developer, analyst, technical writer | _To be added_ |
+| Marc Laurence Jayan | Backend developer, Scrum master | [@laurenceejayan-dotcom](https://github.com/laurenceejayan-dotcom) |
+| Nance Drei D. Canlas | Backend developer, Scrum master | [@Nancecanlas-git](https://github.com/Nancecanlas-git) |
+| Marianne Criz Zaragoza | Frontend developer, analyst, technical writer | [@mariannecrizzaragoza-commits](https://github.com/mariannecrizzaragoza-commits) |
+| Natasha Dela Bajan | Frontend developer, web designer | [@natshdelaa](https://github.com/natshdelaa) |
 
 ## Academic Information
 
 | | |
 |---|---|
 | Institution | Polytechnic University of the Philippines |
-| Section | _To be confirmed_ |
+| Section | BSCS 2-1 |
 | Group | Group 9 |
-| Subject | _To be confirmed_ |
+| Subject | Application Development and Emerging Technologies |
 | Project | Fund-o: Class Fund Management System |
-| Instructor | _To be confirmed_ |
 
 ## License and Academic Use
 
