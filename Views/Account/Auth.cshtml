@@ -8,7 +8,7 @@
     var loginInert = isSignup;
     var signupInert = !isSignup;
 
-    ViewData["Title"] = isSignup ? "Fund-o – Create an account" : "Fund-o – Log in";
+    ViewData["Title"] = isSignup ? "Register" : "Login";
 }
 
 <!DOCTYPE html>
@@ -17,7 +17,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 
-    <title>@ViewData["Title"]</title>
+    <partial name="_SiteHead" />
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="stylesheet"

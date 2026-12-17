@@ -200,3 +200,18 @@ a.link{text-decoration:none}
 .ui-pwreq li::before{content:"\25CB";display:inline-block;width:1.4em}
 .ui-pwreq li.is-met{color:#14532d}
 .ui-pwreq li.is-met::before{content:"\2713";font-weight:700}
+
+/* Email verification pages (Account/VerifyEmail, Account/ConfirmEmail): same card, plus a status badge */
+.verify h1{padding-left:0}
+.state{display:grid;place-items:center;width:56px;height:56px;margin:0 0 clamp(10px,2vh,18px);border:2px solid #000;border-radius:50%;background:var(--box) no-repeat center/26px}
+.state.mail{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23735640' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='5' width='18' height='14' rx='2'/%3E%3Cpath d='M3 7l9 6 9-6'/%3E%3C/svg%3E")}
+.state.good{background-color:#e3efe4;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%232e7d4f' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E")}
+.state.bad{background-color:#f6e0dc;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23b3261e' stroke-width='2.5' stroke-linecap='round'%3E%3Cpath d='M7 7l10 10M17 7L7 17'/%3E%3C/svg%3E")}
+.hint.small{font-size:13px;line-height:18px;color:#5b4636}
+.notice{margin:0 0 clamp(12px,2.2vh,20px);padding:10px 14px;border:1.5px solid var(--gold);border-radius:10px;background:#fbf1e6;font-size:14px;line-height:20px;color:var(--brand)}
+a.btn{text-decoration:none}
+a.btn:hover{color:#fff}
+@media (max-width:700px){
+  .state{width:48px;height:48px;background-size:22px}
+  .notice{font-size:13px;line-height:19px}
+}

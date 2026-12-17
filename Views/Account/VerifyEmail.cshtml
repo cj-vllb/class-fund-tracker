@@ -1,0 +1,115 @@
+@using ClassFundTracker.ViewModels
+@model VerifyEmailViewModel
+@{
+    Layout = null;
+    ViewData["Title"] = "Verify your email";
+
+    var hasEmail = !string.IsNullOrWhiteSpace(Model.Email);
+    var (heading, sub) = Model.Reason switch
+    {
+        VerifyEmailReason.Registered => ("Check your email", "One more step"),
+        VerifyEmailReason.LoginBlocked => ("Verify your email", "Verification required"),
+        _ => ("Verify your email", "Activate your account")
+    };
+}
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+
+    <partial name="_SiteHead" />
+
+    @* Same fonts and stylesheet as the Log in / Register page (Account/Auth). *@
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="stylesheet"
+          href="https://fonts.googleapis.com/css2?family=Livvic:wght@700&family=Montserrat:wght@400;500;700&family=Open+Sans:wght@400;700;800&family=Poppins:wght@700&display=swap">
+
+    <link rel="stylesheet" href="~/css/auth.css" asp-append-version="true">
+</head>
+
+<body>
+
+    <div id="auth">
+
+        <div class="bar" aria-hidden="true"><i></i><i></i><i></i></div>
+
+        <main class="stage">
+
+            <div class="shell">
+
+                @* Posts normally to AccountController.ResendVerification (the tag helper adds the antiforgery token). *@
+                <form class="panel verify"
+                      method="post"
+                      asp-controller="Account"
+                      asp-action="ResendVerification"
+                      aria-labelledby="vh"
+                      novalidate>
+
+                    <a class="brand" href="@Url.Action("Index", "Home")" aria-label="Fund-o home"><img src="@Url.Content("~/images/fund-o-logo.png")" alt="Fund-o" width="200" height="70"></a>
+
+                    <span class="state mail" aria-hidden="true"></span>
+
+                    <h1 id="vh">@heading</h1>
+
+                    <p class="sub">@sub</p>
+
+                    <p class="hint">
+                        @switch (Model.Reason)
+                        {
+                            case VerifyEmailReason.Registered:
+                                <text>Your account was created. We sent a verification link to
+                                    @if (hasEmail) { <strong>@Model.Email</strong> } else { <text>your email address</text> }.
+                                    Open it to activate your account, then log in.</text>
+                                break;
+                            case VerifyEmailReason.LoginBlocked:
+                                <text>You need to verify your email address before you can log in. Open the link we sent to
+                                    @if (hasEmail) { <strong>@Model.Email</strong> } else { <text>your email address</text> },
+                                    or send a new one below.</text>
+                                break;
+                            default:
+                                <text>Fund-o accounts must verify their email address before logging in. Enter the address you
+                                    registered with to get a new verification link.</text>
+                                break;
+                        }
+                    </p>
+
+                    <p class="hint small">The link expires in 24 hours. Can't find it? Check your spam or promotions folder.</p>
+
+                    @if (!string.IsNullOrEmpty(Model.Message))
+                    {
+                        <p class="notice" role="status">@Model.Message</p>
+                    }
+
+                    <div class="field">
+                        <label for="ve">Email address</label>
+
+                        <input id="ve"
+                               name="Email"
+                               type="email"
+                               value="@Model.Email"
+                               autocomplete="email"
+                               required
+                               aria-describedby="ve-e">
+
+                        <p class="err" id="ve-e" role="alert">@Model.Error</p>
+                    </div>
+
+                    <button class="btn" type="submit">RESEND LINK</button>
+
+                    <p class="switch">
+                        Already verified?
+                        <a class="link" href="@Url.Action("Auth", "Account")">Log in</a>
+                    </p>
+
+                </form>
+
+            </div>
+
+        </main>
+
+    </div>
+
+</body>
+</html>

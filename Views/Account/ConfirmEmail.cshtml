@@ -1,0 +1,110 @@
+@using ClassFundTracker.ViewModels
+@model ConfirmEmailViewModel
+@{
+    Layout = null;
+    var ok = Model.Status == ConfirmEmailStatus.Confirmed;
+    ViewData["Title"] = ok ? "Email verified" : "Verification link not valid";
+}
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    @* The address bar holds a one-time token: never pass it on to other sites. *@
+    <meta name="referrer" content="no-referrer">
+
+    <partial name="_SiteHead" />
+
+    @* Same fonts and stylesheet as the Log in / Register page (Account/Auth). *@
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="stylesheet"
+          href="https://fonts.googleapis.com/css2?family=Livvic:wght@700&family=Montserrat:wght@400;500;700&family=Open+Sans:wght@400;700;800&family=Poppins:wght@700&display=swap">
+
+    <link rel="stylesheet" href="~/css/auth.css" asp-append-version="true">
+</head>
+
+<body>
+
+    <div id="auth">
+
+        <div class="bar" aria-hidden="true"><i></i><i></i><i></i></div>
+
+        <main class="stage">
+
+            <div class="shell">
+
+                @if (ok)
+                {
+                    <section class="panel verify" aria-labelledby="ch">
+
+                        <a class="brand" href="@Url.Action("Index", "Home")" aria-label="Fund-o home"><img src="@Url.Content("~/images/fund-o-logo.png")" alt="Fund-o" width="200" height="70"></a>
+
+                        <span class="state good" aria-hidden="true"></span>
+
+                        <h1 id="ch">Email verified</h1>
+
+                        <p class="sub">You're all set</p>
+
+                        <p class="hint" role="status">
+                            Thanks for confirming your email address. Your Fund-o account is active, so you can log in now.
+                        </p>
+
+                        <a class="btn" href="@Url.Action("Auth", "Account")">LOG IN</a>
+
+                    </section>
+                }
+                else
+                {
+                    @* Expired, already replaced, edited or incomplete links all end here: Identity can't tell them apart. *@
+                    <form class="panel verify"
+                          method="post"
+                          asp-controller="Account"
+                          asp-action="ResendVerification"
+                          aria-labelledby="ch"
+                          novalidate>
+
+                        <a class="brand" href="@Url.Action("Index", "Home")" aria-label="Fund-o home"><img src="@Url.Content("~/images/fund-o-logo.png")" alt="Fund-o" width="200" height="70"></a>
+
+                        <span class="state bad" aria-hidden="true"></span>
+
+                        <h1 id="ch">Link not valid</h1>
+
+                        <p class="sub">We couldn't verify your email</p>
+
+                        <p class="hint" role="alert">
+                            This verification link has expired, was already used, or was not copied completely.
+                            Links work for 24 hours. If you already verified your email, just log in. Otherwise,
+                            enter your email address to get a new link.
+                        </p>
+
+                        <div class="field">
+                            <label for="ve">Email address</label>
+
+                            <input id="ve"
+                                   name="Email"
+                                   type="email"
+                                   autocomplete="email"
+                                   required>
+
+                            <p class="err" aria-hidden="true"></p>
+                        </div>
+
+                        <button class="btn" type="submit">SEND NEW LINK</button>
+
+                        <p class="switch">
+                            Already verified?
+                            <a class="link" href="@Url.Action("Auth", "Account")">Log in</a>
+                        </p>
+
+                    </form>
+                }
+
+            </div>
+
+        </main>
+
+    </div>
+
+</body>
+</html>

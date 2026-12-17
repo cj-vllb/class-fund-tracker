@@ -2,14 +2,14 @@
     // Choice page between the landing page and Log in / Register. Navigation only: it never reads or
     // changes the session, and Account/Auth still applies the normal rules (a signed-in user is sent on to the app).
     Layout = null;
-    ViewData["Title"] = "Get started";
+    ViewData["Title"] = "Get Started";
 }
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-    <title>@ViewData["Title"] - Fund-o</title>
+    <partial name="_SiteHead" />
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Livvic:wght@700;900&family=Nunito:wght@700&display=swap">

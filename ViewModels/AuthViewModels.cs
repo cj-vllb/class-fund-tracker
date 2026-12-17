@@ -40,6 +40,31 @@ public class ForgotPasswordViewModel
     public string Email { get; set; } = "";
 }
 
+public class ResendVerificationViewModel
+{
+    [Required(ErrorMessage = "Enter your email."), EmailAddress(ErrorMessage = "Enter a valid email.")]
+    public string Email { get; set; } = "";
+}
+
+// "Check your email" page shown after registering, after an unverified log-in, or after a resend.
+public enum VerifyEmailReason { None, Registered, LoginBlocked, Resent }
+
+public class VerifyEmailViewModel
+{
+    public string Email { get; set; } = "";
+    public VerifyEmailReason Reason { get; set; }
+    public string? Message { get; set; }
+    public string? Error { get; set; }
+}
+
+// Result of opening a verification link.
+public enum ConfirmEmailStatus { Confirmed, Invalid }
+
+public class ConfirmEmailViewModel
+{
+    public ConfirmEmailStatus Status { get; set; }
+}
+
 public class ResetPasswordViewModel
 {
     [Required, EmailAddress]

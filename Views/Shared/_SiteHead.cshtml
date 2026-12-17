@@ -1,0 +1,30 @@
+@* Shared <head> metadata for every layout and stand-alone page: tab title, favicons and share previews.
+   Values live in ViewModels/SiteBranding.cs. The page's own ViewData["Title"] becomes "Title | Fund-o". *@
+<title>@SiteBranding.PageTitle(ViewData["Title"] as string)</title>
+<meta name="description" content="@SiteBranding.Description" />
+<meta name="theme-color" content="#915a44" />
+
+<link rel="icon" href="~/favicon.ico" sizes="48x48" />
+<link rel="icon" type="image/png" sizes="32x32" href="~/images/icons/favicon-32x32.png" />
+<link rel="icon" type="image/png" sizes="192x192" href="~/images/icons/favicon-192x192.png" />
+<link rel="apple-touch-icon" sizes="180x180" href="~/apple-touch-icon.png" />
+
+@* Open Graph (Messenger, Facebook, Discord, LinkedIn, WhatsApp). Absolute production URLs only. *@
+<meta property="og:site_name" content="@SiteBranding.Name" />
+<meta property="og:type" content="website" />
+<meta property="og:title" content="@SiteBranding.SocialTitle" />
+<meta property="og:description" content="@SiteBranding.Description" />
+<meta property="og:url" content="@SiteBranding.ProductionUrl" />
+<meta property="og:image" content="@SiteBranding.SocialImageUrl" />
+<meta property="og:image:secure_url" content="@SiteBranding.SocialImageUrl" />
+<meta property="og:image:type" content="image/png" />
+<meta property="og:image:width" content="@SiteBranding.SocialImageWidth" />
+<meta property="og:image:height" content="@SiteBranding.SocialImageHeight" />
+<meta property="og:image:alt" content="@SiteBranding.SocialImageAlt" />
+
+@* Twitter / X *@
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content="@SiteBranding.SocialTitle" />
+<meta name="twitter:description" content="@SiteBranding.Description" />
+<meta name="twitter:image" content="@SiteBranding.SocialImageUrl" />
+<meta name="twitter:image:alt" content="@SiteBranding.SocialImageAlt" />

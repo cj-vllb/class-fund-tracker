@@ -62,10 +62,20 @@ builder.Services.AddIdentity<ApplicationUser, IdentityRole>(options =>
     options.Lockout.AllowedForNewUsers = true;
     options.Lockout.MaxFailedAccessAttempts = 5;
     options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(10);
+
+    // Email verification: nobody can sign in until they followed the link sent to their address
+    // (AccountController.ConfirmEmail sets EmailConfirmed). Verification links use their own 24-hour token provider.
+    options.SignIn.RequireConfirmedEmail = true;
+    options.Tokens.EmailConfirmationTokenProvider = EmailConfirmationTokenProviderOptions.ProviderName;
 })
 .AddEntityFrameworkStores<ApplicationDbContext>()
 .AddPasswordValidator<NoSpacePasswordValidator>()   // server-side: no spaces in passwords
-.AddDefaultTokenProviders();
+.AddDefaultTokenProviders()
+.AddTokenProvider<EmailConfirmationTokenProvider<ApplicationUser>>(EmailConfirmationTokenProviderOptions.ProviderName);
+
+// Limits how often verification emails can be sent (per address and per IP).
+builder.Services.AddMemoryCache();
+builder.Services.AddSingleton<VerificationEmailThrottle>();
 
 // Password reset token expiration
 builder.Services.Configure<DataProtectionTokenProviderOptions>(options =>

@@ -83,6 +83,7 @@ $('#loginCard').onsubmit = async e => {
   await busy($('#loginBtn'), 'loginCard', async () => {
     const d = await send(form, fd);
     if (d.success) { toast('Signed in. Redirecting…'); location.href = d.redirectUrl || '/'; }
+    else if (d.needsVerification) { toast(d.error); location.href = d.redirectUrl; }   // correct password, email not verified yet
     else { shake('#loginCard'); setErr('lp', d.error); toast(d.error, true); }
   });
 };
@@ -99,7 +100,7 @@ $('#signCard').onsubmit = async e => {
   const form = e.target, fd = new FormData(form);
   await busy($('#signBtn'), 'signCard', async () => {
     const d = await send(form, fd);
-    if (d.success) { toast('Account created. Redirecting…'); location.href = d.redirectUrl || '/'; }
+    if (d.success) { toast('Account created. Check your email to verify it.'); location.href = d.redirectUrl || '/'; }
     else { shake('#signCard'); $('#sform-e').textContent = d.error; toast(d.error, true); }
   });
 };
