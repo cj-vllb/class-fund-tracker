@@ -26,4 +26,13 @@
 		</PackageReference>
 	</ItemGroup>
 
+	<!-- The NUnit test project lives in tests/ inside this folder. Without these lines the web SDK's
+	     default globs would compile its .cs files (and its obj/ output) into the app and publish its files. -->
+	<ItemGroup>
+		<Compile Remove="tests\**" />
+		<Content Remove="tests\**" />
+		<EmbeddedResource Remove="tests\**" />
+		<None Remove="tests\**" />
+	</ItemGroup>
+
 </Project>
