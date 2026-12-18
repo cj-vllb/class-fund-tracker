@@ -347,14 +347,15 @@ public class GroupController : Controller
             return await ReshowListAsync("join", null, model);
         }
 
-        // Removed by the group's Owner or an Admin (DashboardController.RemoveMember): the join code no longer
-        // lets this person back in. Checked by the signed-in user's id, so only this group is affected.
-        // People who left on their own have no RemovedAt and can rejoin as before.
+        // Removed by the group's Owner or an Admin (DashboardController.RemoveMember) and the code has not been
+        // changed since: the code they knew doesn't let them back in. A new code (DashboardController.RegenerateJoinCode)
+        // clears RemovedAt for the group, so the new code works for them. Checked by the signed-in user's id, so only
+        // this group is affected. People who left on their own have no RemovedAt and can rejoin as before.
         if (membership?.RemovedAt != null)
         {
             ModelState.AddModelError(nameof(model.JoinCode),
-                "You were removed from this group by its owner or an admin, so you can't rejoin it with the join code. " +
-                "If you think this is a mistake, contact the group's owner.");
+                "You were removed from this group by its owner or an admin, so you can't rejoin it with this join code. " +
+                "If you should be let back in, ask the group's owner or an admin for a new code.");
             return await ReshowListAsync("join", null, model);
         }
 

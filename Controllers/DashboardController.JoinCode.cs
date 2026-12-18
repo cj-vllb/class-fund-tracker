@@ -13,8 +13,11 @@ public partial class DashboardController
     // REGENERATE JOIN CODE  (POST /Dashboard/RegenerateJoinCode/{groupId})
     // Owner or Admin of THIS group only, decided by the role in the database (never the Admin | Member view switch).
     // The group gets a new unique code; the old one stops working at once because GroupController.Join looks
-    // groups up by their current code. Memberships are not touched, and a removed member (GroupMember.RemovedAt)
-    // stays unable to rejoin whatever the code is. The details page calls this with fetch and gets JSON;
+    // groups up by their current code. Active memberships are not touched.
+    // Removed members: GroupMember.RemovedAt blocks them from rejoining with the code that existed when they were
+    // removed. A new code is the Owner/Admin's decision to let them in again, so the same save clears RemovedAt for
+    // this group's removed members: they can join with the NEW code (the old code no longer exists for anyone).
+    // Someone removed after this change is blocked again until the next new code. The details page calls this with fetch and gets JSON;
     // a plain form post (no JavaScript) is redirected back to the page with a message.
     // =====================================================================
     [HttpPost]
@@ -41,6 +44,24 @@ public partial class DashboardController
             return NotFound();
         }
 
+        // Removed members of THIS group only (tracked, so they are saved by the same SaveChanges as the new code:
+        // either both happen or neither). Rows are only updated, never deleted; the "Removed" activity log entries stay.
+        var removedMembers = await _db.GroupMembers
+            .Where(m => m.GroupId == id && m.RemovedAt != null)
+            .ToListAsync();
+        foreach (var removed in removedMembers)
+        {
+            removed.RemovedAt = null;
+        }
+
+        var details = "Changed the group's join code. The previous code no longer works.";
+        if (removedMembers.Count > 0)
+        {
+            details += removedMembers.Count == 1
+                ? " 1 removed member can rejoin with the new code."
+                : $" {removedMembers.Count} removed members can rejoin with the new code.";
+        }
+
         _db.ActivityLogs.Add(new ActivityLog
         {
             GroupId = id,
@@ -48,12 +69,13 @@ public partial class DashboardController
             Action = "Updated",
             EntityType = "Group",
             EntityId = id,
-            Details = "Changed the group's join code. The previous code no longer works.",
+            Details = details,
             CreatedAt = DateTime.UtcNow
         });
 
         // Groups.JoinCode is unique: if another request took the same code between the check and the save,
-        // the save fails and a fresh code is tried. The activity log row is saved once, with the code that sticks.
+        // the save fails and a fresh code is tried. The activity log row and the RemovedAt changes are saved once,
+        // with the code that sticks; if no code can be saved, none of them is.
         string? newCode = null;
         for (var attempt = 0; attempt < 3 && newCode == null; attempt++)
         {

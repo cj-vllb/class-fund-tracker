@@ -79,8 +79,8 @@ public partial class DashboardController
         target.IsActive = false;
         target.IsArchived = false;
         target.Role = GroupRoles.Member;
-        // Remembered on the membership row (never deleted), so GroupController.Join refuses this person's
-        // join code for this group from now on. Leaving voluntarily does not set it.
+        // Remembered on the membership row (never deleted), so GroupController.Join refuses this person for this
+        // group until an Owner/Admin creates a new join code (RegenerateJoinCode clears it). Leaving voluntarily does not set it.
         target.RemovedAt = now;
 
         _db.ActivityLogs.Add(new ActivityLog
