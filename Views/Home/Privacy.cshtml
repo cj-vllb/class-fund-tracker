@@ -3,11 +3,10 @@
     Layout = "_AboutLayout";
 
     // Everything below describes what the application actually does (see Models/, Controllers/, Services/).
-    // PROJECT OWNER TO CONFIRM before publishing: the contact address, who operates/hosts Fund-o, and the
-    // "last updated" date. Leave ContactEmail null until it is confirmed; the page then says so instead of
-    // showing an address that nobody reads.
-    const string LastUpdated = "December 14, 2026";
-    string? ContactEmail = null;
+    // PROJECT OWNER TO CONFIRM before publishing: who operates/hosts Fund-o and the "last updated" date.
+    // ContactEmail is the Fund-o team's confirmed address (also shown on the About us page).
+    const string LastUpdated = "December 18, 2026";
+    string? ContactEmail = "fundo.tracker@gmail.com";
 }
 
 @section Styles {
@@ -158,6 +157,8 @@
                 account; to ask for this, use the contact details below.</li>
             <li><strong>Leaving a group</strong> ends your access, but your payments and transactions stay in that group&rsquo;s records
                 so its accounts stay complete.</li>
+            <li><strong>Removal from a group:</strong> if the Owner or an Admin removes you from a group, Fund-o remembers this so you
+                can&rsquo;t rejoin that group with its join code. Leaving a group on your own does not have this effect.</li>
             <li><strong>Deleted groups</strong> go to the Owner&rsquo;s Trash and can be restored for 30 days. A group without any
                 financial records is then deleted automatically. A group with financial records is kept in Trash until the Owner
                 restores it or deletes it permanently; permanent deletion removes the group and all of its records, including
@@ -191,7 +192,9 @@
         <h2 class="pv-h2">10. Contact</h2>
         @if (!string.IsNullOrEmpty(ContactEmail))
         {
-            <p>For questions or requests about your privacy, email <a href="mailto:@ContactEmail">@ContactEmail</a>.</p>
+            <p>If you have questions or concerns about Fund-o, need help with your account, or want to make a privacy-related
+                request (such as a copy, correction or deletion of your information), email the Fund-o team at
+                <a href="mailto:@ContactEmail">@ContactEmail</a>.</p>
         }
         else
         {

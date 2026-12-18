@@ -5,6 +5,9 @@
     // The developers, in the order of the About Us design. Photos live in wwwroot/images/team/
     // (copied from the design references; the file names are the developers' usernames).
     // Key picks the photo's crop in about.css (.ab-photo-{Key}), because every photo is framed differently.
+    // The Fund-o team's contact address (the Privacy Policy shows the same one).
+    const string ContactEmail = "fundo.tracker@gmail.com";
+
     var developers = new[]
     {
         (Key: "canlas", Name: "Nance Drei D. Canlas", Photo: "canlas.jpeg",
@@ -20,41 +23,55 @@
     };
 }
 
-<section class="ab-intro" aria-labelledby="ab-title">
-    <p class="ab-kicker">About us</p>
-    @* "What Is" on one line, the Fund-o logo and "?" under it (as in the design). Screen readers hear "What Is Fund-o?". *@
-    <h1 id="ab-title" class="ab-title">
-        <span class="ab-title-line">What Is</span>
-        <span class="ab-title-brand">
-            <img class="ab-title-logo" src="~/images/fund-o-logo.png" alt="Fund-o" width="723" height="251" /><span class="ab-title-q">?</span>
-        </span>
-    </h1>
-    <p class="ab-text">
-        Fund-o is a collaborative tracking system designed for school organizations and students. It is made for
-        monitoring, recording, organizing group contributions, setting targets and showing loss or history of data.
-        It acts as a centralized web application for students with their respective groups where they can create a
-        class that is only visible to the students that are invited or has a class code to enter a class.
-    </p>
-</section>
+@* Layout follows references/about-us.png: everything on one cream panel, a centred "What Is Fund-o?" intro,
+   "Meet the Developer" with a tan card per developer, then contact details and the Privacy Policy link. *@
+<div class="ab-page">
+    <section class="ab-intro" aria-labelledby="ab-title">
+        <p class="ab-kicker">About us</p>
+        @* "What Is", the Fund-o logo and "?" on one line (wraps on narrow screens). Screen readers hear "What Is Fund-o?". *@
+        <h1 id="ab-title" class="ab-title">
+            <span class="ab-title-line">What Is</span>
+            <span class="ab-title-brand">
+                <img class="ab-title-logo" src="~/images/fund-o-logo.png" alt="Fund-o" width="723" height="251" /><span class="ab-title-q">?</span>
+            </span>
+        </h1>
+        <p class="ab-text">
+            Fund-o is a collaborative tracking system designed for school organizations and students. It is made for
+            monitoring, recording, organizing group contributions, setting targets and showing loss or history of data.
+            It acts as a centralized web application for students with their respective groups where they can create a
+            class that is only visible to the students that are invited or has a class code to enter a class.
+        </p>
+    </section>
 
-<section class="ab-devs" aria-labelledby="ab-devs-title">
-    <h2 id="ab-devs-title" class="ab-subtitle">Meet the Developer</h2>
+    <section class="ab-devs" aria-labelledby="ab-devs-title">
+        <h2 id="ab-devs-title" class="ab-subtitle">Meet the Developer</h2>
+        <p class="ab-lead">The student team from the Polytechnic University of the Philippines behind Fund-o.</p>
 
-    <ul class="ab-grid">
-        @foreach (var dev in developers)
-        {
-            <li class="ab-dev">
-                <img class="ab-photo ab-photo-@dev.Key" src="~/images/team/@dev.Photo" asp-append-version="true"
-                     alt="Photo of @dev.Name" width="96" height="96" />
-                <h3 class="ab-name">@dev.Name</h3>
-                @* U+2011 (non-breaking hyphen) keeps "Fund-O" on one line in narrow columns; it looks the same. *@
-                <p class="ab-bio">@dev.Bio.Replace("Fund-O", "Fund\u2011O")</p>
-            </li>
-        }
-    </ul>
-</section>
+        <ul class="ab-grid">
+            @foreach (var dev in developers)
+            {
+                <li class="ab-dev">
+                    <img class="ab-photo ab-photo-@dev.Key" src="~/images/team/@dev.Photo" asp-append-version="true"
+                         alt="Photo of @dev.Name" width="96" height="96" />
+                    <h3 class="ab-name">@dev.Name</h3>
+                    @* U+2011 (non-breaking hyphen) keeps "Fund-O" on one line in narrow columns; it looks the same. *@
+                    <p class="ab-bio">@dev.Bio.Replace("Fund-O", "Fund\u2011O")</p>
+                </li>
+            }
+        </ul>
+    </section>
 
-<section class="ab-privacy" aria-label="Privacy">
-    <p class="ab-privacy-text">Want to know how Fund-o handles your information?</p>
-    <a class="gm-btn ab-privacy-btn" asp-controller="Home" asp-action="Privacy">Privacy Policy</a>
-</section>
+    <section class="ab-contact" aria-labelledby="ab-contact-title">
+        <div class="ab-contact-card">
+            <h2 id="ab-contact-title" class="ab-contact-title">Contact us</h2>
+            <p class="ab-contact-text">
+                Have a question, a concern, or need help using Fund-o? Send the Fund-o team an email and we&rsquo;ll get back to you.
+            </p>
+            <a class="ab-contact-email" href="mailto:@ContactEmail">@ContactEmail</a>
+        </div>
+        <div class="ab-privacy">
+            <p class="ab-privacy-text">Want to know how Fund-o handles your information?</p>
+            <a class="gm-btn ab-privacy-btn" asp-controller="Home" asp-action="Privacy">Privacy Policy</a>
+        </div>
+    </section>
+</div>

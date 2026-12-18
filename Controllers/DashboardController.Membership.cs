@@ -74,10 +74,14 @@ public partial class DashboardController
         }
 
         var name = target.User.FullName;
+        var now = DateTime.UtcNow;
 
         target.IsActive = false;
         target.IsArchived = false;
         target.Role = GroupRoles.Member;
+        // Remembered on the membership row (never deleted), so GroupController.Join refuses this person's
+        // join code for this group from now on. Leaving voluntarily does not set it.
+        target.RemovedAt = now;
 
         _db.ActivityLogs.Add(new ActivityLog
         {
@@ -87,7 +91,7 @@ public partial class DashboardController
             EntityType = "Member",
             EntityId = target.GroupMemberId,
             Details = Truncate($"Removed {name} from the group.", 500),
-            CreatedAt = DateTime.UtcNow
+            CreatedAt = now
         });
 
         // The removed person can no longer open this group (so a notification to them would stay hidden).

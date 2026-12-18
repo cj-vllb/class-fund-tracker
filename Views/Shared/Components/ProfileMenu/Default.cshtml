@@ -240,7 +240,10 @@
 
     // Deleting notifications, in the bell AND on the Notifications page (both are marked with data-nt-scope).
     // The forms also work without JavaScript (they post and come back); with it, the lists update in place.
-    (function () {
+    // This script sits in the top bar, which layouts render BEFORE the page body, so the Notifications page's
+    // scope doesn't exist yet when it runs. Start once the document is parsed, or pageScope would be null and
+    // the page's list, counts and "Delete all" would never update without a reload.
+    function fundoNotificationDeletes() {
         var bellScope = document.querySelector('[data-nt-scope="bell"]');
         var pageScope = document.querySelector('[data-nt-scope="page"]');
         var bell = document.getElementById('pf-bell');
@@ -317,7 +320,11 @@
             if (target) target.focus();
         }
 
+        // One request per form at a time: a second click or Enter while it is being deleted does nothing.
+        // The row is only removed in done(), i.e. after the server confirmed the deletion.
         function send(form, done) {
+            if (form.getAttribute('data-nt-busy') === 'true') return;
+            form.setAttribute('data-nt-busy', 'true');
             var buttons = form.querySelectorAll('button');
             buttons.forEach(function (b) { b.disabled = true; });
             fetch(form.action, {
@@ -328,9 +335,11 @@
             }).then(function (response) {
                 return response.json().catch(function () { return { success: false }; }).then(function (data) {
                     if (!response.ok || !data.success) throw new Error(data.error || 'We could not delete that. Please try again.');
+                    form.removeAttribute('data-nt-busy');
                     done(data);
                 });
             }).catch(function (error) {
+                form.removeAttribute('data-nt-busy');
                 buttons.forEach(function (b) { b.disabled = false; });
                 if (window.FundoToast) window.FundoToast.show('error', error.message); else window.alert(error.message);
             });
@@ -384,5 +393,7 @@
                 else scope.querySelector('[data-nt-ask-all]').focus();
             });
         });
-    })();
+    }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', fundoNotificationDeletes);
+    else fundoNotificationDeletes();
 </script>

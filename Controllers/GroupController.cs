@@ -1,5 +1,4 @@
-﻿using System.Security.Cryptography;
-using ClassFundTracker.Data;
+﻿using ClassFundTracker.Data;
 using ClassFundTracker.Models;
 using ClassFundTracker.Services;
 using ClassFundTracker.ViewModels;
@@ -15,10 +14,6 @@ namespace ClassFundTracker.Controllers;
 [Authorize]
 public class GroupController : Controller
 {
-    // No 0/O or 1/I/L, so codes are easy to read aloud and type.
-    private const string JoinCodeAlphabet = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
-    private const int JoinCodeLength = 8;
-
     // The only pages an action may send the user back to (stops open redirects).
     private static readonly string[] ReturnPages = { "Index", "Archived", "Trash" };
 
@@ -349,6 +344,17 @@ public class GroupController : Controller
         if (membership != null && membership.IsActive)
         {
             ModelState.AddModelError(nameof(model.JoinCode), "You are already a member of this group.");
+            return await ReshowListAsync("join", null, model);
+        }
+
+        // Removed by the group's Owner or an Admin (DashboardController.RemoveMember): the join code no longer
+        // lets this person back in. Checked by the signed-in user's id, so only this group is affected.
+        // People who left on their own have no RemovedAt and can rejoin as before.
+        if (membership?.RemovedAt != null)
+        {
+            ModelState.AddModelError(nameof(model.JoinCode),
+                "You were removed from this group by its owner or an admin, so you can't rejoin it with the join code. " +
+                "If you think this is a mistake, contact the group's owner.");
             return await ReshowListAsync("join", null, model);
         }
 
@@ -773,25 +779,6 @@ public class GroupController : Controller
         return RedirectToAction(page);
     }
 
-    // Random (not sequential) code that does not exist yet.
-    private async Task<string> GenerateUniqueJoinCodeAsync()
-    {
-        for (var i = 0; i < 10; i++)
-        {
-            var chars = new char[JoinCodeLength];
-            for (var c = 0; c < chars.Length; c++)
-            {
-                chars[c] = JoinCodeAlphabet[RandomNumberGenerator.GetInt32(JoinCodeAlphabet.Length)];
-            }
-
-            var code = new string(chars);
-
-            if (!await _db.Groups.AnyAsync(g => g.JoinCode == code))
-            {
-                return code;
-            }
-        }
-
-        throw new InvalidOperationException("Could not generate a unique join code.");
-    }
+    // Random (not sequential) code that does not exist yet. Shared with DashboardController.RegenerateJoinCode.
+    private Task<string> GenerateUniqueJoinCodeAsync() => JoinCodeGenerator.GenerateUniqueAsync(_db);
 }

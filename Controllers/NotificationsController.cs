@@ -31,7 +31,10 @@ public class NotificationsController : Controller
     private string CurrentUserId => _userManager.GetUserId(User)!;
 
     // GET /Notifications  -> the "View all" page
+    // no-store: rows are deleted in place with fetch, so Back/Forward must ask the server again instead of
+    // showing a cached copy in which deleted notifications are still listed.
     [HttpGet]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
     public async Task<IActionResult> Index(int page = 1)
     {
         var visible = _notifications.VisibleTo(CurrentUserId).AsNoTracking();

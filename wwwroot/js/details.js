@@ -107,3 +107,68 @@
         });
     });
 })();
+
+// Class Details page: "Change code" popup (Owner/Admin in Admin View). Sends the form with fetch and shows the
+// new join code in place; the page is not reloaded. The server checks the real role again and answers with JSON.
+(function () {
+    'use strict';
+
+    var form = document.getElementById('dt-code-form');
+    var modal = document.getElementById('dt-code-modal');
+    var code = document.getElementById('gm-join-code');
+    if (!form || !modal || !code) return;
+
+    var submit = document.getElementById('dt-code-submit');
+    var errorBox = document.getElementById('dt-code-error');
+    var label = submit.textContent;
+    var busy = false;   // one request at a time: a second click while it runs does nothing
+
+    function showError(message) {
+        errorBox.textContent = message || '';
+        errorBox.hidden = !message;
+    }
+
+    // Cancel, backdrop click, Escape or success: start clean next time.
+    modal.addEventListener('close', function () { showError(''); });
+
+    form.addEventListener('submit', function (event) {
+        event.preventDefault();
+        if (busy) return;
+
+        busy = true;
+        showError('');
+        submit.disabled = true;
+        submit.textContent = submit.getAttribute('data-busy-text') || 'Changing...';
+
+        // The form carries the anti-forgery token the server checks.
+        fetch(form.action, {
+            method: 'POST',
+            body: new FormData(form),
+            credentials: 'same-origin',
+            headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' }
+        }).then(function (response) {
+            return response.json().then(function (body) {
+                return { ok: response.ok, body: body };
+            }, function () {
+                return { ok: false, body: null };
+            });
+        }).then(function (result) {
+            var body = result.body;
+            if (!result.ok || !body || body.success !== true || !body.joinCode) {
+                showError((body && body.error) || 'We couldn\u2019t change the join code. Please try again.');
+                return;
+            }
+
+            // The new code is only shown after the server saved it (textContent: never parsed as HTML).
+            code.textContent = body.joinCode;
+            modal.close();
+            if (window.FundoToast) window.FundoToast.show('success', body.message || 'Join code changed.');
+        }).catch(function () {
+            showError('We couldn\u2019t change the join code. Check your connection and try again.');
+        }).then(function () {
+            busy = false;
+            submit.disabled = false;
+            submit.textContent = label;
+        });
+    });
+})();

@@ -30,6 +30,8 @@
 }
 .dt-copy:hover { text-decoration: underline; }
 .dt-copy:focus-visible { outline: 3px solid var(--cr-brown, #ba865d); outline-offset: 2px; }
+.dt-copy.dt-code-change { margin-left: var(--ui-sp-4); color: #493324; }
+.dt-code-text { margin: 0 0 var(--ui-sp-2); line-height: 1.5; white-space: normal; }
 .dt-muted { color: var(--gm-muted); }
 .dt-hint { margin: 12px 0 0; max-width: 40rem; color: #5b6472; font-size: .9rem; }
 

@@ -82,7 +82,7 @@
                 @if (!string.IsNullOrEmpty(Model.JoinCode))
                 {
                     <code class="dt-code" id="gm-join-code">@Model.JoinCode</code>
-                    <button type="button" class="dt-copy" data-copy-target="gm-join-code">Copy</button>
+                    <button type="button" class="dt-copy" data-copy-target="gm-join-code">Copy</button><button type="button" class="dt-copy dt-code-change" data-open-modal="dt-code-modal" aria-haspopup="dialog">Change code</button>
                 }
                 else
                 {
@@ -204,6 +204,26 @@
                 <div class="dt-actions">
                     <button type="button" class="dt-btn dt-btn-cancel" data-close-modal>Cancel</button>
                     <button type="submit" class="dt-btn dt-btn-save" id="dt-save" data-busy-text="Saving...">Save</button>
+                </div>
+            </form>
+        </dialog>
+    }
+
+    @if (!string.IsNullOrEmpty(Model.JoinCode))
+    {
+        @* Change join code (opened by "Change code" beside the code): asks first. Shown only in Admin View; the server
+           checks the real Owner/Admin role again. Works as a plain form post too; details.js sends it with fetch instead. *@
+        <dialog id="dt-code-modal" class="gm-modal dt-modal" aria-labelledby="dt-code-title" aria-describedby="dt-code-text">
+            <form id="dt-code-form" class="dt-form" asp-controller="Dashboard" asp-action="RegenerateJoinCode" asp-route-id="@Model.GroupId" method="post">
+                <h2 id="dt-code-title" class="dt-modal-title">Change join code?</h2>
+                <div class="gm-alert gm-alert-error" id="dt-code-error" role="alert" hidden></div>
+                <p id="dt-code-text" class="dt-code-text">
+                    A new join code will be created and the current code will stop working right away. Anyone who
+                    hasn&rsquo;t joined yet will need the new code. Current members stay in the group.
+                </p>
+                <div class="dt-actions">
+                    <button type="button" class="dt-btn dt-btn-cancel" data-close-modal>Cancel</button>
+                    <button type="submit" class="dt-btn dt-btn-save" id="dt-code-submit" data-busy-text="Changing...">Change code</button>
                 </div>
             </form>
         </dialog>

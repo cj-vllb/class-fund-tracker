@@ -1,36 +1,64 @@
-/* About Us page (see the About Us design reference). Loaded after group.css; ui-system.css loads last. */
+/* About Us page (design reference: references/about-us.png). Loaded after group.css; ui-system.css loads last.
+   Fund-o palette: brown #915a44, dark brown #493324, cream #fbebdb (cards use a tan between cream and brown). */
 .ab-shell { display: grid; grid-template-columns: auto minmax(0, 1fr); height: var(--gm-topbar-h); }
 .ab-shell .gm-logo, .ab-shell .ab-topbar { grid-area: auto; }
-.ab-main { max-width: 1080px; margin: 0 auto; padding: 0 var(--ui-sp-5) var(--ui-sp-6); overflow-wrap: break-word; }
+.ab-main { max-width: 1180px; margin: 0 auto; padding: 0 var(--ui-sp-5) var(--ui-sp-6); overflow-wrap: break-word; }
+
+/* The whole About page sits on one cream panel (the Privacy page shares the layout but not this panel). */
+.ab-page {
+    --ab-brown: #915a44;
+    --ab-dark: #493324;
+    --ab-cream: #fbebdb;
+    --ab-card: #ead5c2;
+    padding: var(--ui-sp-5) var(--ui-sp-6) var(--ui-sp-6);
+    border-radius: var(--ui-r-banner); background: var(--ab-cream); color: var(--ab-dark);
+}
 
 /* ---------- What Is Fund-o? ---------- */
 .ab-intro { text-align: center; }
-.ab-kicker { margin: var(--ui-sp-1) 0 var(--ui-sp-1); font-size: var(--ui-fs-lg); }
-.ab-title { margin: 0 0 var(--ui-sp-3); font-size: 1.5rem; font-weight: var(--ui-fw-bold); line-height: var(--ui-lh-tight); }
-.ab-title-line { display: block; }
-.ab-title-brand { display: inline-flex; align-items: center; gap: 10px; margin-top: 2px; }
-.ab-title-logo { display: block; width: 132px; height: auto; }
-.ab-title-q { font-size: 2rem; line-height: 1; }
+.ab-kicker { margin: 0 0 var(--ui-sp-2); font-size: var(--ui-fs-lg); font-weight: var(--ui-fw-bold); }
+.ab-title {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px var(--ui-sp-3);
+    margin: 0 0 var(--ui-sp-4); font-size: var(--ui-fs-2xl); font-weight: var(--ui-fw-bold); line-height: var(--ui-lh-tight);
+}
+.ab-title-brand { display: inline-flex; align-items: center; gap: 6px; }
+.ab-title-logo { display: block; width: 150px; height: auto; }
+.ab-title-q { font-size: 2.2rem; line-height: 1; color: var(--ab-brown); }
 .ab-text {
-    max-width: 800px; margin: 0 auto; font-size: 1.05rem; line-height: 1.5;
-    text-align: justify; hyphens: auto;
+    max-width: 780px; margin: 0 auto; font-size: 1.05rem; line-height: 1.6;
+    text-align: center; text-wrap: pretty;
 }
 
 /* ---------- Meet the Developer ---------- */
-.ab-subtitle { margin: var(--ui-sp-5) 0 0; font-size: 1.35rem; font-weight: var(--ui-fw-bold); text-align: left; }
+.ab-devs { margin-top: var(--ui-sp-6); }
+.ab-subtitle { margin: 0; font-size: var(--ui-fs-xl); font-weight: var(--ui-fw-bold); line-height: var(--ui-lh-tight); }
+.ab-lead { margin: var(--ui-sp-2) 0 0; font-size: var(--ui-fs-md); color: var(--ab-brown); }
 
-/* Cards wrap and the last row stays centred (5 -> 3 + 2 -> 2 + 2 + 1 ...). */
+/* Five cards in a row on desktop, staggered up and down like the design. They wrap (and stop staggering) on
+   smaller screens; the last row stays centred. padding-bottom leaves room for the lowered cards and shadows. */
 .ab-grid {
-    list-style: none; margin: var(--ui-sp-4) 0 0; padding: 0;
-    display: flex; flex-wrap: wrap; justify-content: center; gap: var(--ui-sp-5) var(--ui-sp-4);
+    list-style: none; margin: var(--ui-sp-5) 0 0; padding: 0 0 var(--ui-sp-5);
+    display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-start; gap: var(--ui-sp-5) var(--ui-sp-4);
 }
 .ab-dev {
     --ab-name-lh: 1.3;
-    flex: 0 1 184px; min-width: 0;
+    flex: 0 1 196px; min-width: 0;
     display: flex; flex-direction: column; align-items: center;
+    padding: var(--ui-sp-4) var(--ui-sp-4) var(--ui-sp-5);
+    border-radius: 24px; background: var(--ab-card);
+    /* The darker layer under each card in the design, plus a soft drop shadow. */
+    box-shadow: 0 8px 0 rgba(73, 51, 36, .45), 0 14px 24px rgba(73, 51, 36, .18);
+    transition: transform var(--ui-ease), box-shadow var(--ui-ease);
 }
+.ab-dev:hover { transform: translateY(-4px); box-shadow: 0 12px 0 rgba(73, 51, 36, .45), 0 18px 28px rgba(73, 51, 36, .2); }
+@media (min-width: 1160px) {
+    .ab-dev:nth-child(even) { margin-top: var(--ui-sp-6); }
+    .ab-dev:nth-child(3) { margin-top: var(--ui-sp-2); }
+}
+
 .ab-photo {
-    display: block; flex: 0 0 auto; width: 96px; height: 96px;
+    display: block; flex: 0 0 auto; width: 96px; height: 96px; border-radius: 50%;
+    border: 3px solid #fff; box-shadow: 0 2px 8px rgba(73, 51, 36, .25);
     object-fit: cover; object-position: 50% 50%; background: #fff;
 }
 /* Each photo is framed differently, so each gets its own crop (all stay square, object-fit: cover). */
@@ -40,24 +68,41 @@
 /* jayan and zaragoza are square photos: nothing is cropped, centre is right. */
 
 /* The name box is always two lines tall and the name sits in its middle, so a name that wraps
-   never pushes its bio lower than the others: every name and every bio in a row line up. */
+   never pushes its bio lower than the others in the same card row. */
 .ab-name {
     display: flex; align-items: center; justify-content: center; width: 100%;
-    min-height: calc(2em * var(--ab-name-lh)); margin: var(--ui-sp-2) 0 0;
-    font-size: 1.05rem; font-weight: var(--ui-fw-normal); line-height: var(--ab-name-lh);
+    min-height: calc(2em * var(--ab-name-lh)); margin: var(--ui-sp-3) 0 0;
+    font-size: 1.05rem; font-weight: var(--ui-fw-bold); line-height: var(--ab-name-lh);
     text-align: center; text-wrap: balance;
 }
 .ab-bio {
     margin: var(--ui-sp-2) 0 0; width: 100%;
-    font-size: var(--ui-fs-label); line-height: 1.45; text-align: justify; hyphens: auto;
+    font-size: var(--ui-fs-label); line-height: 1.5; text-align: center; text-wrap: pretty;
 }
 
-/* ---------- Privacy Policy ---------- */
-.ab-privacy {
-    display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--ui-sp-3);
-    margin-top: var(--ui-sp-6); padding-top: var(--ui-sp-4); border-top: 1px solid rgba(73, 51, 36, .25);
+/* ---------- Contact + Privacy Policy ---------- */
+.ab-contact {
+    display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: var(--ui-sp-4); align-items: stretch;
+    margin-top: var(--ui-sp-5); padding-top: var(--ui-sp-5); border-top: 1px solid rgba(73, 51, 36, .2);
 }
-.ab-privacy-text { margin: 0; font-size: var(--ui-fs-sm); text-align: center; }
+.ab-contact-card {
+    padding: var(--ui-sp-4) var(--ui-sp-5); border-radius: var(--ui-r-card);
+    background: #fff; border-left: 6px solid var(--ab-brown);
+}
+.ab-contact-title { margin: 0; font-size: var(--ui-fs-lg); font-weight: var(--ui-fw-bold); }
+.ab-contact-text { margin: var(--ui-sp-1) 0 var(--ui-sp-2); font-size: var(--ui-fs-md); line-height: 1.5; }
+.ab-contact-email {
+    color: var(--ab-brown); font-size: var(--ui-fs-md); font-weight: var(--ui-fw-bold);
+    text-decoration: underline; text-underline-offset: 3px; overflow-wrap: anywhere;
+}
+.ab-contact-email:hover { color: var(--ab-dark); }
+.ab-contact-email:focus-visible { outline: 3px solid var(--ab-brown); outline-offset: 2px; border-radius: 4px; }
+
+.ab-privacy {
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--ui-sp-3);
+    padding: var(--ui-sp-4); border-radius: var(--ui-r-card); background: var(--ab-card); text-align: center;
+}
+.ab-privacy-text { margin: 0; font-size: var(--ui-fs-sm); }
 .ab-privacy-btn {
     display: inline-flex; align-items: center; justify-content: center;
     background: #493324; color: #fbf3ea; border: 2px solid #493324; text-decoration: none;
@@ -65,29 +110,35 @@
 .ab-privacy-btn:hover { background: #5a4130; border-color: #5a4130; color: #fbf3ea; }
 .ab-privacy-btn:focus-visible { outline: 3px solid var(--cr-brown, #ba865d); outline-offset: 2px; }
 
-/* ---------- Tablet ---------- */
-@media (max-width: 900px) {
-    .ab-dev { flex-basis: 200px; }
+@media (prefers-reduced-motion: reduce) {
+    .ab-dev, .ab-dev:hover { transition: none; transform: none; }
 }
 
-/* ---------- Phone: two cards per row, smaller photos, centred text ---------- */
+/* ---------- Tablet: 3 + 2 cards, no stagger ---------- */
+@media (max-width: 900px) {
+    .ab-page { padding: var(--ui-sp-5) var(--ui-sp-5) var(--ui-sp-6); }
+    .ab-dev { flex-basis: 210px; }
+    .ab-contact { grid-template-columns: 1fr; }
+}
+
+/* ---------- Phone: two cards per row, smaller photos ---------- */
 @media (max-width: 560px) {
-    .ab-main { padding: 0 var(--ui-sp-4) var(--ui-sp-5); }
-    .ab-title { font-size: 1.35rem; }
-    .ab-title-logo { width: 112px; }
-    .ab-title-q { font-size: 1.7rem; }
+    .ab-main { padding: 0 var(--ui-sp-3) var(--ui-sp-5); }
+    .ab-page { padding: var(--ui-sp-4) var(--ui-sp-3) var(--ui-sp-5); border-radius: var(--ui-r-card); }
+    .ab-title { font-size: var(--ui-fs-xl); }
+    .ab-title-logo { width: 118px; }
+    .ab-title-q { font-size: 1.8rem; }
     .ab-text { font-size: var(--ui-fs-md); text-align: left; }
-    .ab-subtitle { text-align: center; font-size: 1.2rem; }
+    .ab-subtitle, .ab-lead { text-align: center; }
     .ab-grid { gap: var(--ui-sp-4) var(--ui-sp-3); }
-    .ab-dev { flex: 0 1 calc(50% - var(--ui-sp-3) / 2); }
-    .ab-photo { width: 84px; height: 84px; }
+    .ab-dev { flex: 0 1 calc(50% - var(--ui-sp-3) / 2); padding: var(--ui-sp-3) var(--ui-sp-3) var(--ui-sp-4); border-radius: 20px; }
+    .ab-photo { width: 80px; height: 80px; }
     .ab-name { font-size: var(--ui-fs-md); }
-    .ab-bio { text-align: center; hyphens: manual; }
-    .ab-privacy { flex-direction: column; gap: var(--ui-sp-2); }
+    .ab-contact-card { padding: var(--ui-sp-4); }
     .ab-privacy-btn { min-height: var(--ui-h-lg); }
 }
 
 /* ---------- Very narrow phones: one card per row ---------- */
 @media (max-width: 360px) {
-    .ab-dev { flex-basis: 100%; max-width: 260px; }
+    .ab-dev { flex-basis: 100%; max-width: 280px; }
 }
